@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Relay Racers · Practice Lot</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#222039">
+<link rel="icon" href="data:,">
+<link rel="preload" href="titan.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+<canvas id="race" aria-label="Practice Lot, from the Spotter’s seat"></canvas>
+<header>
+<h1>Relay<br><span>Racers</span></h1>
+<div id="relay" aria-label="Message chain"></div>
+<div class="tools">
+<button id="sound" class="circle" aria-label="Mute sound"><svg viewBox="0 0 36 36"><path d="M3 13H9L18 5V31L9 23H3Z" fill="currentColor"/><path id="waves" d="M23 12Q29 18 23 24M28 7Q39 18 28 29"/></svg></button>
+<button id="reset" class="circle" aria-label="Restart practice"><svg viewBox="0 0 36 36"><path d="M7 15A12 12 0 1 1 9 26M5 5V16H16"/></svg></button>
+</div></header>
+<div id="meter" hidden><div id="progress"></div><span id="distance"></span></div>
+<div id="prompt" role="status" aria-live="polite"></div>
+<div id="onboard">
+<button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Front seat</span><kbd>V</kbd></button>
+<div id="speed"><b>0</b> km/h</div>
+</div>
+<div id="dock">
+<div id="controls" aria-label="Hand signs"></div>
+<p id="hint">Hold <strong>Q</strong> or <strong>E</strong> for a hard turn</p>
+</div>
+<div id="finish" hidden><strong>Lap complete!</strong><button id="again">Drive again</button></div>
+<div id="loading">Getting the car ready…</div>
+</main>
+<script src="hud.js"></script>
+<script type="module">
+try {await document.fonts.ready;await import('./game.js')} catch(e){
+ console.error(e)
+ document.querySelector('#loading').innerHTML='The 3D view couldn’t load.<br>Check your connection and enable WebGL 2.<br><button onclick="location.reload()">Retry</button>'
+}
+</script>
+</body></html>
