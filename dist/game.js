@@ -1,25 +1,29 @@
 import * as T from 'three'
+import {createFinish,lightLot} from './finish.js'
+import {tyreFX} from './particles.js'
 import {buildCar} from './car.js'
 import {buildLot} from './lot.js'
 import {newRun,advance,drive,phrases,finish,clamp} from './course.js'
 
 const $=byId, canvas=$('race')
-const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(65,1,.038,145)
-const sun=new T.DirectionalLight(0xfff0cf,2.09)
-sun.position.set(-30,56,19);scene.add(sun,new T.HemisphereLight(0xfffaff,0xc0b4f5,1.97))
+const touch=matchMedia('(pointer:coarse)').matches
+const lighting=lightLot(renderer,scene,touch)
+const finishFrame=createFinish(renderer)
+const particles=tyreFX(scene)
 const lot=buildLot(scene),car=buildCar(scene,camera)
 const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-const touch=matchMedia('(pointer:coarse)').matches
 const small=matchMedia('(max-aspect-ratio:4/5)')
 let quality=1
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  camera.aspect=w/h
- camera.fov=clamp(63+Math.max(0,1.49-camera.aspect)*32,60,99)
+ camera.fov=camera.userData.baseFov=clamp(63+Math.max(0,1.49-camera.aspect)*32,60,99)
  camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7,Math.sqrt(2200000/(w*h)))*quality)
+ renderer.setPixelRatio(Math.min(touch?devicePixelRatio:Math.max(1.3,devicePixelRatio),touch?1.55:1.7,Math.sqrt((touch?810000:2100000)/(w*h)))*quality)
  renderer.setSize(w,h,false)
+ finishFrame.resize(canvas.width,canvas.height)
  $('hint').textContent=touch||small.matches?'Hold Left or Right for a hard turn':'Hold Q or E for a hard turn'
 }
 resize();window.addEventListener('resize',resize)
@@ -149,7 +153,7 @@ $('sound').onclick=()=>{
  else{unlock();tone(540,820,.16)}
 }
 reset()
-let last=performance.now(),frames=0,windowStart=last,lastSpeed=-1,lastMeter=-1
+let last=performance.now(),frames=0,windowStart=last,lastSpeed=-1,lastMeter=-1,fastWindows=0
 function frame(t){
  const dt=clamp((t-last)/1000,0,.15);last=t
  if(!document.hidden){
@@ -170,9 +174,20 @@ function frame(t){
    $('distance').textContent=Math.ceil(finish-run.s)+' m left'
    $('progress').style.width=(run.s/finish*100)+'%';lastMeter=meters
   }
-  renderer.render(scene,camera)
-  if(++frames>=70){
-   if(t-windowStart>2350&&quality>.65){quality*=.83;resize()}
+  const impact=hits!==run.hits||(!blocked&&run.blocked)
+  lighting(run,impact)
+  particles(run,dt,impact,reduced,camera)
+  finishFrame.render(scene,camera)
+  if(++frames>=30){
+   // Keep enough margin for touch input and shadow updates. Restore
+   // resolution gradually only after sustained headroom.
+   const elapsed=t-windowStart
+   fastWindows=elapsed<605?fastWindows+1:0
+   if(elapsed>935&&quality>.58){
+    quality=Math.max(.58,quality*.82);resize()
+   }else if(fastWindows>=12&&quality<1){
+    quality=Math.min(1,quality+.07);fastWindows=0;resize()
+   }
    windowStart=t;frames=0
   }
  }

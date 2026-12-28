@@ -38,10 +38,10 @@ export function label(p,text,x,y,z,w,h,fg='#ffffff',stroke='#152044',bg=null){
  if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height)}
  ctx.font=canvas.height*.79+'px Titan'
  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round'
- ctx.lineWidth=canvas.height*.12;ctx.strokeStyle=stroke;ctx.fillStyle=fg
+ ctx.lineWidth=canvas.height*.115;ctx.strokeStyle=stroke;ctx.fillStyle=fg
  ctx.strokeText(text,512,canvas.height*.56,945);ctx.fillText(text,512,canvas.height*.5,945)
  const map=new T.CanvasTexture(canvas)
- map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;map.minFilter=T.LinearFilter
  return put(p,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})),x,y,z)
 }
 // Bake static scenery into single vertex-coloured batches for mobile GPUs.
@@ -69,7 +69,7 @@ export function bake(root){
  geo.setIndex(indices)
  return put(root,new T.Mesh(geo,matte))
 }
-export const navy=0x21213b,cream=0xfff9df,red=0xf63a42,blue=0x2486ed,gold=0xffca12
+
 let shade
 export function shadow(p,x,z,w,d,y=.022){
  if(!shade){
@@ -81,4 +81,52 @@ export function shadow(p,x,z,w,d,y=.022){
  }
  const o=shape(p,'plane',()=>new T.PlaneGeometry(),shade,x,y,z)
  o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);return o
+}
+
+// The six saturated paints are shared by the cast, track and skyline.
+// Ink, pavement, glass and ivory stay neutral for contrast.
+export const palette=Object.freeze({
+ coral:0xff3949,sunflower:0xffcb12,lagoon:0x009df5,lime:0x88e433,
+ violet:0x8658ff,berry:0xff55a4
+})
+export const navy=0x21213b,cream=0xfff9df,red=palette.coral,blue=palette.lagoon,gold=palette.sunflower
+const ramp=new T.DataTexture(new Uint8Array([16,16,16,59,59,59,146,146,146,255,255,255]),12,1,T.RedFormat)
+ramp.minFilter=ramp.magFilter=T.NearestFilter
+ramp.needsUpdate=true
+const ink=new T.MeshBasicMaterial({color:0x08060b,side:T.BackSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})
+// Inverted hull. Extrude in view space, limiting the physical thickness
+// for distant cones so their outlines never swallow the white stripe.
+ink.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+  vec4 mvPosition=modelViewMatrix*vec4(transformed,1.);
+  vec3 n=normalize(normalMatrix*normal);
+  float width=min(.043,max(.0001,-mvPosition.z*.006/projectionMatrix[1][1]));
+  mvPosition.xyz+=n*width;
+  gl_Position=projectionMatrix*mvPosition;
+ `)
+}
+const toonPaints=new Map()
+export function cartoon(root){
+ const meshes=[]
+ root.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial)meshes.push(o)})
+ for(const o of meshes){
+  const source=o.material
+  if(!toonPaints.has(source))toonPaints.set(source,new T.MeshToonMaterial({
+   color:source.color,vertexColors:source.vertexColors,gradientMap:ramp
+  }))
+  o.material=toonPaints.get(source)
+  const outline=new T.Mesh(o.geometry,ink)
+  o.add(outline)
+ }
+}
+export function faceted(p,c,x,y,z,w,h,d){
+ const obj=shape(p,'crown',()=>new T.DodecahedronGeometry(1,0),c,x,y,z)
+ obj.scale.set(w,h,d)
+ return obj
+}
+const lights=new Map()
+export function lamp(c,intensity=5){
+ const key=c+':'+intensity
+ if(!lights.has(key))lights.set(key,new T.MeshBasicMaterial({color:new T.Color(c).multiplyScalar(intensity)}))
+ return lights.get(key)
 }

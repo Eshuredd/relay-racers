@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {box,ball,tube,stick,bake,cream,red,navy,gold,group,put} from './models.js'
+import {box,ball,tube,stick,bake,cream,red,navy,gold,group,put,cartoon,palette,lamp} from './models.js'
 import {clamp} from './course.js'
 
-const white=0xfffbec,dark=0x14142a,plastic=0x303655,coral=0xff4a37,green=0x81ce22
+const white=0xfffbec,dark=0x14142a,plastic=0x303655,coral=palette.coral,green=palette.lime
 function driver(parent){
  const chick=group(parent,-.71,1.53,-.32)
  ball(chick,gold,0,-.43,0,.36,.42,.3)
@@ -27,14 +27,14 @@ function caller(parent){
  const bun=group(parent,-.69,1.48,1.15)
  for(let k of [-1,1]){
   const ear=group(bun,k*.125,.21,0);ear.rotation.z=k*-.18
-  ball(ear,0xff74ab,0,.18,0,.097,.31,.095)
+  ball(ear,palette.berry,0,.18,0,.097,.31,.095)
   ball(ear,0xf03c80,0,.18,-.045,.068,.236,.06)
   ball(bun,white,k*.132,.04,-.24,.094,.119,.079)
   ball(bun,navy,k*.132+.02,.04,-.31,.035,.06,.03)
  }
- ball(bun,0xff77ac,0,0,0,.35,.31,.29)
+ ball(bun,palette.berry,0,0,0,.35,.31,.29)
  ball(bun,navy,0,-.085,-.281,.078,.047,.022)
- ball(bun,0xff77ac,0,-.41,0,.27,.27,.26)
+ ball(bun,palette.berry,0,-.41,0,.27,.27,.26)
  bake(bun)
  return bun
 }
@@ -98,7 +98,10 @@ export function buildCar(scene,camera){
   const mirror=group(body,k*1.71,1.51,-1.19)
   box(mirror,red,0,0,0,.47,.304,.22,.086)
   box(mirror,navy,0,0,.072,.426,.272,.125,.056)
-  box(mirror,0x88cdef,0,0,.13,.372,.216,.02,.009)
+  box(mirror,0x82dcff,0,0,.13,.372,.216,.02,.009)
+  box(mirror,0x7087ae,0,-.061,.142,.355,.079,.006)
+  box(mirror,cream,0,-.029,.147,.356,.013,.005)
+  for(let j=0;j<2;j++)box(mirror,0xcdfbff,k*(.053+j*.048),.027,.152,.03-j*.018,.136,.005).rotation.z=-.46
  }
  box(roof,navy,0,3.01,.24,3.07,.192,3.7,.086)
  box(roof,coral,0,2.852,-1.18,2.87,.16,.29,.071)
@@ -119,12 +122,27 @@ export function buildCar(scene,camera){
  box(body,0x8793b2,.64,1.01,-.802,.551,.075,.069,.031)
  
  bake(body);bake(roof)
+ // Illuminated strip recessed into the top of the dash.
+ box(body,dark,.43,1.247,-.963,.36,.084,.028,.012)
+ for(let i=0;i<5;i++)box(body,lamp(i===4?gold:0x64eaff,3.5),.33+i*.05,1.247,-.945,.032,.016,.009)
  const chick=driver(car),bun=caller(car),steering=wheel(car)
  car.add(camera)
  const hands=[hand(camera,-1),hand(camera,1)]
- let seat=0
+ cartoon(car)
+ let seat=0,lastRun=null,followYaw=0,lean=0,boost=0
+ const wrist=new T.Vector3(),link=new T.Vector3(),up=new T.Vector3(0,1,0)
  const view=(r,dt,time,back,signal,read,reduced)=>{
   const portrait=camera.aspect<.87
+  if(lastRun!==r){
+   seat=0;followYaw=r.yaw;lean=boost=0;lastRun=r
+  }
+  // Damped passenger head movement is independent of the steering simulation.
+  const smooth=1-Math.exp(-dt*9)
+  followYaw+=(r.yaw-followYaw)*smooth
+  lean+=(r.wheel-lean)*smooth
+  boost+=((reduced?0:clamp(r.speed/22,0,1)*6)-boost)*(1-Math.exp(-dt*3.3))
+  const fov=camera.userData.baseFov+boost
+  if(Math.abs(fov-camera.fov)>.005){camera.fov=fov;camera.updateProjectionMatrix()}
   const target=back?1:0
   roof.position.y=(portrait ? .44 : -.165)*(1-seat)+.08*seat
   seat=reduced?target:seat+(target-seat)*(1-Math.exp(-dt*12))
@@ -133,10 +151,16 @@ export function buildCar(scene,camera){
   car.rotation.y=-r.yaw
   const bump=reduced?0:r.bump
   const jolt=Math.sin(bump*41)*bump
+  const kick=Math.sin(bump*24)*bump
+  const flatten=kick*.13
+  body.scale.set(1+flatten*.38,1-flatten,1+flatten*.38)
+  chick.scale.set(1+kick*.23,1-kick*.38,1+kick*.17)
+  bun.scale.set(1+kick*.21,1-kick*.33,1+kick*.18)
+  steering.position.y=1.244-flatten
   const h=portrait?2.04:2.015
-  camera.position.set((1-seat)*(portrait ? .24 : .36)+seat*.035,h-seat*.095+jolt*.109,.398+seat*1.15)
+  camera.position.set((1-seat)*(portrait ? .24 : .36)+seat*.035-(reduced?0:lean*.034),h-seat*.095+jolt*.109,.398+seat*1.15)
   camera.rotation.order='YXZ'
-  camera.rotation.set(-.115-seat*.039+jolt*.039,.063*(1-seat),reduced?0:r.wheel*-.026+jolt*.04)
+  camera.rotation.set(-.115-seat*.039+jolt*.039,.063*(1-seat)+(reduced?0:clamp(r.yaw-followYaw,-.073,.073)),reduced?0:lean*-.026+jolt*.04)
   // Keep the driver's head out of the passenger's sightline in the back.
   chick.rotation.y=-.62-r.wheel*.22-(read ? .45 : 0)
   chick.position.y=1.53+(reduced?0:Math.sin(time*3)*.009+jolt*.085)
@@ -148,6 +172,8 @@ export function buildCar(scene,camera){
    const dir=/left/i.test(move)?-1:1
    const active=move.startsWith('hard')||['slow','stop'].includes(move)||((move==='left'||move==='right')?side===dir:side===1)
    const f=active?amt:0
+   g.visible=limb.visible=elbow.visible=f>.001
+   if(!g.visible)continue
    const width=Math.tan(camera.fov*Math.PI/360)*.72
    const reach=Math.min(width*camera.aspect*.76,.65)
    let x=side*reach*.68,y=-width*.77,roll=side*-.19,tilt=-.89
@@ -162,12 +188,12 @@ export function buildCar(scene,camera){
    g.position.set(side*reach*.77*(1-f)+x*f,-width*1.48*(1-f)+y*f,-.72)
    g.scale.setScalar(Math.min(1,width*camera.aspect*2.23))
    g.rotation.set(-.7*(1-f)+tilt*f,side*-.23,roll*f)
-   const wrist=new T.Vector3(0,-.081,0).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position)
+   wrist.set(0,-.081,0).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position)
    elbow.position.set(side*reach*.61,-width*1.4,-.56)
-   const link=wrist.clone().sub(elbow.position)
+   link.copy(wrist).sub(elbow.position)
    limb.position.copy(wrist).lerp(elbow.position,.5)
    limb.scale.set(g.scale.x,link.length(),g.scale.x)
-   limb.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),link.normalize())
+   limb.quaternion.setFromUnitVectors(up,link.normalize())
    fingers.forEach((finger,i)=>finger.rotation.x=(i>0&&/left|right/i.test(move))?-2.48*f:0)
   }
  }

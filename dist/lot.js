@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {box,ball,tube,stick,bake,cream,blue,red,navy,gold,group,label,shadow,put} from './models.js'
+import {box,ball,tube,stick,bake,cream,blue,red,navy,gold,group,label,shadow,put,cartoon,faceted,palette,lamp} from './models.js'
 import {bends,center,finish} from './course.js'
 
 function buildCone(){
@@ -10,9 +10,8 @@ function buildCone(){
  tube(p,0xfff7dc,0,.595,0,.169,.226,.2)
  tube(p,0xff6411,0,.837,0,.085,.169,.285)
  tube(p,navy,0,.985,0,.056,.056,.012)
- bake(p)
- const edge=new T.MeshBasicMaterial({color:0x412139,side:T.BackSide})
- tube(p,edge,0,.57,0,.109,.37,.883)
+ bake(p).castShadow=true
+ cartoon(p)
  shadow(p,.12,0,1.55,1.1)
  return p
 }
@@ -33,28 +32,58 @@ function gate(p,s,text,color){
  box(g,0x99eeff,0,6.78,.6,13.6,.09,.04)
  for(const k of [-1,1])for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(g,(i+j)%2?cream:navy,k*(5.23+i*.44),5.9+(j-1)*.44,.61,.45,.45,.05)
  label(g,text,0,5.87,.67,9.8,1.86)
- shadow(g,0,0,18,2.4,.044);bake(g)
+ for(const side of [-1,1]){
+  box(g,navy,side*6.65,3.07,.53,.6,1.59,.26,.11)
+  for(let j=0;j<3;j++){
+   const y=2.61+j*.46
+   ball(g,0x0e1122,side*6.65,y,.68,.23,.23,.075)
+   ball(g,lamp([red,gold,palette.lime][j],5),side*6.65,y,.738,.163,.163,.085)
+  }
+ }
+ bake(g).castShadow=true
+}
+function streetLight(){
+ const g=new T.Group()
+ tube(g,navy,0,3.55,0,.102,.147,6.1,8)
+ tube(g,blue,0,1.22,0,.188,.225,1.32,8)
+ for(let j=0;j<2;j++)tube(g,gold,0,1.37+j*.32,0,.207,.213,.135,8)
+ stick(g,navy,[0,6.5,0],[-.76,7.22,0],.115)
+ stick(g,navy,[-.76,7.22,0],[-2.23,7.22,0],.115)
+ box(g,navy,-2.36,7.15,0,1.48,.42,.91,.17)
+ box(g,gold,-2.36,7.28,0,1.5,.23,.88,.1)
+ box(g,lamp(0xffe2a4,6),-2.36,6.93,0,1.2,.18,.72,.08)
+ bake(g).castShadow=true
+ return g
 }
 function tree(){
  const t=new T.Group()
  tube(t,0x8e4932,0,1.22,0,.21,.32,2.45,8)
- ball(t,0x32b757,0,3,0,1.5,1.72,1.48)
- ball(t,0x84d931,-.39,4,-.15,1.17,1.52,1.17)
- ball(t,0x59ce36,.93,3.05,.2,1.08,1.24,1.09)
- bake(t);shadow(t,0,0,5.25,3.5);return t
+ faceted(t,0x18b76b,0,3,0,1.5,1.72,1.48)
+ faceted(t,palette.lime,-.39,4,-.15,1.17,1.52,1.17)
+ faceted(t,0x53d53a,.93,3.05,.2,1.08,1.24,1.09)
+ bake(t).castShadow=true;return t
 }
 function block(i){
- const g=new T.Group(),c=[0xf97877,0x7a75df,0xffaf35,0x21c7c5][i],h=5.8+i*1.8
+ const g=new T.Group(),c=[palette.berry,palette.violet,gold,blue][i],h=5.8+i*1.8
  box(g,c,0,h/2,0,7,h,6,.38)
  box(g,cream,0,h-.06,0,7.45,.54,6.4,.18)
  box(g,c,0,h+.39,0,5.5,.46,4.4,.18)
+ // Roofline silhouettes, awnings and two-tone panes.
+ box(g,navy,0,.27,0,7.24,.54,6.2,.08)
+ box(g,navy,0,h-.48,0,7.09,.13,6.12)
+ box(g,cream,-1.55,h+1,0,1.87,1,2.13,.1)
+ for(let j=0;j<3;j++)box(g,navy,-1.55,h+.72+.2*j,1.078,1.49,.075,.035)
+ for(let j=-4;j<=4;j++){
+  box(g,j%2?red:cream,j*.69,1.56,3.43,.692,.21,1.1).rotation.x=.26
+  box(g,j%2?red:cream,j*.69,1.3,3.92,.69,.28,.14,.06)
+ }
  for(let y=2;y<h-1;y+=2.1)for(let j=-1;j<2;j++){
   box(g,0x394575,j*2,y,3.01,1.33,1.27,.12)
   box(g,0x98ecff,j*2,y-.1,3.09,1.19,.92,.06)
   box(g,0x49557c,-3.51,y,j*1.73,.12,1.29,1.12)
   box(g,0x98ecff,-3.58,y-.1,j*1.73,.06,.95,.99)
  }
- bake(g);return g
+ bake(g).castShadow=true;return g
 }
 function roadSurface(p){
  const vertices=[],colors=[],col=new T.Color()
@@ -65,9 +94,9 @@ function roadSurface(p){
   for(let i=0;i<6;i++)colors.push(col.r,col.g,col.b)
  }
  for(let s=-25;s<finish+70;s++){
-  strip(s,s+1,-9,9,0x777696,0)
+  strip(s,s+1,-9,9,0x686788,0)
   for(const k of [-1,1]){
-   strip(s,s+1,k*6.9-.46,k*6.9+.46,Math.floor(s/2)%2?0xff424b:cream,.01)
+   strip(s,s+1,k*6.9-.46,k*6.9+.46,Math.floor(s/2)%2?red:cream,.01)
    strip(s,s+1,k*6.23-.085,k*6.23+.085,cream,.012)
    strip(s,s+1,k*8.14-.81,k*8.14+.81,0x66c7cd,.009)
   }
@@ -76,7 +105,8 @@ function roadSurface(p){
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
- p.add(new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true})))
+ const road=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}))
+ road.receiveShadow=true;p.add(road)
 }
 function marker(p,s,dir,hard){
  const m=group(p,center(s)-dir*7.65,0,-s)
@@ -89,12 +119,27 @@ function marker(p,s,dir,hard){
  m.rotation.y=.22*dir
 }
 export function buildLot(scene){
- scene.background=new T.Color(0x4ed6ff)
- scene.fog=new T.Fog(0x99efff,40,116)
- box(scene,0x90db46,0,-.18,-450,420,.32,1200)
+ scene.fog=new T.Fog(0x96e5ff,32,107)
+ const dome=new T.Mesh(new T.SphereGeometry(128,24,14),new T.ShaderMaterial({
+  side:T.BackSide,depthWrite:false,
+  vertexShader:`varying vec3 ray;
+   void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 ray;
+   void main(){
+    vec3 v=normalize(ray);
+    vec3 sky=mix(vec3(.64,1.22,1.5),vec3(.009,.63,1.58),smoothstep(-.05,.17,v.y));
+    sky=mix(sky,vec3(.016,.12,.82),smoothstep(.12,.7,v.y));
+    float sun=max(dot(v,normalize(vec3(-.48,.29,-1.))),0.);
+    gl_FragColor=vec4(sky+vec3(1.,.8,.42)*(.45*pow(sun,32.)+3.6*smoothstep(.9987,.9989,sun)),1.);
+   }`
+ }))
+ dome.renderOrder=-100;scene.add(dome)
+ box(scene,0x90db46,0,-.18,-450,420,.32,1200).receiveShadow=true
  roadSurface(scene)
  gate(scene,19,'PRACTICE LOT',blue);gate(scene,finish,'FINISH',red)
+ const fixture=streetLight()
  const cone=buildCone(),oak=tree(),houses=[0,1,2,3].map(block)
+ const matchReduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const sky=group(scene),cones=[],chunks=[],hills=group(sky)
  let seed=171
  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -102,12 +147,13 @@ export function buildLot(scene){
   const a=i*2.4,dist=65+rand()*18
   const x=Math.cos(a)*dist,z=Math.sin(a)*dist,y=8+rand()*20
   for(let j=0;j<4;j++)ball(sky,0xfffffa,x+j*3,y+rand()*2,z,4,2+rand()*3,4)
-  ball(hills,i%2?0x36ce87:0x2fbfa2,x*1.54,-7,z*1.54,28,15+rand()*14,23)
+  ball(hills,i%2?0x4ac9aa:0x2aafd3,x*1.54,-7,z*1.54,28,15+rand()*14,23)
  }
  const distant=bake(hills)
  distant.material=distant.material.clone()
  distant.material.fog=false
- bake(sky)
+ const clouds=bake(sky)
+ clouds.material=new T.MeshLambertMaterial({vertexColors:true,emissive:0x9aabde,fog:false})
  const balloon=group(sky,17.4,10,-38)
  ball(balloon,0xff3b5e,0,0,0,2.8,3.4,2.8)
  for(let j=0;j<6;j++){let a=j*Math.PI/3;ball(balloon,0xffcd21,Math.sin(a)*1.68,0,Math.cos(a)*1.68,1.26,3.28,1.26)}
@@ -124,14 +170,22 @@ export function buildLot(scene){
     const delta=(center(s+2)-center(s-2))*.25
     wall.rotation.y=-Math.atan(delta)
     const len=4.07*Math.hypot(delta,1)
-    box(wall,j%2?0x267ae9:cream,0,.47,0,.8,.94,len,.09)
+    box(wall,j%2?blue:cream,0,.47,0,.8,.94,len,.09)
     box(wall,navy,0,.12,0,.84,.24,len)
+    box(wall,cream,-side*.35,.883,0,.086,.048,len)
+    box(wall,navy,-side*.416,.55,0,.035,.18,.29)
+    box(wall,gold,-side*.442,.55,0,.028,.124,.21)
     box(wall,0x54adc5,-side*.63,.015,0,.47,.003,len)
     if(j%2===0){
      const o=put(chunk,cone.clone(),x+side*5.62,0,-s)
      cones.push({s,x:o.position.x,o,hit:false})
     }
     if(j%3===0){
+     // Low plant clusters along the verge, baked into the wall batch.
+     for(let q=0;q<3;q++){
+      const radius=.72+.32*((q+j)%3)
+      faceted(props,q===1?palette.lime:0x20be65,x+side*(10.95+q*.52),.62,-s+q*1.13,radius,radius*.81,radius*1.2)
+     }
      const t=put(chunk,oak.clone(),x+side*(12+rand()*4),0,-s)
      t.scale.setScalar(.83+rand()*.57)
     }
@@ -139,10 +193,14 @@ export function buildLot(scene){
      let h=put(chunk,houses[Math.floor(rand()*4)].clone(),x+side*(24+rand()*8),0,-s)
      h.rotation.y=-side*1.1
     }
+    if(j===6){
+     const post=put(chunk,fixture.clone(),x+side*9.45,0,-s)
+     post.rotation.y=side===1?0:Math.PI
+    }
     if(j===3){
      const flag=group(props,x+side*10,0,-s)
      tube(flag,navy,0,2.65,0,.057,.057,5.3,7)
-     box(flag,side>0?0xff426a:0xffc514,0,4.05,0,1,2.74,.14,.06)
+     box(flag,side>0?palette.berry:gold,0,4.05,0,1,2.74,.14,.06)
      for(let i=0;i<2;i++)box(flag,cream,0,3.35+i*.52,.09,1,.22,.04).rotation.z=.21
     }
    }
@@ -151,10 +209,10 @@ export function buildLot(scene){
    const s=b.start+n
    if(s>=from&&s<from+32)marker(props,s,b.dir,b.hard)
   }
-  bake(props)
+  bake(props).castShadow=true
  }
  return (r,t)=>{
-  sky.position.set(r.x,0,-r.s)
+  sky.position.set(r.x,0,-r.s);dome.position.copy(sky.position)
   balloon.position.y=9.65+Math.sin(t*.78)
   for(const c of chunks)c.chunk.visible=c.from<r.s+112&&c.from+32>r.s-8
   for(const c of cones){
@@ -162,6 +220,13 @@ export function buildLot(scene){
    if(!c.hit&&Math.abs(c.s-r.s-1.3)<1.32&&Math.abs(c.x-r.x)<1.4){
     c.hit=true;c.o.rotation.z=c.x>r.x?-1.25:1.25
     r.bump=.38;r.speed*=.74;r.hits++
+    c.struck=t
+   }
+   if(c.hit&&!matchReduced){
+    const age=t-c.struck,compression=age>.5?0:Math.sin(age*21)*Math.exp(-age*6)*.38
+    c.o.scale.set(1+compression*.5,1-compression,1+compression*.5)
+   }else if(c.o.scale.y!==1){
+    c.o.scale.setScalar(1)
    }
   }
  }
