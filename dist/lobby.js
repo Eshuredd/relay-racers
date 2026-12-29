@@ -1,4 +1,4 @@
-const $ = byId
+const $ = (id) => document.getElementById(id)
 export const lineup = ['pip', 'dot', 'skipper']
 export function seatPicker(start) {
   const main = document.querySelector('main')

@@ -1,3 +1,4 @@
+import { records, grade } from './results.js'
 import { seatPicker } from './lobby.js'
 import { signFan, popSign } from './fan.js'
 import { makeSpotter, computerCalls, callWindow, hardAt } from './spotter.js'
@@ -33,6 +34,8 @@ const cones = coneField(),
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
+const recordLap = records()
+let started, wrong, blocks
 let choosing = true
 let role = 'pip',
   spotter
@@ -156,6 +159,8 @@ function reset() {
     { pip: 'Spotter view', dot: 'Caller view facing Pip', skipper: 'Driver at the wheel' }[role]
   )
   message = null
+  started = null
+  wrong = blocks = 0
   run = newRun()
   back = false
   signal = null
@@ -241,6 +246,7 @@ function relay() {
   if (role === 'pip' && msg && now >= msg.when - 0.17) light(1)
   if (msg && now >= msg.when) {
     queue.shift()
+    if (msg.misread) wrong++
     message = { ...msg, at: now }
     light(msg.unclear ? 1 : 2, msg.unclear ? 'repeat' : msg.misread ? 'mistake' : '')
     relayUntil = now + 0.67
@@ -369,10 +375,12 @@ function frame(t) {
       blocked = run.blocked
     const reduced = preference.matches,
       tier = quality.level
+    if (started === null && run.cruise) started = now - dt
     advance(run, dt)
     collide(run, cones, now)
     lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
+      blocks++
       tone(135, 85, 0.28, 0, 'sawtooth')
       show(idle(), 0)
     } else if (hits !== run.hits) {
@@ -386,6 +394,7 @@ function frame(t) {
       $('wheelControls').hidden = true
       voice.cancel()
       $('callout').hidden = true
+      recordLap(role, grade(role, now - started, run.hits, wrong, blocks))
       $('finish').hidden = false
       $('again').focus()
       $('dock').hidden = $('onboard').hidden = true
