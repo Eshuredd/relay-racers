@@ -1,0 +1,22 @@
+{
+  load: 517.3999996185303,
+  gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)'
+}
+{
+  fps: 60.001666712964386,
+  p50: 16.699999999999818,
+  p95: 16.700000000000273,
+  p99: 16.800000000000182,
+  res: [ 1775, 998 ],
+  draw: { frame: 1105, calls: 180, triangles: 169460, points: 0, lines: 0 },
+  mem: { geometries: 31, textures: 8 }
+}
+{
+  fps: 60.003333518528805,
+  p50: 16.699999999999818,
+  p95: 16.700000000000728,
+  p99: 16.800000000000182,
+  res: [ 1775, 998 ],
+  draw: { frame: 2225, calls: 183, triangles: 172670, points: 0, lines: 0 },
+  mem: { geometries: 34, textures: 8 }
+}

@@ -1,0 +1,113 @@
+{
+  "meta": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "initial": 412.80000019073486,
+    "renderer": {
+      "geometries": 121,
+      "textures": 31
+    },
+    "buffers": 36251920,
+    "tex": 11768490.666666666,
+    "heap": 121585743
+  },
+  "data": [
+    {
+      "name": "Auto idle",
+      "res": [
+        585,
+        1266
+      ],
+      "mode": 1,
+      "n": 216,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 139.3,
+      "passes": {
+        "main": {
+          "frames": 216,
+          "calls": 112,
+          "triangles": 350874,
+          "cpuMs": 1.844
+        },
+        "mirror": {
+          "frames": 72,
+          "calls": 69.8,
+          "triangles": 229477,
+          "cpuMs": 2.222
+        },
+        "post": {
+          "frames": 216,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.056
+        }
+      },
+      "triangles": 350874,
+      "memory": {
+        "geometries": 121,
+        "textures": 31
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 134414111
+    },
+    {
+      "name": "Start and accelerate",
+      "res": [
+        585,
+        1266
+      ],
+      "mode": 1,
+      "n": 216,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 139,
+      "passes": {
+        "main": {
+          "frames": 216,
+          "calls": 111.2,
+          "triangles": 350593,
+          "cpuMs": 1.689
+        },
+        "mirror": {
+          "frames": 72,
+          "calls": 71.1,
+          "triangles": 236789,
+          "cpuMs": 2.001
+        },
+        "shadow": {
+          "frames": 3,
+          "calls": 6,
+          "triangles": 157572,
+          "cpuMs": 0.367
+        },
+        "post": {
+          "frames": 216,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.046
+        }
+      },
+      "triangles": 350593,
+      "memory": {
+        "geometries": 123,
+        "textures": 31
+      },
+      "progress": [
+        19.82412655000001,
+        0,
+        0
+      ],
+      "heap": 61288971
+    }
+  ]
+}

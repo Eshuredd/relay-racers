@@ -8,15 +8,15 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="titan.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main>
 <canvas id="race" aria-label="Practice Lot, from the Spotter’s seat"></canvas>
 <header>
-<h1>Relay<br><span>Racers</span></h1>
+<h1><i></i>Relay<br><span>Racers</span></h1>
 <div id="relay" aria-label="Message chain"></div>
-<div class="tools">
+<div class="tools"><button id="quality" aria-label="Graphics quality" title="Graphics quality"><svg viewBox="0 0 32 32"><path d="M4 25h24M7 19v-3m9 3V10m9 9V5"/></svg><span>Auto</span></button>
 <button id="sound" class="circle" aria-label="Mute sound"><svg viewBox="0 0 36 36"><path d="M3 13H9L18 5V31L9 23H3Z" fill="currentColor"/><path id="waves" d="M23 12Q29 18 23 24M28 7Q39 18 28 29"/></svg></button>
 <button id="reset" class="circle" aria-label="Restart practice"><svg viewBox="0 0 36 36"><path d="M7 15A12 12 0 1 1 9 26M5 5V16H16"/></svg></button>
 </div></header>
@@ -31,13 +31,21 @@
 <p id="hint">Hold <strong>Q</strong> or <strong>E</strong> for a hard turn</p>
 </div>
 <div id="finish" hidden><strong>Lap complete!</strong><button id="again">Drive again</button></div>
-<div id="loading">Getting the car ready…</div>
+<div id="loading"><b>Relay Racers</b>Getting the van ready…</div>
 </main>
 <script src="hud.js"></script>
 <script type="module">
-try {await document.fonts.ready;await import('./game.js')} catch(e){
- console.error(e)
- document.querySelector('#loading').innerHTML='The 3D view couldn’t load.<br>Check your connection and enable WebGL 2.<br><button onclick="location.reload()">Retry</button>'
+function fallback(reason){
+ const screen=document.querySelector('#loading')
+ screen.hidden=false
+ screen.innerHTML=`<section><img src="preview.jpg" alt="The Skipjack crew in the practice van" onerror="this.hidden=true"><b>Let’s get back on the road</b><p>${reason} Enable hardware acceleration in your browser and try again.</p><button onclick="location.reload()">Retry</button></section>`
 }
+const canvas=document.querySelector('#race')
+canvas.addEventListener('webglcontextlost',()=>fallback('The graphics connection was interrupted.'))
+if(!canvas.getContext('webgl2',{alpha:false,powerPreference:'high-performance'}))fallback('Relay Racers needs WebGL 2.')
+else try{
+ await Promise.all(['Lilita','Titan'].map(name=>document.fonts.load('24px '+name).catch(()=>[])))
+ await import('./game.js')
+}catch(error){console.error(error);fallback('The game couldn’t load. Check your connection.')}
 </script>
 </body></html>

@@ -65,3 +65,24 @@ export function advance(r,dt){
  }
  if(r.s>=finish){r.ended=true;r.speed=r.cruise=0}
 }
+
+// Fixed simulation positions, independent of which scenery chunks are visible.
+export function coneField(){
+ const cones=[]
+ for(let from=-32;from<finish+80;from+=32){
+  for(const side of [-1,1])for(let j=0;j<8;j+=2){
+   const s=from+4*j
+   cones.push({s,x:center(s)+side*5.62,hit:false})
+  }
+ }
+ return cones
+}
+export function collide(r,cones,t){
+ for(const c of cones){
+  if(c.hit&&(r.s===0||r.s<c.s-3))c.hit=false
+  if(!c.hit&&Math.abs(c.s-r.s-1.3)<1.32&&Math.abs(c.x-r.x)<1.4){
+   c.hit=true;r.bump=.38;r.speed*=.74;r.hits++
+   c.struck=t;c.side=c.x>r.x?1:-1
+  }
+ }
+}

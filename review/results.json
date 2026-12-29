@@ -1,0 +1,181 @@
+{
+  "report": {
+    "360-0": {
+      "size": [
+        540,
+        1200
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "360-1": {
+      "size": [
+        540,
+        1200
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "390-0": {
+      "size": [
+        585,
+        1266
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "390-1": {
+      "size": [
+        585,
+        1266
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "412-0": {
+      "size": [
+        618,
+        1372
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "412-1": {
+      "size": [
+        618,
+        1372
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "844-0": {
+      "size": [
+        1266,
+        585
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "844-1": {
+      "size": [
+        1266,
+        585
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "915-0": {
+      "size": [
+        1372,
+        618
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "915-1": {
+      "size": [
+        1372,
+        618
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "768-0": {
+      "size": [
+        1112,
+        1483
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "768-1": {
+      "size": [
+        1112,
+        1483
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "1366-0": {
+      "size": [
+        1713,
+        963
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "1366-1": {
+      "size": [
+        1713,
+        963
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "1920-0": {
+      "size": [
+        1712,
+        963
+      ],
+      "tier": 1,
+      "defects": []
+    },
+    "1920-1": {
+      "size": [
+        1712,
+        963
+      ],
+      "tier": 1,
+      "defects": []
+    }
+  },
+  "stability": [
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    },
+    {
+      "geometries": 141,
+      "textures": 32,
+      "programs": 41
+    }
+  ],
+  "axe": [],
+  "errors": []
+}
