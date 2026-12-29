@@ -30,8 +30,16 @@
 <div id="controls" aria-label="Hand signs"></div>
 <p id="hint">Hold <strong>Q</strong> or <strong>E</strong> for a hard turn</p>
 </div>
-<div id="finish" hidden><strong>Lap complete!</strong><button id="again">Drive again</button></div>
-<div id="loading"><b>Relay Racers</b>Getting the van ready…</div>
+<div id="finish" hidden>
+  <div class="portraits" aria-hidden="true"></div>
+  <strong>Lap complete!</strong>
+  <button id="again">Drive again<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div>
+<div id="loading" role="status">
+  <div class="portraits" aria-hidden="true"></div>
+  <b>Relay Racers</b>
+  Getting the van ready…
+</div>
 </main>
 <script src="hud.js"></script>
 <script type="module">

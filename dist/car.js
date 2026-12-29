@@ -1,3 +1,4 @@
+import { cabinDaylight } from './daylight.js'
 import * as T from 'three'
 import { group, put } from './models.js'
 import { clamp } from './course.js'
@@ -24,12 +25,13 @@ function spring() {
 export function buildCar(scene, camera) {
   const chassis = group(scene),
     car = group(chassis)
-  const wheels = shell(car),
-    passenger = interior(car),
+  const passenger = interior(car),
     dash = cockpit(car)
   const crew = cast(car),
     reflect = mirrors(car)
   put(car, new T.PointLight(0xffddaf, 0.54, 3.8, 1.55), 0.04, 2.27, -0.716)
+  const updateDaylight = cabinDaylight(car)
+  const wheels = shell(car)
   car.add(camera)
   const lean = spring(),
     pitch = spring(),
@@ -49,7 +51,11 @@ export function buildCar(scene, camera) {
     const reset = fresh || reduced
     const acc = pitch(clamp(((r.speed - velocity) / Math.max(0.001, dt)) * 0.061, -0.73, 0.52), dt, reset)
     const lag = lean((r.wheel * r.speed) / 15, dt, reset)
-    const jolt = suspension(r.bump * Math.sin(r.bump * 22) * 2.8 + Math.sin(r.s * 1.2) * r.speed * 0.003, dt, reset)
+    const jolt = suspension(
+      r.bump * Math.sin(r.bump * 22) * 2.8 + Math.sin(r.s * 1.2) * r.speed * 0.003,
+      dt,
+      reset
+    )
     velocity = r.speed
     yaw += (r.yaw - yaw) * (1 - Math.exp(-dt * 9))
     phase -= (r.speed * dt) / 0.45
@@ -62,26 +68,30 @@ export function buildCar(scene, camera) {
     passenger.rotation.y = back ? Math.PI : 0
     passenger.position.z = back ? -0.13 : 0.443
     const portrait = camera.aspect < 0.83
+    // Lean towards Dot on a tall phone so both eyes and the road stay in frame.
+    const rearOffset = back ? clamp((0.7 - camera.aspect) * 1.12, 0, 0.313) : 0
     const fov =
-      clamp((back ? 65 : 67) + Math.max(0, 1.58 - camera.aspect) * 31, 62, 110) + (reduced ? 0 : r.speed * 0.18)
+      clamp((back ? 65 : 67) + Math.max(0, 1.58 - camera.aspect) * 31, 62, 110) +
+      (reduced ? 0 : r.speed * 0.18)
     if (fov !== camera.fov) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
     camera.position.set(
-      (back ? 0 : portrait ? 0.135 : 0.41) - lag * 0.033,
+      (back ? rearOffset : portrait ? 0.135 : 0.41) - lag * 0.033,
       1.785 + (back ? 0.076 : 0) + jolt * 0.032,
-      back ? 1.566 : 0.362
+      back ? 1.566 + rearOffset * 0.29 : 0.362
     )
     camera.rotation.order = 'YXZ'
     camera.rotation.set(
-      (back ? -0.088 : portrait ? -0.132 : -0.092) + acc * 0.016,
+      (back ? (portrait ? -0.168 : -0.088) : portrait ? -0.186 : -0.104) + acc * 0.016,
       (!back && !portrait ? 0.114 : 0.021) + (reduced ? 0 : clamp(r.yaw - yaw, -0.044, 0.044)),
       lag * -0.019
     )
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)
     crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false)
+    updateDaylight()
     reflect(renderer, scene, tier, lag + jolt, acc, time)
   }
   return view

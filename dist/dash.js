@@ -22,7 +22,7 @@ import {
   shadow
 } from './models.js'
 const dark = 0x102030,
-  slate = 0x33495a,
+  slate = 0x243849,
   sea = 0x238e8e,
   white = 0xfff6d9
 export function cockpit(parent) {
@@ -64,34 +64,62 @@ export function cockpit(parent) {
   const bezel = group(pod)
   box(bezel, navy, 0, 0, 0, 0.583, 0.367, 0.265, 0.106)
   box(bezel, dark, 0, 0, 0.113, 0.541, 0.335, 0.086, 0.042)
+  ring(bezel, 0x3e5469, 0, 0.009, 0.145, 0.16, 0.014)
   ring(bezel, 0xfac05a, 0, 0.009, 0.156, 0.148, 0.011)
   decal(pod, 0, 0.009, 0.159, 0.293, 0.293, (a, u) => {
     a.translate(u / 2, u / 2)
     a.beginPath()
     a.arc(0, 0, 190, 0, 7)
-    a.fillStyle = '#fff3ca'
+    const dial = a.createRadialGradient(0, 18, 78, 0, 0, 194)
+    dial.addColorStop(0, '#fff8dd')
+    dial.addColorStop(0.79, '#ffe5a6')
+    dial.addColorStop(1, '#bd7c49')
+    a.fillStyle = dial
     a.fill()
+    for (const [start, end, color] of [
+      [-2.32, 1.07, '#15767c'],
+      [1.1, 2.32, '#e6442d']
+    ]) {
+      a.beginPath()
+      a.arc(0, 0, 166, start - Math.PI / 2, end - Math.PI / 2)
+      a.strokeStyle = color
+      a.lineWidth = 12
+      a.stroke()
+    }
     for (let i = 0; i <= 20; i++) {
       const b = -2.31 + i * 0.231
       a.save()
       a.rotate(b)
       a.fillStyle = i > 15 ? '#e44c32' : '#1b3547'
-      a.fillRect(-5, -177, 8, i % 2 ? 14 : 26)
+      a.fillRect(-4, -159, 8, i % 2 ? 7 : 14)
       a.restore()
       if (i % 2 === 0) {
-        a.font = '37px Lilita'
+        a.font = '32px Lilita'
         a.textAlign = 'center'
         a.fillStyle = '#14253c'
-        a.fillText(String(i * 5), Math.sin(b) * 125, -Math.cos(b) * 125 + 12)
+        a.fillText(String(i * 5), Math.sin(b) * 118, -Math.cos(b) * 118 + 12)
       }
     }
     a.fillStyle = '#184959'
     a.font = '28px Lilita'
-    a.fillText('km/h', 0, 91)
+    a.fillText('km/h', 0, 73)
+    a.fillStyle = '#243855'
+    a.beginPath()
+    a.roundRect(-66, 90, 132, 37, 7)
+    a.fill()
+    a.fillStyle = '#f6ca75'
+    a.font = '25px Lilita'
+    a.fillText('SKP   03', 0, 117)
+    a.beginPath()
+    a.arc(0, 0, 181, -2.84, -0.29)
+    a.quadraticCurveTo(-15, -91, -173, -54)
+    a.fillStyle = '#ffffff24'
+    a.fill()
   })
   const needle = group(pod, 0, 0.009, 0.17)
   box(needle, 0xc83620, 0, 0.041, 0, 0.009, 0.165, 0.007, 0.003)
   ball(needle, navy, 0, 0, 0.005, 0.022, 0.022, 0.008)
+  ball(needle, gold, 0, 0, 0.014, 0.011, 0.011, 0.006)
   bake(needle)
   for (const k of [-1, 1])
     for (let j = 0; j < 3; j++) {
@@ -142,21 +170,46 @@ export function cockpit(parent) {
     ball(bob, dark, k * 0.037, 0.249, 0.1, 0.011, 0.016, 0.009)
     ball(bob, 0x93aebb, k * 0.104, 0.166, -0.01, 0.038, 0.073, 0.053).rotation.z = k * 0.73
   }
+  for (const side of [-1, 1]) {
+    ball(bob, white, side * 0.037 - 0.003, 0.253, 0.111, 0.004)
+    ball(bob, 0xff8554, side * 0.06, 0.224, 0.078, 0.012, 0.008, 0.008)
+    ball(bob, gold, side * 0.045, 0.091, 0.034, 0.031, 0.012, 0.051)
+  }
+  tube(bob, white, 0, 0.319, 0.016, 0.032, 0.04, 0.019)
   box(bob, 0xe6ad64, 0.116, 0.167, 0.039, 0.042, 0.028, 0.009).rotation.z = -0.53
   ball(bob, 0xff9123, 0, 0.216, 0.113, 0.05, 0.023, 0.049)
   tube(bob, red, 0, 0.318, 0.016, 0.02, 0.055, 0.088)
-  bob.rotation.y = -0.41
+  bob.rotation.y = -0.34
   bake(bob)
-  const note = group(dash, 0.656, 1.184, -0.886)
+  // The fascia seam and vents are part of the existing static batches.
+  for (let j = 0; j < 12; j++) box(details, dark, 0.11 + j * 0.036, 1.338, -1.57, 0.017, 0.005, 0.058)
+  for (let j = 0; j < 34; j++) box(details, 0xdaa26f, 0.209 + j * 0.024, 1.312, -0.977, 0.014, 0.005, 0.006)
+  const note = group(dash, 0.682, 1.268, -0.888)
   note.rotation.z = -0.11
-  note.rotation.x = -0.098
+  note.rotation.x = -0.18
   decal(note, 0, 0, 0, 0.267, 0.203, (a, w, h) => {
-    a.fillStyle = '#ffdf73'
-    a.fillRect(0, 0, w, h)
+    const paper = a.createLinearGradient(0, 0, w, h)
+    paper.addColorStop(0, '#ffe184')
+    paper.addColorStop(0.83, '#fff0a5')
+    paper.addColorStop(1, '#ecc451')
+    a.fillStyle = paper
+    a.beginPath()
+    a.moveTo(0, 0)
+    a.lineTo(w, 0)
+    a.lineTo(w, h - 63)
+    a.lineTo(w - 69, h)
+    a.lineTo(0, h)
+    a.fill()
+    a.beginPath()
+    a.moveTo(w - 69, h)
+    a.lineTo(w - 69, h - 63)
+    a.lineTo(w, h - 63)
+    a.fillStyle = '#de9d39'
+    a.fill()
     a.fillStyle = '#46273c'
     a.textAlign = 'center'
-    a.font = 'italic bold 61px system-ui'
-    a.fillText('NO MORE', w / 2, 97, w * 0.93)
+    a.font = 'italic 67px Lilita'
+    a.fillText('NO MORE', w / 2, 100, w * 0.93)
     a.fillText('DENTS!', w / 2, 175)
     a.lineWidth = 9
     a.strokeStyle = '#b64927'
@@ -165,7 +218,8 @@ export function cockpit(parent) {
     a.lineTo(312, 203)
     a.stroke()
   })
-  box(note, cream, 0, 0.101, 0.003, 0.105, 0.031, 0.005).rotation.z = 0.19
+  box(note, 0xffe3a1, 0, 0.097, 0.003, 0.104, 0.029, 0.005).rotation.z = 0.19
+  box(details, slate, 0.692, 1.34, -0.988, 0.076, 0.045, 0.128, 0.013)
   const phone = group(dash, -0.515, 1.383, -1.067)
   phone.rotation.set(-0.271, 0.324, -0.078)
   stick(details, navy, [-0.411, 1.27, -1.251], [-0.416, 1.367, -1.119], 0.034)
@@ -209,8 +263,16 @@ export function cockpit(parent) {
   tube(details, cream, 0, 0.992, -0.443, 0.108, 0.107, 0.037)
   stick(details, gold, [0, 1, -0.443], [0.043, 1.137, -0.443], 0.012)
   for (let i = 0; i < 3; i++)
-    box(details, i === 1 ? 0x93d9b2 : cream, 0.186 + i * 0.073, 0.84, -0.592, 0.078, 0.286, 0.012).rotation.y =
-      i % 2 ? 0.42 : -0.42
+    box(
+      details,
+      i === 1 ? 0x93d9b2 : cream,
+      0.186 + i * 0.073,
+      0.84,
+      -0.592,
+      0.078,
+      0.286,
+      0.012
+    ).rotation.y = i % 2 ? 0.42 : -0.42
   box(details, gold, 0.162, 0.783, -0.106, 0.127, 0.032, 0.246, 0.015).rotation.y = 0.37
   bake(panels, enamel)
   bake(details)
@@ -221,7 +283,7 @@ export function cockpit(parent) {
       needle.rotation.z = 2.31 - r.speed * 3.6 * 0.0462
       bob.rotation.z = lag * 0.28 + 0.042 * Math.sin(t * 3)
       bob.rotation.x = acc * 0.32 + 0.054 * Math.cos(t * 2.7)
-      note.rotation.x = -0.098 + acc * 0.17
+      note.rotation.x = -0.18 + acc * 0.17
     }
   }
 }
@@ -236,7 +298,7 @@ export function mirrors(car) {
     box(trim, side ? red : navy, 0, 0, 0, w + 0.081, h + 0.074, 0.094, 0.046)
     box(trim, dark, 0, 0, 0.041, w + 0.036, h + 0.033, 0.04, 0.019)
     bake(trim, enamel)
-    const target = new T.WebGLRenderTarget(side ? 192 : 384, side ? 128 : 144)
+    const target = new T.WebGLRenderTarget(side ? 192 : 512, side ? 128 : 192)
     target.texture.wrapS = T.RepeatWrapping
     target.texture.repeat.x = -1
     const pane = put(
@@ -246,12 +308,12 @@ export function mirrors(car) {
       0,
       0.063
     )
-    const camera = new T.PerspectiveCamera(side ? 51 : 24, w / h, 0.062, 91)
+    const camera = new T.PerspectiveCamera(side ? 51 : 27, w / h, 0.062, 91)
     car.add(camera)
     camera.layers.enable(1)
     camera.position.set(x, y, z + 0.09)
     camera.rotation.order = 'YXZ'
-    camera.rotation.set(side ? -0.14 : -0.253, Math.PI + (side ? side * 0.12 : 0.12), 0)
+    camera.rotation.set(side ? -0.14 : -0.253, Math.PI + (side ? side * 0.12 : 0.255), 0)
     views.push({ camera, target, pane })
   }
   mirror(-0.347, 2.243, -1.214, 0.571, 0.209, 0)
@@ -261,7 +323,7 @@ export function mirrors(car) {
     stick(frame, dark, [k * 1.265, 1.247, -1.335], [k * 1.532, 1.487, -1.331], 0.043)
   }
   bake(frame)
-  const charm = group(car, -0.546, 2.147, -1.18)
+  const charm = group(car, -0.483, 2.147, -1.18)
   stick(charm, navy, [0, 0, 0], [0, -0.177, 0], 0.004)
   ball(charm, 0xff9225, 0, -0.211, 0, 0.056, 0.06, 0.026)
   ball(charm, 0x249681, 0.036, -0.154, 0, 0.033, 0.015, 0.013).rotation.z = 0.49

@@ -100,7 +100,8 @@ export function createFinish(renderer) {
   renderer.toneMappingExposure = 1.015
   renderer.outputColorSpace = T.SRGBColorSpace
   const hdr =
-    renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')
+    renderer.extensions.has('EXT_color_buffer_float') ||
+    renderer.extensions.has('EXT_color_buffer_half_float')
   const type = hdr ? T.HalfFloatType : T.UnsignedByteType
   const main = new T.WebGLRenderTarget(1, 1, { type })
   main.depthTexture = new T.DepthTexture(1, 1, T.UnsignedIntType)
@@ -110,7 +111,7 @@ export function createFinish(renderer) {
   geometry.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
   const src = { value: main.texture },
     stepUV = { value: new T.Vector2() }
-  const filter = pass({ src, stepUV, limit: { value: hdr ? 2.7 : 0.95 } }, bright)
+  const filter = pass({ src, stepUV, limit: { value: hdr ? 3.1 : 0.95 } }, bright)
   const horizontal = pass({ src: { value: a.texture }, axis: { value: new T.Vector2() } }, blur)
   const vertical = pass({ src: { value: b.texture }, axis: { value: new T.Vector2() } }, blur)
   const final = pass(
@@ -146,7 +147,7 @@ export function createFinish(renderer) {
     },
     render(scene, camera, tier) {
       final.uniforms.ao.value = tier === 2 ? 1 : 0
-      final.uniforms.bloom.value = tier && hdr ? 0.27 : 0
+      final.uniforms.bloom.value = tier && hdr ? 0.16 : 0
       renderer.setRenderTarget(main)
       renderer.render(scene, camera)
       if (hdr && tier) {
@@ -165,9 +166,9 @@ export function lightLot(renderer, scene, mobile) {
   scene.environment = pmrem.fromScene(room, 0.025).texture
   pmrem.dispose()
   room.dispose()
-  scene.fog = new T.FogExp2(0x98c5d9, 0.0074)
-  const sun = new T.DirectionalLight(0xffe1b4, 2.55)
-  scene.add(sun, sun.target, new T.HemisphereLight(0xbfe3ff, 0xe8c79a, 1.35))
+  scene.fog = new T.FogExp2(0x88b8d5, 0.0063)
+  const sun = new T.DirectionalLight(0xffdfa6, 3.55)
+  scene.add(sun, sun.target, new T.HemisphereLight(0xbfe4ff, 0xf2b5ab, 1.24))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -179,7 +180,7 @@ export function lightLot(renderer, scene, mobile) {
   sun.shadow.bias = -0.00023
   // Only static scenery casts into the directional map. Reuse it between
   // small moves, snapping the sun in light space to avoid crawling shadows.
-  const source = new T.Vector3(-43, 51, 32)
+  const source = new T.Vector3(-58, 39, -25)
   const normal = source.clone().normalize()
   const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), normal).normalize()
   const up = new T.Vector3().crossVectors(normal, right)

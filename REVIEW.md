@@ -1,6 +1,8 @@
 # Relay Racers · Puffin Bay review
 
-[Play locally](http://127.0.0.1:8775/) · [40-frame gallery](review/index.html) · [Continuous gameplay with sound](review/gameplay.mp4) · [Art direction](ART_DIRECTION.md) · [Credits and licences](ASSETS.md)
+> **First build, archived at `c8fe690`.** The notes and measurements below describe the first playable build. The gallery and video now show the second pass. See the [current audit, comparisons and measurements](POLISH.md).
+
+[Play locally](http://127.0.0.1:8775/) · [Current gallery](review/index.html) · [Continuous gameplay with sound](review/gameplay.mp4) · [Art direction](ART_DIRECTION.md) · [Credits and licences](ASSETS.md)
 
 On branch `visual-rebuild`, the original implementation remains at `d94579e869bb8677752e8caa808fec1a58d4970a` on `main`. The static app lives directly in `dist/` and needs no compilation or remote services. To restart the preview from this checkout, run `rtk python3 -m http.server 8775 --directory dist --bind 127.0.0.1`. Open the gallery as a local file. The gallery, tests and supplied studies are outside the served directory.
 

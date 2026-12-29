@@ -1,5 +1,15 @@
 # Distribution credits
 
-* Three.js r170, including RoomEnvironment and RoundedBoxGeometry, from the three@0.170.0 npm distribution (https://github.com/mrdoob/three/tree/r170). MIT, see dist/vendor/LICENSE. Leading indentation was normalised in the RoomEnvironment import.
-* Lilita One by Juan Montoreano and Titan One by Rodrigo Fuenzalida are the original repository's local font files. Both ship with the SIL Open Font License 1.1 and their respective notices in dist.
-* Models, terrain, props, procedural surfaces and signage are constructed in JavaScript in this project. The preview is a frame rendered by the game. The existing Web Audio cues are synthesised at runtime. No music, remote content, reference images or imported game assets are included.
+| Asset | Source and licence | Use |
+|---|---|---|
+| Three.js r170, RoomEnvironment and RoundedBoxGeometry | [three@0.170.0](https://github.com/mrdoob/three/tree/r170) · [MIT](dist/vendor/LICENSE) | Local rendering library. Leading indentation was normalised in the RoomEnvironment import. |
+| Lilita One · Juan Montoreano | Existing [local font](dist/lilita.ttf) · [SIL Open Font License 1.1](dist/lilitaone-license.txt) | Controls, signs and dashboard lettering |
+| Titan One · Rodrigo Fuenzalida | Existing [local font](dist/titan.ttf) · [SIL Open Font License 1.1](dist/titanone-license.txt) | Title, highlights and display lettering |
+
+Both licences permit commercial use under their terms. The notices ship with the files in `dist/`.
+
+## Original project work
+
+The crew, clothing, vehicle, mirrors, street, plants and props are built from geometry in JavaScript. Canvas draws the surfaces, shop displays, labels and dial. The cabin light and lenses use project shaders. The hand icons, portraits and utility buttons use embedded vector paths. The fallback image is a frame of the running game.
+
+Web Audio synthesises the cues from oscillators, envelopes and a locally generated noise buffer. All sounds in the review recording came from that build. The second pass adds no third-party assets, samples, music or runtime network dependencies. The [visual references](ART_DIRECTION.md) informed the design and stay outside the distribution.

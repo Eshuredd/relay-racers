@@ -8,6 +8,7 @@ import {
   ring,
   cord,
   print,
+  decal,
   navy,
   cream,
   red,
@@ -26,6 +27,91 @@ const sides = [-1, 1],
   slate = 0x385667
 const brick = new T.MeshLambertMaterial({ map: grain('brick'), color: 0xde936f })
 brick.map.repeat.set(2, 1)
+// Painted shop interiors are packed with the signs. Silhouettes and
+// reflections share one plane under the physical window frame.
+function displayWindow(pane, width, height, bakery, rand) {
+  const tint = rand() > 0.5 ? '#45899b' : '#3a687e'
+  decal(
+    pane,
+    0,
+    0,
+    0.185,
+    width,
+    height,
+    (ctx, w, h) => {
+      ctx.scale(w / 200, h / 200)
+      const glass = ctx.createLinearGradient(0, 0, 0, 200)
+      glass.addColorStop(0, '#203049')
+      glass.addColorStop(0.43, tint)
+      glass.addColorStop(0.77, '#193649')
+      glass.addColorStop(1, '#ff9d50')
+      ctx.fillStyle = glass
+      ctx.fillRect(0, 0, 200, 200)
+      for (const x of [44, 155]) {
+        const drop = 38 + rand() * 34
+        ctx.fillStyle = '#243645'
+        ctx.fillRect(x - 2, 0, 4, drop)
+        const glow = ctx.createRadialGradient(x, drop, 3, x, drop, 68)
+        glow.addColorStop(0, '#ffde87ed')
+        glow.addColorStop(1, '#ff984000')
+        ctx.fillStyle = glow
+        ctx.fillRect(x - 70, drop - 70, 140, 140)
+        ctx.fillStyle = '#ffef9d'
+        ctx.beginPath()
+        ctx.arc(x, drop, 11, 0, Math.PI)
+        ctx.fill()
+        ctx.fillStyle = '#172942'
+        ctx.beginPath()
+        ctx.arc(x, drop, 17, Math.PI, Math.PI * 2)
+        ctx.fill()
+      }
+      for (const y of [148, 189]) {
+        ctx.fillStyle = '#193146'
+        ctx.fillRect(0, y, 200, 9)
+        for (let i = 0; i < 6; i++) {
+          const x = 18 + i * 33
+          ctx.fillStyle = ['#e07947', '#ffc259', '#659392', '#e8768b'][Math.floor(rand() * 4)]
+          if (bakery) {
+            ctx.beginPath()
+            ctx.arc(x, y - 14, 14, 0, 7)
+            ctx.arc(x, y - 14, 5, 0, 7, true)
+            ctx.fill('evenodd')
+          } else {
+            const size = 10 + rand() * 26
+            ctx.fillRect(x - 11, y - size, 21, size)
+            ctx.fillStyle = '#ffebba'
+            ctx.fillRect(x - 11, y - size, 21, 4)
+          }
+        }
+      }
+      ctx.transform(1, 0, -0.54, 1, 0, 0)
+      ctx.fillStyle = '#d5faff35'
+      ctx.fillRect(85, 0, 38, 200)
+      ctx.fillRect(132, 0, 10, 200)
+      ctx.fillRect(223, 0, 49, 200)
+    },
+    128
+  )
+}
+
+function terrace(p, x, z, color) {
+  const table = group(p, x, 0, z)
+  tube(table, navy, 0, 1.29, 0, 0.045, 0.065, 2.59, 8)
+  tube(table, cream, 0, 0.91, 0, 0.72, 0.68, 0.093, 16)
+  tube(table, slate, 0, 0.059, 0, 0.33, 0.39, 0.13, 12)
+  for (const side of sides) {
+    const chair = group(table, side * 0.97, 0, 0)
+    tube(chair, navy, 0, 0.25, 0, 0.048, 0.119, 0.5, 8)
+    tube(chair, color, 0, 0.53, 0, 0.359, 0.337, 0.117, 10)
+    box(chair, color, side * 0.32, 0.81, 0, 0.077, 0.54, 0.55, 0.037)
+  }
+  for (let j = 0; j < 12; j++) {
+    const cloth = new T.CylinderGeometry(0.063, 1.47, 0.598, 1, 1, true, (j * Math.PI) / 6, Math.PI / 6)
+    put(table, new T.Mesh(cloth, new T.MeshLambertMaterial({ color: j % 2 ? white : color })), 0, 2.384, 0)
+  }
+  ball(table, gold, 0, 2.713, 0, 0.093)
+}
+
 export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
   const g = group(p, x, 0, -s)
   g.rotation.y = angle
@@ -34,6 +120,7 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
     cafe = kind === 'cafe',
     flat = kind === 'flats',
     shop = !!name
+  const interiors = rng(913 + s)
   const rand = rng(998 + s),
     z = d / 2
   box(g, slate, 0, 0.28, 0, w + 0.1, 0.54, d + 0.18)
@@ -71,7 +158,8 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
         0.179,
         0.09
       ).rotation.z = -k * pitch
-      if (home) for (let i = 0; i < 4; i++) box(g, slate, 0, h + 0.54 + 0.142 * i, z + 0.06, 0.73, 0.069, 0.09)
+      if (home)
+        for (let i = 0; i < 4; i++) box(g, slate, 0, h + 0.54 + 0.142 * i, z + 0.06, 0.73, 0.069, 0.09)
     }
     box(g, rust, -w * 0.291, h + 1.02, -1.13, 0.74, 2.24, 0.74)
     box(g, white, -w * 0.291, h + 2.21, -1.13, 0.94, 0.17, 0.94)
@@ -87,7 +175,8 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
     box(g, cream, -w * 0.206, h + 1, -1.72, 2.54, 1.06, 1.73, 0.093)
     for (let i = -2; i <= 2; i++) box(g, slate, -w * 0.206, h + 1 + i * 0.163, -0.837, 2.17, 0.081, 0.041)
     stick(g, slate, [w * 0.32, h, 0], [w * 0.32, h + 2.95, 0], 0.06)
-    for (let j = 0; j < 3; j++) box(g, slate, w * 0.32, h + 2.08 + j * 0.326, 0, 1.64 - j * 0.307, 0.052, 0.057)
+    for (let j = 0; j < 3; j++)
+      box(g, slate, w * 0.32, h + 2.08 + j * 0.326, 0, 1.64 - j * 0.307, 0.052, 0.057)
   }
   for (const k of sides) {
     tube(g, accent, k * (w / 2 - 0.112), h / 2, z + 0.12, 0.096, 0.096, h, 8)
@@ -98,6 +187,7 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
     const tone = [0x3b7180, 0x426073, 0x815447, 0x37565e, 0x5a92a0][Math.floor(rand() * 5)]
     box(pane, accent, 0, 0.032, 0, width + 0.28, height + 0.32, 0.102)
     box(pane, cream, 0, 0, 0.082, width + 0.142, height + 0.168, 0.121)
+    if (shop && p === g && y < 3) displayWindow(pane, width, height, cafe, interiors)
     box(pane, tone, 0, 0, 0.148, width, height, 0.041)
     box(pane, 0x84b8bf, 0, height * 0.299, 0.172, width, 0.36 * height, 0.015)
     box(pane, white, 0, height * 0.144, 0.197, width, 0.061, 0.042)
@@ -119,7 +209,16 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
       box(g, cream, 0, 1.614, z + 0.326, 0.065, 2.191, 0.058)
       box(g, gold, -0.174, 1.437, z + 0.37, 0.087, 0.451, 0.106)
       for (let j = 0; j < 2; j++)
-        box(g, 0xb5a492, 0, 0.083 + j * 0.14, z + 0.795 - j * 0.183, 2.883 - j * 0.33, 0.157, 1.531 - j * 0.37)
+        box(
+          g,
+          0xb5a492,
+          0,
+          0.083 + j * 0.14,
+          z + 0.795 - j * 0.183,
+          2.883 - j * 0.33,
+          0.157,
+          1.531 - j * 0.37
+        )
     }
     for (let y = shop ? 6.8 : 4.73; y < h - 1; y += 2.864) {
       windowPane(g, x, y, z + 0.02, pitch * 0.53, 1.45)
@@ -138,10 +237,17 @@ export function facade(p, x, s, angle, kind, w, d, h, color, accent, name) {
       for (let y = 2.16; y < h - 0.8; y += 3.02) windowPane(wall, j * d * 0.302, y, 0, d * 0.175, 1.57)
   }
   if (shop) {
+    if (cafe) {
+      for (const k of sides) terrace(g, k * 5.78, z + 3.02, k === 1 ? red : teal)
+    }
     const stripe = club ? blue : cafe ? 0xde4936 : accent
     box(g, accent, 0, 4.59, z + 0.24, w * 0.966, 1.62, 0.493, 0.09)
     box(g, navy, 0, 4.613, z + 0.496, w * 0.926, 1.307, 0.099)
-    print(g, name, 0, 4.622, z + 0.552, w * 0.867, 1.18, '#ffedbf', null, 'Titan')
+    print(g, name, 0, 4.622, z + 0.589, w * 0.82, 1.06, '#ffedbf', null, 'Titan')
+    for (const k of sides)
+      for (let i = 0; i < 3; i++)
+        tube(g, gold, k * w * 0.438, 4.24 + i * 0.37, z + 0.561, 0.064, 0.064, 0.111, 8).rotation.x =
+          Math.PI / 2
     for (let i = 0; i < 17; i++) {
       const col = i % 2 ? white : stripe,
         x = ((i - 8) * (w - 0.31)) / 17
@@ -160,10 +266,10 @@ export function donut(p, x, s, angle) {
   g.rotation.y = angle
   tube(g, teal, 0, 3.32, 0, 0.183, 0.233, 6.64)
   tube(g, navy, 0, 0.706, 0, 0.356, 0.464, 1.413)
-  const sign = group(g, 0, 8.47, 0)
+  const sign = group(g, 0, 8.48, 0)
   sign.rotation.z = -0.186
   ring(sign, 0xdc8731, 0, 0, 0, 2.11, 1.051, 48)
-  ring(sign, 0xfb6381, 0, 0, 0.328, 2.137, 0.923, 48)
+  ring(sign, 0xfb5072, 0, 0, 0.328, 2.137, 0.923, 48)
   const r = rng(570)
   for (let i = 0; i < 50; i++) {
     const a = i * 2.4,
@@ -181,8 +287,8 @@ export function donut(p, x, s, angle) {
       0.043
     ).rotation.z = r() * 3.1
   }
-  box(g, navy, 0, 5.06, 0.24, 5.683, 1.612, 0.382, 0.17)
-  print(g, 'LOOP', 0, 5.061, 0.442, 4.753, 1.431, '#ffe778', null, 'Titan')
+  box(g, navy, 0, 5.594, 0.24, 3.488, 0.412, 0.58, 0.166)
+  for (let i = -3; i <= 3; i++) ball(g, 0xffda71, i * 0.446, 5.59, 0.53, 0.106)
 }
 export function fuel(p, x, s) {
   const g = group(p, x, 0, -s)
@@ -253,7 +359,30 @@ export function trainingGate(p, s) {
           0.424,
           0.033
         )
-  print(gate, 'PRACTICE LOT', 0, 6.179, 0.484, 10.412, 1.342, '#fff4ce', null, 'Titan')
+  decal(
+    gate,
+    0,
+    6.166,
+    0.513,
+    10.52,
+    1.416,
+    (ctx, w, h) => {
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.font = h * 0.826 + 'px Titan'
+      ctx.lineJoin = 'round'
+      ctx.translate(w * 0.5, h * 0.516)
+      ctx.transform(1, 0, -0.09, 1, 0, 0)
+      ctx.lineWidth = h * 0.092
+      ctx.strokeStyle = '#0e3249'
+      ctx.strokeText('PRACTICE LOT', 0, h * 0.05, w * 0.955)
+      ctx.fillStyle = '#e77837'
+      ctx.fillText('PRACTICE LOT', 0, h * 0.056, w * 0.955)
+      ctx.fillStyle = '#ffefb4'
+      ctx.fillText('PRACTICE LOT', 0, -h * 0.018, w * 0.955)
+    },
+    512
+  )
   // The club's rooftop gull wears the school's only spare cone.
   const gull = group(gate, 0, 7.764, 0)
   ball(gull, cream, 0, 0, 0, 1.051, 0.93, 0.837)

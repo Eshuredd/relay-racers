@@ -7,7 +7,8 @@ import {
   tube,
   stick,
   cord,
-  ball,
+  smallBall as ball,
+  foliage,
   faceted,
   ring,
   bake,
@@ -97,8 +98,40 @@ function crown(p, x, z, h, r) {
       dz = Math.sin(a) * rad,
       y = h * (0.57 + 0.22 * r() + (j === 5 ? 0.18 : 0))
     if (j < 5) stick(c, wood, [-0.086, h * 0.283, 0], [dx, y, dz], 0.094)
-    faceted(c, tint[j === 5 ? 2 : j % 2], dx, y, dz, h * 0.231, h * (0.18 + r() * 0.095), h * 0.222)
-    faceted(c, tint[1 + (j % 2)], dx - 0.11 * h, y + 0.09 * h, dz + 0.026 * h, h * 0.147, h * 0.154, h * 0.163)
+    const canopy = faceted(
+      c,
+      tint[j === 5 ? 2 : j % 2],
+      dx,
+      y,
+      dz,
+      h * 0.231,
+      h * (0.18 + r() * 0.095),
+      h * 0.222
+    )
+    canopy.rotation.y = a
+    for (let i = 0; i < (j % 2 ? 1 : 2); i++) {
+      const lobe = a + 2.094 * i
+      foliage(
+        c,
+        tint[i === 1 ? 2 : 1],
+        dx + Math.cos(lobe) * h * 0.155,
+        y + h * (0.03 + i * 0.039),
+        dz + Math.sin(lobe) * h * 0.17,
+        h * 0.119,
+        h * 0.105,
+        h * 0.127
+      )
+    }
+    foliage(
+      c,
+      tint[1 + (j % 2)],
+      dx - 0.11 * h,
+      y + 0.09 * h,
+      dz + 0.026 * h,
+      h * 0.147,
+      h * 0.154,
+      h * 0.163
+    )
   }
 }
 function palm(p, x, z, h, r) {
@@ -206,7 +239,7 @@ export function district(scene) {
     [-28, -46, 22, 39],
     [-23, -121, 55, 43]
   ]) {
-    box(ground, 0xab9c8b, x, -0.09, z, w, 0.149, d)
+    box(ground, 0xbd9d81, x, -0.09, z, w, 0.149, d)
   }
   box(ground, 0x77727b, 0, -0.127, -35, 112, 0.192, 7.85)
   for (let s = -12; s < 159; s += 2) {
@@ -237,6 +270,13 @@ export function district(scene) {
     for (const k of sides)
       box(ground, cream, x + 0.4 * k, 0.028, -10.523, 0.354, 0.011, 1.416).rotation.y = k * 0.686
   }
+  // Keep the darker expansion joints below the kerb.
+  for (let s = -12; s < 158; s += 2)
+    for (const side of sides) {
+      const tile = group(ground, center(s) + side * 8.298, 0.098, -s + 1)
+      tile.rotation.y = -Math.atan((center(s + 1) - center(s - 1)) * 0.5)
+      box(tile, 0x96786b, 0, 0, 0, 1.384, 0.004, 0.027)
+    }
   bake(ground)
   trainingGate(start, 26)
   // A return frontage closes the view through the back glass.
@@ -273,7 +313,7 @@ export function district(scene) {
     footprint(p, x, s, w * 1.48, d * 1.87)
   }
   fuel(turn, 14.641, 48)
-  donut(turn, 6.73, 66, -0.249)
+  donut(turn, 8.52, 67.3, -0.33)
   tower(park, -5, 101, false)
   const cliff = group(background, 48, 0, -177)
   for (let i = 0; i < 28; i++) {
@@ -320,7 +360,7 @@ export function district(scene) {
     }
     for (let j = 0; j < 3; j++) {
       const x = k * 9.804,
-        s = 10 + j * 4.39
+        s = 19.6 + j * 4.39
       stick(start, iron, [x, 0, -s], [x, 5.613, -s], 0.055)
       const flag = group(root, x, 5.479, -s)
       box(flag, j % 2 ? gold : red, k * 0.476, -0.796, 0, 0.94, 1.653, 0.048)
@@ -346,7 +386,7 @@ export function district(scene) {
   }
   for (let j = 0; j < 17; j++) {
     const x = j - 8
-    const flag = group(start, x, 7.328 + x * x * 0.019, -26.216)
+    const flag = group(start, x, 7.48 + x * x * 0.016, -26.216)
     stick(flag, iron, [-0.53, -x * 0.02, 0], [0.53, x * 0.02, 0], 0.019)
     if (Math.abs(x) > 1) tube(flag, [gold, cream, red][j % 3], 0, -0.318, 0, 0.441, 0, 0.643, 3)
   }
@@ -454,7 +494,7 @@ export function district(scene) {
     [-19, 44],
     [-34, 83],
     [-38, 101],
-    [11, 63],
+    [12, 60],
     [-11, 141]
   ])
     palm(plants, x, -s, 6 + rand() * 4, rand)
@@ -492,9 +532,30 @@ export function district(scene) {
       const px = x - k * (0.383 + rand() * 0.16),
         z = -s + rand() * 0.92
       tube(extra, grass, px, 0.205, z, 0.017, 0.102, 0.491, 4).rotation.z = rand() - 0.5
-      if (!(j % 3)) faceted(extra, j ? gold : cream, px, 0.474, z, 0.092, 0.083, 0.103)
+      if (!(j % 3)) foliage(extra, j ? gold : cream, px, 0.474, z, 0.092, 0.083, 0.103)
     }
   }
+  // The school's planted verge frames the crossing. Each patch gets
+  // a soft contact shadow in the same instanced batch as the buildings.
+  const garden = rng(7124)
+  for (const side of sides)
+    for (const offset of [13.5, 21, 27, 43, 60, 70, 80, 98, 120, 139]) {
+      const x = center(offset) + side * 9.7
+      const patch = group(plants, x, 0, -offset)
+      footprint(null, x, offset, 4.6, 6)
+      box(patch, 0x975348, 0, 0.28, 0, 1.07, 0.53, 3.3)
+      box(patch, 0xf0b675, 0, 0.53, 0, 1.14, 0.11, 3.39)
+      for (let j = 0; j < 7; j++) {
+        const z = (j - 3) * 0.425
+        foliage(patch, j % 2 ? 0x278456 : 0x398d49, 0, 0.7, z, 0.63, 0.41, 0.59)
+        for (let n = 0; n < 3; n++) {
+          const a = 3 * garden()
+          const y = 0.8 + Math.sin(a) * 0.37
+          const dx = Math.cos(a) * 0.539
+          foliage(patch, n === 0 ? 0x92c641 : n === 1 ? 0xff9348 : 0xffede1, dx, y, z, 0.117, 0.117, 0.135)
+        }
+      }
+    }
   const personData = [
     [-10.813, 12.241],
     [10.82, 12.4],
@@ -514,6 +575,20 @@ export function district(scene) {
   const taxi = parked(root, 36, 35, 1.571, blue, false)
   bake(taxi)
   moving.push((t) => (taxi.position.x = 41 + Math.sin(t * 0.236) * 18))
+  crown(plants, -10.18, -8.65, 9.5, garden)
+  crown(plants, -12.24, -46.8, 9.84, garden)
+  crown(plants, -0.7, -91.04, 8.57, garden)
+  for (const [x, s] of personData) footprint(null, x, s, 1.35, 1)
+  for (const [x, s] of [
+    [8.52, 67.3],
+    [-12, 10],
+    [12, 60],
+    [-1, 84],
+    [-14, 59],
+    [-12, 29],
+    [10, 55]
+  ])
+    footprint(null, x, s, 4.8, 4)
   const wind = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const clock = { value: 0 }
   wind.onBeforeCompile = (shader) => {
@@ -527,7 +602,25 @@ export function district(scene) {
    transformed.x+=smoothstep(1.4,8.,position.y)*.115*sin(time*1.79+position.x*.38+position.z*.23);`
       )
   }
-  for (const { node } of blocks) bake(node, node === plants ? wind : undefined).castShadow = node !== background
+  for (const { node } of blocks) {
+    if (node !== plants) bake(node).castShadow = node !== background
+  }
+  const canopy = bake(plants, wind)
+  canopy.castShadow = true
+  const leafAttributes = canopy.geometry.attributes
+  // Lift the crowns toward yellow and let the lower leaves shift into teal.
+  for (let i = 0; i < leafAttributes.color.count; i++) {
+    const y = leafAttributes.position.getY(i)
+    const color = leafAttributes.color
+    if (color.getY(i) < color.getX(i)) continue
+    const top = Math.min(1, Math.max(0, (y - 1.7) / 7))
+    color.setXYZ(
+      i,
+      color.getX(i) * (0.62 + top * 0.7),
+      color.getY(i) * (0.77 + top * 0.38),
+      color.getZ(i) + 0.036 * (1 - top)
+    )
+  }
   signageAtlas([start, turn, park])
   const base = shadow(root, 0, 0, 1, 1)
   const shadows = new T.InstancedMesh(base.geometry, base.material, spots.length)
@@ -543,7 +636,8 @@ export function district(scene) {
     root.visible = r.s < 360
     if (!root.visible) return
     clock.value = tier ? t : 0
-    for (const { node, start, end } of blocks) node.visible = r.s - 190 < end && start < r.s + (tier ? 215 : 181)
+    for (const { node, start, end } of blocks)
+      node.visible = r.s - 190 < end && start < r.s + (tier ? 215 : 181)
     extra.visible = tier > 0 || r.s < 121
     for (let i = 0; i < moving.length; i++) if (tier || i < 7) moving[i](t)
   }

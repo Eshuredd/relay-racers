@@ -35,6 +35,78 @@ function between(mesh, a, b) {
   mesh.scale.y = delta.length()
   mesh.quaternion.setFromUnitVectors(up, delta.normalize())
 }
+// Curved enamel frames and a view-dependent reflection of the bright
+// upper windscreen. The lens uses a single draw per eye in every view.
+function shades(frame, side) {
+  const surround = group(frame)
+  surround.rotation.x = Math.PI / 2
+  const contour = [
+    [-0.048, 0.134, 0.084],
+    [-0.04, 0.164, 0.119],
+    [-0.024, 0.175, 0.13],
+    [0.021, 0.175, 0.13],
+    [0.038, 0.164, 0.123],
+    [0.043, 0.141, 0.097],
+    [0.044, 0.01, 0.01]
+  ]
+  loft(surround, ink, contour, 40, 0.49)
+  const lens = new T.ShaderMaterial({
+    vertexShader: `
+      varying vec3 viewNormal;
+      varying vec3 local;
+      void main(){
+        local=position;
+        viewNormal=normalMatrix*normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader: `
+      varying vec3 viewNormal;
+      varying vec3 local;
+      void main(){
+        vec3 n=normalize(viewNormal);
+        float x=local.x+.48*local.z+.12*n.x;
+        float height=smoothstep(-.104,.104,-local.z);
+        vec3 tint=mix(vec3(.04,.016,.075),vec3(.008,.023,.061),height);
+        float line=-local.z+.13*local.x+.025*n.y;
+        float sky=smoothstep(-.008,-.002,line);
+        tint+=vec3(.022,.126,.204)*sky*(.37+.63*height);
+        float flare=1.-smoothstep(.006,.01,abs(x+.008));
+        flare+=.51*(1.-smoothstep(.016,.022,abs(x+.049)));
+        tint+=vec3(.46,.81,.92)*flare*(.08+height*.68);
+        tint+=vec3(.13,.24,.34)*pow(1.-abs(n.z),3.);
+        gl_FragColor=vec4(tint,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`
+  })
+  loft(
+    surround,
+    lens,
+    [
+      [0.032, 0.154, 0.11],
+      [0.046, 0.154, 0.11],
+      [0.055, 0.138, 0.095],
+      [0.063, 0.00001, 0.00001]
+    ],
+    40,
+    0.5
+  )
+  for (const y of [-0.025, 0.025]) ball(frame, gold, side * 0.166, y, 0.027, 0.009)
+}
+
+// Tint the contact side of each finger within the existing vertex batch.
+function gloveShade(mesh) {
+  const { color, normal } = mesh.geometry.attributes
+  for (let i = 0; i < color.count; i++) {
+    const shade = Math.abs(normal.getX(i)) ** 3 * 0.48
+    color.setXYZ(
+      i,
+      color.getX(i) * (1 - shade),
+      color.getY(i) * (1 - shade),
+      color.getZ(i) * (1 - shade * 0.79)
+    )
+  }
+}
 function face(root, role) {
   const head = group(root),
     shell = group(head),
@@ -119,20 +191,48 @@ function face(root, role) {
       if (k > 0) ball(ear, pink, 0, 0.387, 0.169, 0.088, 0.119, 0.063).rotation.x = -0.43
       else
         for (let i = 0; i < 2; i++)
-          box(ear, i ? cream : gold, 0, 0.157 + i * 0.056, 0.088, 0.195, 0.037, 0.034, 0.016).rotation.z = 0.19
+          box(ear, i ? cream : gold, 0, 0.157 + i * 0.056, 0.088, 0.195, 0.037, 0.034, 0.016).rotation.z =
+            0.19
       bake(ear, satin)
       swing.push(ear)
-      for (let i = 0; i < 3; i++)
-        ball(shell, 0xa8314b, k * (0.215 + i * 0.028), -0.116 + (i % 2) * 0.032, 0.289 - i * 0.011, 0.012)
+      const blush = group(shell, k * 0.243, -0.113, 0.269)
+      blush.rotation.y = k * 0.53
+      ball(blush, 0xff6371, 0, 0, 0, 0.071, 0.033, 0.012)
+      for (let i = -1; i <= 1; i++) ball(blush, 0xffc191, i * 0.027, i === 0 ? 0.009 : -0.005, 0.012, 0.007)
     }
     if (frog) ball(shell, mint, k * 0.212, 0.187, 0.078, 0.183, 0.211, 0.184)
     const x = k * (frog ? 0.209 : 0.153),
       y = frog ? 0.18 : 0.036,
       z = frog ? 0.219 : driver ? 0.31 : 0.284
+    if (!driver) {
+      cord(
+        lids,
+        ink,
+        [
+          [x - k * 0.07, y + 0.092, z + 0.026],
+          [x, y + 0.13, z + 0.023],
+          [x + k * 0.083, y + 0.089, z + 0.028],
+          [x + k * 0.103, y + 0.057, z + 0.021]
+        ],
+        0.011
+      )
+      if (caller)
+        cord(
+          lids,
+          ink,
+          [
+            [x + k * 0.082, y + 0.09, z + 0.023],
+            [x + k * 0.106, y + 0.09, z + 0.021],
+            [x + k * 0.123, y + 0.104, z + 0.018]
+          ],
+          0.008
+        )
+    }
     ball(lids, white, x, y, z, 0.113, 0.134, 0.071)
-    ball(pupils, ink, x, y - 0.008, z + 0.052, 0.069, 0.094, 0.041)
-    ball(pupils, 0xffffff, x - 0.022, y + 0.029, z + 0.089, 0.021)
-    ball(pupils, 0xffdbad, x + 0.019, y - 0.051, z + 0.088, 0.009)
+    ball(pupils, 0x2a1836, x, y - 0.008, z + 0.052, 0.073, 0.096, 0.041)
+
+    ball(pupils, 0xffffff, x - 0.022, y + 0.034, z + 0.09, 0.022)
+    ball(pupils, 0xffdbad, x + 0.019, y - 0.051, z + 0.086, 0.01)
     cord(
       brows,
       driver ? 0x944121 : ink,
@@ -144,22 +244,9 @@ function face(root, role) {
       0.019
     )
     if (driver) {
-      const frame = group(shell, k * 0.173, 0.032, 0.369)
+      const frame = group(shell, k * 0.182, 0.032, 0.369)
       frame.rotation.y = k * 0.27
-      box(frame, ink, 0, 0, 0, 0.362, 0.264, 0.084, 0.041)
-      box(frame, 0x21324b, 0, 0, 0.031, 0.32, 0.216, 0.052, 0.026)
-      for (let j = 0; j < 2; j++)
-        box(
-          frame,
-          j ? 0x698599 : 0xafced4,
-          -0.064 + j * 0.059,
-          0.015,
-          0.059,
-          j ? 0.018 : 0.041,
-          0.147,
-          0.008,
-          0.004
-        ).rotation.z = -0.54
+      shades(frame, k)
       cord(
         shell,
         ink,
@@ -172,16 +259,17 @@ function face(root, role) {
       )
       ball(shell, gold, k * 0.34, 0.083, 0.338, 0.016)
     }
-    ball(
-      shell,
-      driver ? 0xf68826 : caller ? 0xf45570 : 0xf68368,
-      k * (driver ? 0.281 : 0.294),
-      -0.084,
-      driver ? 0.225 : caller ? 0.206 : 0.226,
-      0.068,
-      0.042,
-      0.032
-    ).rotation.y = k * 0.79
+    if (!caller)
+      ball(
+        shell,
+        driver ? 0xf68826 : caller ? 0xf45570 : 0xf68368,
+        k * (driver ? 0.281 : 0.294),
+        -0.084,
+        driver ? 0.225 : caller ? 0.206 : 0.226,
+        0.068,
+        0.042,
+        0.032
+      ).rotation.y = k * 0.79
   }
   if (driver) {
     box(shell, ink, 0, 0.072, 0.403, 0.107, 0.053, 0.042, 0.02)
@@ -198,12 +286,26 @@ function face(root, role) {
     ])
     tube(cap, navy, 0, 0.035, 0, 0.196, 0.183, 0.064, 36)
     ball(cap, blue, 0, 0.012, 0.153, 0.193, 0.025, 0.117)
-    ring(cap, gold, 0, 0.106, 0.213, 0.036, 0.009)
-    stick(cap, gold, [0, 0.086, 0.221], [0, 0.153, 0.221], 0.008)
+    ring(cap, gold, 0, 0.155, 0.209, 0.012, 0.005)
+    stick(cap, gold, [0, 0.069, 0.217], [0, 0.158, 0.217], 0.008)
+    cord(
+      cap,
+      gold,
+      [
+        [-0.042, 0.102, 0.209],
+        [0, 0.07, 0.213],
+        [0.042, 0.102, 0.209]
+      ],
+      0.007
+    )
+    for (const k of sides) {
+      stick(cap, gold, [0, 0.162, 0.211], [k * 0.025, 0.162, 0.211], 0.007)
+      ball(cap, gold, k * 0.042, 0.102, 0.209, 0.009)
+    }
     bake(cap, satin)
     swing.push(cap)
-    ball(shell, orange, 0, -0.128, 0.38, 0.19, 0.062, 0.14)
-    ball(shell, 0xff9734, 0, -0.123, 0.405, 0.173, 0.05, 0.132)
+    ball(shell, orange, 0, -0.129, 0.354, 0.176, 0.056, 0.116)
+    ball(shell, 0xffa32c, 0, -0.129, 0.399, 0.192, 0.059, 0.145)
     for (const k of sides) ball(shell, 0x943529, 0.059 * k, -0.084, 0.455, 0.014, 0.009, 0.016)
     mouth.position.set(0, -0.168, 0.407)
     ball(mouth, 0x661f2d, 0, -0.009, 0, 0.149, 0.024, 0.102)
@@ -223,11 +325,26 @@ function face(root, role) {
           0.008
         )
     } else for (const k of sides) ball(shell, ink, k * 0.041, 0.005, 0.348, 0.011, 0.016, 0.009)
-    mouth.position.set(0, caller ? -0.175 : -0.103, caller ? 0.336 : 0.363)
-    const width = caller ? 0.092 : 0.175
-    ball(mouth, 0x43182f, 0, 0, 0, width, 0.04, 0.024)
+    mouth.position.set(0, caller ? -0.162 : -0.103, caller ? 0.336 : 0.363)
+    const width = caller ? 0.079 : 0.168
+    if (caller) {
+      loft(
+        mouth,
+        0x46162b,
+        [
+          [-0.044, 0.005, 0.006],
+          [-0.04, 0.042, 0.012],
+          [-0.021, 0.069, 0.019],
+          [0.012, 0.087, 0.019],
+          [0.022, 0.08, 0.012],
+          [0.018, 0.006, 0.004]
+        ],
+        28,
+        0.8
+      )
+    } else ball(mouth, 0x43182f, 0, 0, 0, width, 0.04, 0.024)
     ball(mouth, 0xff6077, 0, -0.015, 0.016, width * 0.67, 0.02, 0.012)
-    if (caller) box(mouth, white, 0, 0.023, 0.024, 0.056, 0.025, 0.01, 0.005)
+    if (caller) box(mouth, white, 0, 0.014, 0.021, 0.045, 0.019, 0.01, 0.005)
     else
       cord(
         shell,
@@ -242,21 +359,36 @@ function face(root, role) {
         0.009
       )
   }
-  for (const g of [shell, lids, pupils, brows, mouth]) bake(g, satin)
+  for (const g of [shell, lids, brows, mouth]) bake(g, satin)
+  const iris = bake(pupils, satin).geometry.attributes
+  for (let i = 0; i < iris.position.count; i++) {
+    if (iris.color.getX(i) > 0.2) continue
+    const scatter = Math.max(0, -iris.normal.getY(i)) ** 2
+    iris.color.setX(i, iris.color.getX(i) + scatter * (frog ? 0.015 : 0.16))
+    iris.color.setY(i, iris.color.getY(i) + scatter * (frog ? 0.22 : 0.035))
+    iris.color.setZ(i, iris.color.getZ(i) + scatter * 0.09)
+  }
   return {
     head,
     pose(t, motion, talk, alert, look, finish, lag) {
-      const blink = motion ? Math.max(0, 1 - Math.abs(((t + role * 1.37) % (3.15 + role * 0.47)) - 0.19) * 10) : 0
+      const blink = motion
+        ? Math.max(0, 1 - Math.abs(((t + role * 1.37) % (3.15 + role * 0.47)) - 0.19) * 10)
+        : 0
       lids.scale.y = 1 - 0.95 * blink + 0.12 * alert
       lids.position.y = (frog ? 0.18 : 0.036) * (1 - lids.scale.y)
       pupils.position.set(0.024 * look, -0.018 * talk + 0.007 * Math.sin(t * 2.45 + role) * motion, 0)
       brows.position.y = alert * 0.057 + 0.023 * talk + 0.007 * Math.sin(t * 3.2 + role) * motion
       brows.rotation.z = look * 0.115 + alert * 0.16
-      mouth.scale.y = (driver ? 1 : 0.52) + talk * (1.19 + 0.67 * Math.sin(t * 29)) + alert * 1.55 + finish * 0.9
+      mouth.scale.y =
+        (driver ? 1 : caller ? 0.84 : 0.52) +
+        talk * (1.19 + 0.67 * Math.sin(t * 29)) +
+        alert * 1.55 +
+        finish * 0.9
       mouth.scale.x = 1 - 0.37 * alert
       swing.forEach((e, i) => {
         e.rotation.z =
-          (driver ? 0.17 : i ? -0.37 : 0.23) + motion * (0.062 * Math.sin(t * 3 + i) + lag * 0.28 + talk * 0.14)
+          (driver ? 0.17 : i ? -0.37 : 0.23) +
+          motion * (0.062 * Math.sin(t * 3 + i) + lag * 0.28 + talk * 0.14)
         e.rotation.x = -0.09 + motion * (0.07 * Math.sin(t * 3.6 + role + i) + alert * 0.31)
       })
     }
@@ -294,7 +426,25 @@ function actor(car, role) {
     ball(form, role === 1 ? 0x36c2bc : cream, 0, -0.339, 0, 0.315, 0.081, 0.27)
     if (role === 1) {
       ball(form, blue, 0.18, -0.447, 0.216, 0.067, 0.164, 0.049).rotation.z = 0.38
-      ball(form, 0x36c2bc, 0.12, -0.355, 0.24, 0.074)
+      ball(form, 0x159f9e, 0.12, -0.355, 0.24, 0.074)
+      const berry = group(form, 0.12, -0.359, 0.296)
+      berry.rotation.z = -0.32
+      loft(
+        berry,
+        0xf4474d,
+        [
+          [-0.063, 0.005, 0.005],
+          [-0.035, 0.038, 0.023],
+          [0.012, 0.054, 0.031],
+          [0.036, 0.046, 0.02],
+          [0.043, 0.004, 0.004]
+        ],
+        16
+      )
+      for (const k of [-1, 0, 1]) {
+        ball(berry, 0x66ae59, k * 0.024, 0.041, 0.009, 0.015, 0.03, 0.013).rotation.z = -k * 0.92
+        ball(berry, 0xffd384, k * 0.025, k ? 0.007 : -0.019, 0.029, 0.004, 0.008, 0.004)
+      }
     } else {
       box(form, cream, 0, -0.596, 0.248, 0.027, 0.469, 0.023)
       for (let j = 0; j < 3; j++) ball(form, navy, 0, -0.48 - j * 0.115, 0.258, 0.021)
@@ -333,8 +483,8 @@ function arm(car, side, role) {
     finger.rotation.z = side * (1.5 - j) * 0.106
     ball(finger, white, 0, 0.057, 0, 0.028, 0.08 - (j === 3 ? 0.019 : 0), 0.033)
   }
-  bake(glove, satin)
-  bake(fold, satin)
+  gloveShade(bake(glove, satin))
+  gloveShade(bake(fold, satin))
   const shoulder = new T.Vector3(),
     elbow = new T.Vector3(),
     wrist = new T.Vector3()
@@ -357,7 +507,7 @@ function arm(car, side, role) {
   }
 }
 
-function perform(hand, k, move, t, amount, dt, narrow) {
+function perform(hand, k, move, t, amount, dt, narrow, back) {
   const { palm } = hand,
     dir = /left/i.test(move) ? -1 : 1
   const hard = move.startsWith('hard'),
@@ -398,6 +548,10 @@ function perform(hand, k, move, t, amount, dt, narrow) {
     x = k * 0.217
     y = -0.291 + 0.08 * Math.cos(t * 17)
     rx = -1.57 + 0.21 * Math.cos(t * 17)
+  }
+  if (back) {
+    x -= narrow ? 0.094 : 0.153
+    y -= 0.042
   }
   const restX = k * 0.312,
     restY = -0.61
@@ -473,13 +627,17 @@ export function cast(car) {
         0.012 * wave + lag * 0.039 + done * 0.056 * Math.sin(t * 9 + i) * motion,
         -alert * 0.045
       )
-      c.head.rotation.z = lag * 0.08 + wave * 0.025 + (i === 1 ? stress * 0.36 : relief * 0.087)
+      c.head.rotation.z =
+        lag * 0.08 + wave * (i === 1 ? 0.073 : 0.025) + (i === 1 ? stress * 0.36 : relief * 0.087)
       c.head.rotation.x = (i === 0 ? nod * 0.17 : glance * 0.12) + 0.028 * wave - alert * 0.125
       c.head.rotation.y =
         i === 0
-          ? -0.735 - 0.31 * nod - 0.21 * Math.max(0, Math.sin(t * 0.95)) * motion
+          ? -0.63 - 0.31 * nod - 0.16 * Math.max(0, Math.sin(t * 0.95)) * motion
           : i === 1
-            ? (back ? -0.15 : 0) + glance * (back ? 0.24 : -0.24) + talk * (back ? -0.51 : 0.58)
+            ? (back ? -0.018 : 0) +
+              0.083 * wave +
+              glance * (back ? 0.24 : -0.24) +
+              talk * (back ? -0.51 : 0.58)
             : r.wheel * 0.41 + 0.093 * motion * Math.sin(t * 1.41)
       c.head.scale.set(1 + alert * 0.05, 1 - alert * 0.07 + 0.023 * wave, 1 + alert * 0.025)
       c.pose(
@@ -517,10 +675,16 @@ export function cast(car) {
         .applyQuaternion(caller.root.quaternion)
         .add(caller.root.position)
       const lift = Math.max(done, talk, alert * 0.38)
-      target.set(k * (0.252 - 0.084 * lift), -0.646 + 0.354 * lift + done * 0.48, 0.31 + 0.14 * lift)
-      target.applyAxisAngle(up, caller.root.rotation.y + caller.head.rotation.y * 0.89).add(caller.root.position)
+      target.set(k * (0.252 - 0.048 * lift), -0.646 + 0.32 * lift + done * 0.48, 0.31 + 0.14 * lift)
+      target
+        .applyAxisAngle(up, caller.root.rotation.y + caller.head.rotation.y * 0.89)
+        .add(caller.root.position)
       c.palm.position.copy(target)
-      c.palm.rotation.set(-1.04 + 0.94 * lift, caller.root.rotation.y + k * 0.64 * lift, k * (0.18 - 0.53 * lift))
+      c.palm.rotation.set(
+        -1.04 + 0.94 * lift,
+        caller.root.rotation.y + k * 0.64 * lift,
+        k * (0.18 - 0.53 * lift)
+      )
       c.solve(0.31 - 0.27 * lift, 0.13)
       arms[2][j].shoulder
         .set(-k * 0.251, -0.435, 0.041)
@@ -528,7 +692,7 @@ export function cast(car) {
         .add(player.root.position)
         .sub(reach.position)
         .applyAxisAngle(up, -reach.rotation.y)
-      perform(arms[2][j], k, move, u, amount, fresh ? 1 : dt, camera.aspect < 0.82)
+      perform(arms[2][j], k, move, u, amount, fresh ? 1 : dt, camera.aspect < 0.82, back)
     }
   }
   return { driver, caller, player, update }

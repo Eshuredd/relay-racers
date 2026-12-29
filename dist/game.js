@@ -47,21 +47,59 @@ function unlock() {
     if (audio.state === 'suspended') audio.resume()
   } catch {}
 }
+// Buffers are lazy so muted games do no audio work. Keep texture noise
+// independent of the random draws used to interpret a sign.
+let noiseBuffer
+function textureBurst(t, duration, hz, level) {
+  if (!noiseBuffer) {
+    noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.3), audio.sampleRate)
+    const samples = noiseBuffer.getChannelData(0)
+    let seed = 718
+    for (let i = 0; i < samples.length; i++) {
+      seed = Math.imul(seed, 1664525) + 1013904223
+      samples[i] = (seed >>> 0) / 2147483648 - 1
+    }
+  }
+  const noise = audio.createBufferSource()
+  noise.buffer = noiseBuffer
+  const filter = audio.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(hz, t)
+  filter.frequency.exponentialRampToValueAtTime(hz * 0.37, t + duration)
+  const envelope = audio.createGain()
+  envelope.gain.setValueAtTime(level, t)
+  envelope.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+  noise.connect(filter).connect(envelope).connect(audio.destination)
+  noise.start(t)
+  noise.stop(t + duration)
+}
 function tone(from, to, duration, delay = 0, type = 'sine') {
   if (!audio || muted) return
-  const o = audio.createOscillator(),
-    gain = audio.createGain(),
-    t = audio.currentTime + delay
-  o.type = type
-  o.frequency.setValueAtTime(from, t)
-  o.frequency.exponentialRampToValueAtTime(to, t + duration)
-  gain.gain.setValueAtTime(0.001, t)
-  gain.gain.linearRampToValueAtTime(0.105, t + 0.009)
-  gain.gain.exponentialRampToValueAtTime(0.001, t + duration)
-  o.connect(gain)
-  gain.connect(audio.destination)
-  o.start(t)
-  o.stop(t + duration)
+  const t = audio.currentTime + delay
+  const impact = type === 'triangle'
+  const warning = type === 'sawtooth'
+  function partial(ratio, volume, decay, waveform) {
+    const voice = audio.createOscillator()
+    const gain = audio.createGain()
+    voice.type = waveform
+    voice.frequency.setValueAtTime(from * ratio, t)
+    voice.frequency.exponentialRampToValueAtTime(to * ratio, t + duration)
+    gain.gain.setValueAtTime(0.001, t)
+    gain.gain.linearRampToValueAtTime(volume, t + 0.009)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration * decay)
+    voice.connect(gain).connect(audio.destination)
+    voice.start(t)
+    voice.stop(t + duration)
+  }
+  if (impact || warning) {
+    partial(1, 0.126, 1, 'triangle')
+    partial(1.62, 0.057, 0.73, 'sine')
+    textureBurst(t, duration, impact ? 1430 : 820, 0.34)
+  } else {
+    partial(1, 0.09, 1, 'sine')
+    partial(2.04, 0.037, 0.68, 'sine')
+    if (duration < 0.1) textureBurst(t, 0.038, 2850, 0.24)
+  }
 }
 function show(text, seconds = 1.25) {
   notice = text
@@ -102,6 +140,13 @@ function reset() {
 function switchSeat() {
   if (run.ended) return
   back = !back
+  if (!preference.matches) {
+    $('seat')
+      .querySelector('svg')
+      .animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.06)' }, { transform: 'none' }], {
+        duration: 215
+      })
+  }
   $('seat').querySelector('span').textContent = back ? 'Back seat' : 'Front seat'
   show(back ? 'Back seat<small>Faster, clearer reads</small>' : 'Front seat<small>Better road view</small>')
 }
@@ -109,7 +154,8 @@ function send(move, base = move) {
   if (run.ended || now - lastSign < 0.3) return
   const gap = now - lastSign
   const wait = back ? 0.4 + Math.random() * 0.14 : 0.59 + Math.random() * 0.21
-  const rushed = move !== 'stop' && gap < 0.78 && Math.random() < (back ? 0.08 : 0.32) * (1 - (gap - 0.3) / 0.65)
+  const rushed =
+    move !== 'stop' && gap < 0.78 && Math.random() < (back ? 0.08 : 0.32) * (1 - (gap - 0.3) / 0.65)
   const unclear = rushed && Math.random() < 0.55
   // A rushed glance can confuse a point with a sweep or a wave with a flat palm.
   const mistaken = {
@@ -135,7 +181,10 @@ function send(move, base = move) {
   navigator.vibrate?.(15)
   btn.classList.add('sent')
   setTimeout(() => btn.classList.remove('sent'), 210)
-  show('<em>' + phrases[move].replace('Go, go!', 'Faster').replace('Easy, slow down!', 'Slow down') + '</em>', wait)
+  show(
+    '<em>' + phrases[move].replace('Go, go!', 'Faster').replace('Easy, slow down!', 'Slow down') + '</em>',
+    wait
+  )
   tone(315, 472, 0.072)
 }
 function relay() {

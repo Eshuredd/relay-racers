@@ -31,11 +31,22 @@ export function ball(p, c, x, y, z, w, h = w, d = w) {
   o.scale.set(w, h, d)
   return o
 }
-export function tube(p, c, x, y, z, top, base, h, sides = 16) {
+// Street details rarely span more than a few pixels from either seat.
+export function smallBall(p, c, x, y, z, w, h = w, d = w) {
+  const o = shape(p, 'smallBall', () => new T.SphereGeometry(1, 10, 7), c, x, y, z)
+  o.scale.set(w, h, d)
+  return o
+}
+export function foliage(p, c, x, y, z, w, h, d) {
+  const o = shape(p, 'leaves', () => new T.IcosahedronGeometry(1), c, x, y, z)
+  o.scale.set(w, h, d)
+  return o
+}
+export function tube(p, c, x, y, z, top, base, h, sides = 16, open = false) {
   return shape(
     p,
-    'c' + [top, base, h, sides].join('/'),
-    () => new T.CylinderGeometry(top, base, h, sides),
+    'c' + [top, base, h, sides, open].join('/'),
+    () => new T.CylinderGeometry(top, base, h, sides, 1, open),
     c,
     x,
     y,
@@ -75,7 +86,10 @@ export function label(p, text, x, y, z, w, h, fg = '#ffffff', stroke = '#152044'
   map.minFilter = T.LinearFilter
   return put(
     p,
-    new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })),
+    new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
+    ),
     x,
     y,
     z
@@ -131,8 +145,8 @@ export function shadow(p, x, z, w, d, y = 0.022) {
     c.width = c.height = 64
     const a = c.getContext('2d'),
       g = a.createRadialGradient(32, 32, 0, 32, 32, 32)
-    g.addColorStop(0, 'rgba(20,14,51,.78)')
-    g.addColorStop(0.58, 'rgba(28,20,70,.45)')
+    g.addColorStop(0, 'rgba(6,8,23,.9)')
+    g.addColorStop(0.55, 'rgba(13,17,35,.49)')
     g.addColorStop(1, 'rgba(33,21,70,0)')
     a.fillStyle = g
     a.fillRect(0, 0, 64, 64)
@@ -222,7 +236,10 @@ export function decal(p, x, y, z, w, h, draw, res = 384) {
   const map = surface(res, Math.round((res * h) / w), draw)
   return put(
     p,
-    new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })),
+    new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false })
+    ),
     x,
     y,
     z
@@ -296,7 +313,11 @@ export const enamel = new T.MeshStandardMaterial({
   metalness: 0.15,
   envMapIntensity: 0.34
 })
-export const satin = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, envMapIntensity: 0.14 })
+export const satin = new T.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.79,
+  envMapIntensity: 0.14
+})
 
 // Fit static text planes into one shared sheet. UVs retain their local pixel aspect.
 export function signageAtlas(blocks) {
@@ -307,21 +328,24 @@ export function signageAtlas(blocks) {
     })
   if (!labels.length) return
   const w = 1024,
-    columns = 2,
     margin = 6
-  let heights = [0, 0]
+  // Fit the small shop windows together on rows before packing text.
+  labels.sort((a, b) => b.material.map.image.height - a.material.map.image.height)
+  let x = 0,
+    y = 0,
+    row = 0
   for (const label of labels) {
-    const img = label.material.map.image,
-      col = heights[0] < heights[1] ? 0 : 1
-    label.userData.tile = {
-      x: (col * w) / columns + margin,
-      y: heights[col] + margin,
-      w: img.width - 2 * margin,
-      h: img.height
+    const img = label.material.map.image
+    if (x + img.width > w) {
+      y += row
+      x = 0
+      row = 0
     }
-    heights[col] += img.height + margin * 2
+    label.userData.tile = { x: x + margin, y: y + margin, w: img.width - 2 * margin, h: img.height }
+    x += img.width
+    row = Math.max(row, img.height + margin * 2)
   }
-  const h = Math.max(...heights)
+  const h = y + row
   const map = surface(w, h, (a) => {
     for (const label of labels) {
       const tile = label.userData.tile

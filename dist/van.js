@@ -87,7 +87,10 @@ export function shell(parent) {
       rim.rotation.y = (k * Math.PI) / 2
       put(
         rim,
-        new T.Mesh(new T.TorusGeometry(0.522, 0.047, 8, 32, Math.PI), new T.MeshLambertMaterial({ color: rubber }))
+        new T.Mesh(
+          new T.TorusGeometry(0.522, 0.047, 8, 32, Math.PI),
+          new T.MeshLambertMaterial({ color: rubber })
+        )
       )
       const tyre = group(parent, k * 1.277, 0.448, z)
       wheels.push(tyre)
@@ -175,10 +178,36 @@ function seat(p, k, z) {
     box(piping, 0x164156, side * 0.349, 0.106, -0.044, 0.167, 0.865, 0.221, 0.082)
     box(piping, sea, side * 0.298, 0.108, 0.104, 0.027, 0.73, 0.019, 0.008)
     box(piping, trim, side * 0.15, 0.59, 0.03, 0.039, 0.275, 0.032, 0.015)
-    for (let i = 0; i < 13; i++) box(piping, 0xe7ad77, side * 0.278, -0.235 + i * 0.056, 0.117, 0.009, 0.028, 0.005)
+    for (let i = 0; i < 13; i++)
+      box(piping, 0xe7ad77, side * 0.278, -0.235 + i * 0.056, 0.117, 0.009, 0.028, 0.005)
   }
   box(back, fabric, k * 0.074, 0.689, 0.052, 0.623, 0.347, 0.236, 0.113)
-  box(piping, coral, k * 0.07, 0.67, 0.171, 0.389, 0.035, 0.012, 0.005)
+  for (const side of sides) {
+    cord(
+      piping,
+      sea,
+      [
+        [side * 0.254 + k * 0.074, 0.61, 0.152],
+        [side * 0.233 + k * 0.074, 0.783, 0.152],
+        [side * 0.181 + k * 0.074, 0.81, 0.158],
+        [k * 0.074, 0.812, 0.164]
+      ],
+      0.007
+    )
+  }
+  box(piping, 0x153444, k * 0.074, 0.685, 0.17, 0.309, 0.101, 0.016, 0.008)
+  for (let j = -2; j <= 2; j++) {
+    box(
+      piping,
+      j === 0 ? gold : coral,
+      k * 0.074 + j * 0.043,
+      0.685,
+      0.181,
+      0.028,
+      0.069 - 0.018 * Math.abs(j),
+      0.007
+    ).rotation.z = -0.32
+  }
   box(piping, sea, 0, -0.127, 0.131, 0.621, 0.32, 0.073, 0.031)
   box(piping, navy, 0, 0.03, 0.166, 0.622, 0.032, 0.043, 0.014)
   if (k < 0) {
@@ -231,12 +260,13 @@ export function interior(p) {
     fixtures = group(cabin)
   box(fixtures, rubber, 0, 0.474, 0, 2.618, 0.197, 3.973, 0.086)
   const lining = new T.MeshStandardMaterial({
-    map: grain('weave'),
-    color: 0x516c7b,
+    map: grain('cotton'),
+    color: 0x364456,
     roughness: 1,
-    emissive: 0x102132,
+    emissive: 0x080c18,
     envMapIntensity: 0.11
   })
+  lining.map.repeat.set(3, 4)
   box(cabin, lining, 0, 2.439, 0.284, 2.684, 0.112, 3.59, 0.055)
   for (const z of [-1.095, -0.385, 0.78, 1.714]) {
     box(fixtures, 0x284253, 0, 2.38, z, 2.536, 0.03, 0.034, 0.014)
@@ -252,7 +282,7 @@ export function interior(p) {
   box(cabin, fabric, 0, 1.157, 1.819, 2.441, 0.852, 0.283, 0.137)
   for (const k of sides) {
     box(fixtures, ivory, k * 0.848, 2.36, -1.36, 0.772, 0.173, 0.069, 0.034).rotation.x = 0.21
-    box(fixtures, 0xb39372, k * 0.848, 2.364, -1.316, 0.556, 0.124, 0.018, 0.009)
+    box(fixtures, 0x9c6d4b, k * 0.848, 2.356, -1.319, 0.556, 0.126, 0.018, 0.009).rotation.x = 0.21
     box(fixtures, 0x243f50, k * 1.268, 0.954, 0.156, 0.129, 0.525, 3.635, 0.061)
     box(fixtures, sea, k * 1.227, 1.188, 0.165, 0.087, 0.09, 3.615, 0.041)
     box(fixtures, rubber, k * 1.276, 1.268, 0.132, 0.101, 0.084, 3.952, 0.041)
@@ -277,7 +307,20 @@ export function interior(p) {
     }
     box(fixtures, navy, k * 1.222, 1.434, 0.405, 0.044, 1.281, 0.094)
   }
-  print(cabin, '★  CERTIFIED-ish', 0.848, 2.36, -1.299, 0.537, 0.118, '#8e3928', '#fff0cf').rotation.x = 0.21
+  decal(cabin, 0.848, 2.353, -1.305, 0.544, 0.115, (ctx, w, h) => {
+    ctx.fillStyle = '#ffeeb3'
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, 8)
+    ctx.fill()
+    ctx.strokeStyle = '#c64432'
+    ctx.lineWidth = 4
+    ctx.strokeRect(6, 6, w - 12, h - 12)
+    ctx.fillStyle = '#b23d35'
+    ctx.font = '48px Lilita'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText('CERTIFIED-ISH', w * 0.5, h * 0.52, w - 40)
+  }).rotation.x = 0.21
   bake(fixtures)
   return passenger
 }

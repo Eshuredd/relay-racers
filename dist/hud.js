@@ -2,10 +2,10 @@ const byId = (id) => document.getElementById(id)
 const signs = [
   ['left', 'Left', 'Q', '#82d9d1'],
   ['right', 'Right', 'E', '#82d9d1'],
-  ['straight', 'Straight', 'F', '#fff0cd'],
+  ['straight', 'Straight', 'F', '#9fc9ff'],
   ['faster', 'Faster', 'W', '#c1e982'],
   ['slow', 'Slow down', 'S', '#ffc85b'],
-  ['stop', 'Stop', 'Space', '#ff806c']
+  ['stop', 'Stop', 'Space', '#fff0cc']
 ]
 function portrait(i) {
   const eyes = (x, y) =>
@@ -36,12 +36,17 @@ function glove(key) {
   const slow = `<path d="M7 24H15L24 18Q28 16 46 20Q55 22 47 26L56 29Q61 34 54 36L31 33L43 37Q49 42 41 43L16 37H7Z"/><path d="M15 24V37M47 26L30 23M26 47L32 53L38 47" fill="none"/>`
   const stop = `<path d="M9 45L44 10Q47 7 53 13Q59 19 55 22L20 55Z"/><path d="M55 45L20 10Q17 7 11 13Q5 19 9 22L44 55Z"/><path d="M15 29L27 18M38 18L49 29" fill="none"/>`
   const fast = `<path d="M30 52L15 35Q11 29 19 28L25 31L21 14Q22 7 28 10L33 23L32 8Q36 1 40 9L42 23L44 14Q49 9 52 17L55 34L49 48Z"/><path d="M30 46L49 42M10 24V7L4 13M10 7L16 13" fill="none"/>`
-  return `<svg aria-hidden="true" viewBox="0 0 64 60"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" fill="#fffaea" transform="${key === 'left' ? 'translate(64 0) scale(-1 1)' : ''}">${{ slow, stop, straight: open, faster: fast }[key] || point}</g></svg>`
+  return `<svg aria-hidden="true" viewBox="0 0 64 60"><g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" transform="${key === 'left' ? 'translate(64 0) scale(-1 1)' : ''}">${{ slow, stop, straight: open, faster: fast }[key] || point}</g></svg>`
+}
+for (const group of document.querySelectorAll('.portraits')) {
+  group.innerHTML = [0, 1, 2].map(portrait).join('')
 }
 const chain = byId('relay')
 chain.innerHTML = ['Spotter', 'Caller', 'Driver']
   .map((name, i) => `<div class="role">${portrait(i)}<span>${name}</span></div>`)
-  .join('<i aria-hidden="true">❯</i>')
+  .join(
+    '<i aria-hidden="true"><svg viewBox="0 0 16 18"><path d="M2 3L7 9L2 15M8 3L13 9L8 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></i>'
+  )
 byId('controls').innerHTML = signs
   .map(
     ([key, name, letter, c]) =>
