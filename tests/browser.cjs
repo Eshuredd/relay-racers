@@ -23,6 +23,8 @@ const assert = require('node:assert/strict')
       for (let i = 0; i < 2; i++) {
         await p.keyboard.press('v')
         await p.waitForTimeout(90)
+        await p.locator('#signs').tap()
+        await p.waitForTimeout(185)
         const issues = await p.evaluate(() => {
           const shown = [...document.querySelectorAll('button')].filter((b) => b.offsetWidth)
           return shown
@@ -49,6 +51,7 @@ const assert = require('node:assert/strict')
             .map((el) => el.dataset.id || el.id)
         })
         assert.deepEqual(issues, [])
+        await p.locator('#signs').tap()
       }
     }
     await p.setViewportSize({ width: 1366, height: 768 })
@@ -63,9 +66,11 @@ const assert = require('node:assert/strict')
     await p.keyboard.press('Space')
     await p.waitForTimeout(1300)
     assert(+(await p.locator('#speed b').innerText()) > 0)
+    await p.locator('#signs').tap()
     await p.locator('[data-id=slow]').tap()
     await p.waitForTimeout(2000)
     assert.equal(await p.locator('#speed b').innerText(), '29')
+    await p.locator('#signs').tap()
     await p.locator('[data-id=stop]').tap()
     await p.waitForTimeout(2000)
     assert.equal(await p.locator('#speed b').innerText(), '0')
@@ -80,7 +85,10 @@ const assert = require('node:assert/strict')
       frame()
     })
     let started = Date.now()
-    const tap = async (key) => p.locator('[data-id="' + key + '"]').tap()
+    const tap = async (key) => {
+      await p.locator('#signs').tap()
+      await p.locator('[data-id="' + key + '"]').tap()
+    }
     const reached = async (n) =>
       p.waitForFunction((n) => 948 - parseInt(document.querySelector('#distance').textContent) >= n, n, {
         timeout: 16500

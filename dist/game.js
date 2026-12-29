@@ -1,3 +1,4 @@
+import { signFan, popSign } from './fan.js'
 import { makeSpotter, computerCalls, callWindow, hardAt } from './spotter.js'
 import { makeVoice, words } from './voice.js'
 import { wheelControls } from './wheel.js'
@@ -30,7 +31,7 @@ const cones = coneField(),
   car = buildCar(scene, camera)
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
-if (touch) $('hint').textContent = 'Hold Left or Right for a hard turn'
+const fan = signFan(send, unlock)
 let role = 'pip',
   spotter
 const voice = makeVoice(tone)
@@ -142,6 +143,7 @@ function idle() {
 function reset() {
   voice.cancel()
   releaseAll()
+  fan.reset(role)
   spotter = role === 'pip' ? null : makeSpotter(role, now)
   outside.visible = role === 'pip'
   document.body.dataset.role = role
@@ -184,6 +186,7 @@ function send(move, base = move) {
   if (role === 'skipper') return
   if (role === 'dot') {
     if (!signal || now - signal.time > callWindow) return
+    fan.sent()
     lastSign = now
     queue.push({ move, when: now, misread: signal.move !== move })
     return
@@ -212,15 +215,11 @@ function send(move, base = move) {
   })
   lastSign = now
   signal = { move, time: now }
+  popSign(move, role, now)
+  fan.sent()
   light(0)
-  const btn = buttonMap.get(base)
   navigator.vibrate?.(15)
-  btn.classList.add('sent')
-  setTimeout(() => btn.classList.remove('sent'), 210)
-  show(
-    '<em>' + phrases[move].replace('Go, go!', 'Faster').replace('Easy, slow down!', 'Slow down') + '</em>',
-    wait
-  )
+  show('', wait)
   tone(315, 472, 0.072)
 }
 function relay() {
@@ -233,7 +232,7 @@ function relay() {
     } else {
       light(1)
       relayUntil = now + callWindow
-      show(glove(move) + (move.startsWith('hard') ? ' ×2' : ''), 1.2)
+      popSign(move, role, now)
     }
   }
   const msg = queue[0]
@@ -244,7 +243,7 @@ function relay() {
     light(msg.unclear ? 1 : 2, msg.unclear ? 'repeat' : msg.misread ? 'mistake' : '')
     relayUntil = now + 0.67
     if (role === 'skipper') {
-      show((msg.correction ? 'Oops! ' : '') + words[msg.move] + '!', 1.2)
+      popSign(msg.move, role, now, msg.correction)
       if (!muted) voice.say(msg.move)
     } else if (role === 'dot') {
       drive(run, msg.move)
@@ -283,6 +282,7 @@ function up(key, cancel = false) {
   held.delete(key)
 }
 function releaseAll() {
+  fan.clear()
   wheel.clear()
   for (const key of held.keys()) up(key, true)
 }
@@ -294,24 +294,6 @@ function checkHolds() {
       send(key === 'left' ? 'hardLeft' : 'hardRight', key)
     }
   }
-}
-for (const [key, b] of buttonMap) {
-  b.onpointerdown = (e) => {
-    if (e.button === 0) {
-      e.preventDefault()
-      b.setPointerCapture(e.pointerId)
-      down(key)
-    }
-  }
-  b.onpointerup = () => up(key)
-  b.onlostpointercapture = b.onpointercancel = () => up(key, true)
-  b.onclick = (e) => {
-    if (!e.detail) {
-      down(key)
-      up(key)
-    }
-  }
-  b.oncontextmenu = (e) => e.preventDefault()
 }
 const keys = { KeyQ: 'left', KeyE: 'right', KeyF: 'straight', KeyW: 'faster', KeyS: 'slow', Space: 'stop' }
 window.addEventListener('keydown', (e) => {
@@ -360,6 +342,7 @@ function frame(t) {
   last = t
   if (!document.hidden && !renderer.getContext().isContextLost()) {
     now += dt
+    fan.tick(now)
     wheel.tick()
     checkHolds()
     relay()
@@ -384,6 +367,7 @@ function frame(t) {
       releaseAll()
       $('wheelControls').hidden = true
       voice.cancel()
+      $('callout').hidden = true
       $('finish').hidden = false
       $('dock').hidden = $('onboard').hidden = true
       tone(480, 920, 0.38)
