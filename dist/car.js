@@ -1,3 +1,4 @@
+import { blinds } from './blinds.js'
 import { cabinDaylight } from './daylight.js'
 import * as T from 'three'
 import { group, put } from './models.js'
@@ -32,6 +33,7 @@ export function buildCar(scene, camera) {
   put(car, new T.PointLight(0xffddaf, 0.54, 3.8, 1.55), 0.04, 2.27, -0.716)
   const updateDaylight = cabinDaylight(car)
   const wheels = shell(car)
+  const curtains = blinds(car)
   car.add(camera)
   const lean = spring(),
     pitch = spring(),
@@ -40,7 +42,11 @@ export function buildCar(scene, camera) {
     velocity = 0,
     yaw = 0,
     phase = 0
-  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier) {
+  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role) {
+    const dot = role === 'dot',
+      driver = role === 'skipper'
+    curtains.visible = dot || driver
+    if (dot) back = true
     const fresh = prev !== r
     if (fresh) {
       prev = r
@@ -70,9 +76,12 @@ export function buildCar(scene, camera) {
     const portrait = camera.aspect < 0.83
     // Lean towards Dot on a tall phone so both eyes and the road stay in frame.
     const rearOffset = back ? clamp((0.7 - camera.aspect) * 1.12, 0, 0.313) : 0
-    const fov =
-      clamp((back ? 65 : 67) + Math.max(0, 1.58 - camera.aspect) * 31, 62, 110) +
-      (reduced ? 0 : r.speed * 0.18)
+    const fov = dot
+      ? clamp(55 + Math.max(0, 1.62 - camera.aspect) * 32, 55, 103)
+      : driver
+        ? clamp(77 + Math.max(0, 1.53 - camera.aspect) * 31, 77, 117)
+        : clamp((back ? 65 : 67) + Math.max(0, 1.58 - camera.aspect) * 31, 62, 110) +
+          (reduced ? 0 : r.speed * 0.18)
     if (fov !== camera.fov) {
       camera.fov = fov
       camera.updateProjectionMatrix()
@@ -88,11 +97,18 @@ export function buildCar(scene, camera) {
       (!back && !portrait ? 0.114 : 0.021) + (reduced ? 0 : clamp(r.yaw - yaw, -0.044, 0.044)),
       lag * -0.019
     )
+    if (dot) {
+      camera.position.set(0.12, 1.745, 1.48)
+      camera.rotation.set(-0.13, -0.327, lag * -0.016)
+    } else if (driver) {
+      camera.position.set(-0.654, 1.69, 0.025)
+      camera.rotation.set(-0.354, portrait ? -0.23 : -0.133, lag * -0.019)
+    }
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)
-    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false)
+    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role)
     updateDaylight()
-    reflect(renderer, scene, tier, lag + jolt, acc, time)
+    reflect(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
   }
   return view
 }

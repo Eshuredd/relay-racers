@@ -1,3 +1,6 @@
+import { makeSpotter, computerCalls, callWindow, hardAt } from './spotter.js'
+import { makeVoice, words } from './voice.js'
+import { wheelControls } from './wheel.js'
 import { qualityControl } from './quality.js'
 import * as T from 'three'
 import { createFinish, lightLot } from './finish.js'
@@ -19,13 +22,24 @@ const scene = new T.Scene(),
 const touch = matchMedia('(pointer:coarse)').matches
 const lighting = lightLot(renderer, scene, touch)
 const finishFrame = createFinish(renderer)
-const particles = tyreFX(scene)
+const outside = new T.Group()
+scene.add(outside)
+const particles = tyreFX(outside)
 const cones = coneField(),
-  lot = buildLot(scene, cones),
+  lot = buildLot(outside, cones),
   car = buildCar(scene, camera)
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 if (touch) $('hint').textContent = 'Hold Left or Right for a hard turn'
+let role = 'pip',
+  spotter
+const voice = makeVoice(tone)
+const wheel = wheelControls(
+  $('wheelControls'),
+  () => role === 'skipper' && !run.ended,
+  () => run,
+  unlock
+)
 let message = null
 let run,
   now = 0,
@@ -74,7 +88,7 @@ function textureBurst(t, duration, hz, level) {
   noise.stop(t + duration)
 }
 function tone(from, to, duration, delay = 0, type = 'sine') {
-  if (!audio || muted) return
+  if (!audio || muted || role === 'dot') return
   const t = audio.currentTime + delay
   const impact = type === 'triangle'
   const warning = type === 'sawtooth'
@@ -113,6 +127,11 @@ function show(text, seconds = 1.25) {
 }
 function idle() {
   if (run.ended) return ''
+  if (role !== 'pip') {
+    if (run.blocked) return role === 'dot' ? 'Stuck! Match the gloves' : 'Stuck! Follow Dot’s call'
+    if (!run.cruise) return role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls'
+    return ''
+  }
   if (run.blocked) {
     const direction = (Math.abs(run.blocked) === 2 ? 'Hard ' : '') + (run.blocked < 0 ? 'Left' : 'Right')
     return 'Sign <em>' + direction + '</em> to rejoin'
@@ -121,6 +140,17 @@ function idle() {
   return ''
 }
 function reset() {
+  voice.cancel()
+  releaseAll()
+  spotter = role === 'pip' ? null : makeSpotter(role, now)
+  outside.visible = role === 'pip'
+  document.body.dataset.role = role
+  $('wheelControls').hidden = role !== 'skipper'
+  $('seat').hidden = role !== 'pip'
+  canvas.setAttribute(
+    'aria-label',
+    { pip: 'Spotter view', dot: 'Caller view facing Pip', skipper: 'Driver at the wheel' }[role]
+  )
   message = null
   run = newRun()
   back = false
@@ -128,17 +158,16 @@ function reset() {
   lastSign = -10
   queue = []
   relayUntil = 0
-  releaseAll()
   light(0)
   $('seat').querySelector('span').textContent = 'Front seat'
   $('finish').hidden = true
-  $('dock').hidden = false
+  $('dock').hidden = role === 'skipper'
   $('onboard').hidden = false
   $('meter').hidden = true
   show(idle(), 0)
 }
 function switchSeat() {
-  if (run.ended) return
+  if (run.ended || role !== 'pip') return
   back = !back
   if (!preference.matches) {
     $('seat')
@@ -152,6 +181,13 @@ function switchSeat() {
 }
 function send(move, base = move) {
   if (run.ended || now - lastSign < 0.3) return
+  if (role === 'skipper') return
+  if (role === 'dot') {
+    if (!signal || now - signal.time > callWindow) return
+    lastSign = now
+    queue.push({ move, when: now, misread: signal.move !== move })
+    return
+  }
   const gap = now - lastSign
   const wait = back ? 0.4 + Math.random() * 0.14 : 0.59 + Math.random() * 0.21
   const rushed =
@@ -188,14 +224,32 @@ function send(move, base = move) {
   tone(315, 472, 0.072)
 }
 function relay() {
+  if (run.ended) return
+  const move = spotter?.(run, now)
+  if (move) {
+    signal = { move, time: now }
+    if (role === 'skipper') {
+      queue = computerCalls(move, now)
+    } else {
+      light(1)
+      relayUntil = now + callWindow
+      show(glove(move) + (move.startsWith('hard') ? ' ×2' : ''), 1.2)
+    }
+  }
   const msg = queue[0]
-  if (msg && now >= msg.when - 0.17) light(1)
+  if (role === 'pip' && msg && now >= msg.when - 0.17) light(1)
   if (msg && now >= msg.when) {
     queue.shift()
     message = { ...msg, at: now }
     light(msg.unclear ? 1 : 2, msg.unclear ? 'repeat' : msg.misread ? 'mistake' : '')
     relayUntil = now + 0.67
-    if (msg.unclear) {
+    if (role === 'skipper') {
+      show((msg.correction ? 'Oops! ' : '') + words[msg.move] + '!', 1.2)
+      if (!muted) voice.say(msg.move)
+    } else if (role === 'dot') {
+      drive(run, msg.move)
+      show('Called ' + words[msg.move], 0.55)
+    } else if (msg.unclear) {
       // Uncertain interpretations are sent back for a repeat.
       show('<em>Say again?</em><small>Repeat your sign</small>', 1.15)
       tone(140, 87, 0.27, 0, 'sawtooth')
@@ -229,11 +283,12 @@ function up(key, cancel = false) {
   held.delete(key)
 }
 function releaseAll() {
+  wheel.clear()
   for (const key of held.keys()) up(key, true)
 }
 function checkHolds() {
   for (const [key, h] of held) {
-    if (!h.fired && (key === 'left' || key === 'right') && now - h.time >= 0.38) {
+    if (!h.fired && (key === 'left' || key === 'right') && now - h.time >= hardAt) {
       h.fired = true
       buttonMap.get(key).classList.add('hard')
       send(key === 'left' ? 'hardLeft' : 'hardRight', key)
@@ -260,7 +315,7 @@ for (const [key, b] of buttonMap) {
 }
 const keys = { KeyQ: 'left', KeyE: 'right', KeyF: 'straight', KeyW: 'faster', KeyS: 'slow', Space: 'stop' }
 window.addEventListener('keydown', (e) => {
-  if (e.altKey || e.ctrlKey || e.metaKey) return
+  if (role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
   if (run.ended) return
   if (e.code === 'KeyV') {
     if (!e.repeat) switchSeat()
@@ -277,14 +332,21 @@ window.addEventListener('keyup', (e) => {
   if (keys[e.code]) up(keys[e.code])
 })
 window.addEventListener('blur', releaseAll)
+$('picker').onchange = (e) => {
+  role = e.target.value
+  unlock()
+  reset()
+}
 $('seat').onclick = switchSeat
 $('reset').onclick = $('again').onclick = reset
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
   $('waves').setAttribute('d', muted ? 'M23 13L33 23M23 23L33 13' : 'M23 12Q29 18 23 24M28 7Q39 18 28 29')
-  if (muted) audio?.suspend()
-  else {
+  if (muted) {
+    voice.cancel()
+    audio?.suspend()
+  } else {
     unlock()
     tone(540, 820, 0.16)
   }
@@ -298,6 +360,7 @@ function frame(t) {
   last = t
   if (!document.hidden && !renderer.getContext().isContextLost()) {
     now += dt
+    wheel.tick()
     checkHolds()
     relay()
     const hits = run.hits,
@@ -319,6 +382,8 @@ function frame(t) {
       show('', 0)
       queue = []
       releaseAll()
+      $('wheelControls').hidden = true
+      voice.cancel()
       $('finish').hidden = false
       $('dock').hidden = $('onboard').hidden = true
       tone(480, 920, 0.38)
@@ -326,7 +391,7 @@ function frame(t) {
     }
     const impact = hits !== run.hits || (!blocked && run.blocked)
     lighting(run, impact, tier)
-    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier)
+    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role)
     const speed = Math.round(run.speed * 3.6),
       meters = Math.floor(run.s)
     if (lastSpeed !== speed) {
@@ -346,6 +411,7 @@ function frame(t) {
   requestAnimationFrame(frame)
 }
 document.onvisibilitychange = () => {
+  voice.cancel()
   last = performance.now()
   releaseAll()
 }

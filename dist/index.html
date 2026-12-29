@@ -8,6 +8,7 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="titan.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="seats.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -20,6 +21,11 @@
 <button id="sound" class="circle" aria-label="Mute sound"><svg viewBox="0 0 36 36"><path d="M3 13H9L18 5V31L9 23H3Z" fill="currentColor"/><path id="waves" d="M23 12Q29 18 23 24M28 7Q39 18 28 29"/></svg></button>
 <button id="reset" class="circle" aria-label="Restart practice"><svg viewBox="0 0 36 36"><path d="M7 15A12 12 0 1 1 9 26M5 5V16H16"/></svg></button>
 </div></header>
+<select id="picker" aria-label="Play as"><option value="pip">Pip · Spotter</option><option value="dot">Dot · Caller</option><option value="skipper">Skipper · Driver</option></select>
+<div id="wheelControls" hidden>
+<div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft">◀</button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight">▶</button></div>
+<div><button data-pedal="slow" aria-label="Slow down, hold to stop" aria-keyshortcuts="S Space">Brake</button><button data-pedal="faster" aria-keyshortcuts="W">Faster</button></div>
+</div>
 <div id="meter" hidden><div id="progress"></div><span id="distance"></span></div>
 <div id="prompt" role="status" aria-live="polite"></div>
 <div id="onboard">

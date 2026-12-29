@@ -1,0 +1,50 @@
+#picker {
+  position: absolute;
+  top: 18%;
+  left: 14px;
+  font: 17px Lilita;
+  min-height: 44px;
+  border-radius: 15px;
+}
+#prompt svg {
+  height: 58px;
+  fill: var(--paper);
+  color: var(--ink);
+}
+#wheelControls {
+  position: absolute;
+  inset: auto max(var(--edge), env(safe-area-inset-right)) var(--bottom)
+    max(var(--edge), env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#wheelControls div {
+  display: flex;
+  gap: clamp(5px, 1vw, 14px);
+}
+#wheelControls button {
+  pointer-events: auto;
+  font-size: clamp(16px, 2vw, 28px);
+  width: clamp(56px, 18vw, 98px);
+  height: clamp(56px, 10vh, 88px);
+  border-radius: 23px;
+}
+#wheelControls button.hard {
+  background: var(--honey);
+  color: var(--ink);
+}
+[data-pedal='slow'] {
+  background: #ff836e;
+  color: var(--ink);
+}
+[data-pedal='faster'] {
+  background: #8ce2cf;
+  color: var(--ink);
+}
+body:not([data-role='pip']) #onboard {
+  justify-content: end;
+}
+body[data-role='skipper'] #onboard {
+  bottom: 115px;
+}

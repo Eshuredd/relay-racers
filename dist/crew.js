@@ -507,7 +507,7 @@ function arm(car, side, role) {
   }
 }
 
-function perform(hand, k, move, t, amount, dt, narrow, back) {
+function perform(hand, k, move, t, amount, dt, narrow, back, facing) {
   const { palm } = hand,
     dir = /left/i.test(move) ? -1 : 1
   const hard = move.startsWith('hard'),
@@ -549,17 +549,24 @@ function perform(hand, k, move, t, amount, dt, narrow, back) {
     y = -0.291 + 0.08 * Math.cos(t * 17)
     rx = -1.57 + 0.21 * Math.cos(t * 17)
   }
-  if (back) {
+  if (back && !facing) {
     x -= narrow ? 0.094 : 0.153
     y -= 0.042
   }
+  // Face the Caller. Use screen-space left and right even though the
+  // frog is looking back. Bring the palm forwards, below the chin.
+  if (facing) {
+    z = -1.075
+    y -= 0.11
+    if (move === 'straight') rx = -0.18
+  }
   const restX = k * 0.312,
-    restY = -0.61
+    restY = facing ? -0.702 : -0.61
   const ease = 1 - Math.exp(-dt * 32)
-  const w = narrow ? 0.47 : 0.9
+  const w = facing ? 0.93 : narrow ? 0.47 : 0.9
   palm.position.x += ((restX + (x - restX) * a) * w - palm.position.x) * ease
   palm.position.y += (restY + (y - restY) * a - palm.position.y) * ease
-  palm.position.z += (-0.473 + (z + 0.473) * a - palm.position.z) * ease
+  palm.position.z += ((facing ? -1.32 : -0.473) * (1 - a) + z * a - palm.position.z) * ease
   palm.rotation.x += (-1.18 + (rx + 1.18) * a - palm.rotation.x) * ease
   palm.rotation.y += (ry * a - palm.rotation.y) * ease
   palm.rotation.z += (-k * 0.08 + (rz + k * 0.08) * a - palm.rotation.z) * ease
@@ -580,7 +587,12 @@ export function cast(car) {
     nod = 0,
     stress = 0,
     relief = 0
-  function update(r, dt, t, back, signal, msg, waiting, reduced, wheel, camera, lag, inspection) {
+  function update(r, dt, t, back, signal, msg, waiting, reduced, wheel, camera, lag, inspection, role) {
+    const facing = role === 'dot'
+    caller.head.visible = !facing
+    driver.head.visible = role !== 'skipper'
+    reach.visible = role !== 'skipper'
+    if (facing) inspection = true
     const fresh = old !== r
     if (fresh) {
       old = r
@@ -614,6 +626,11 @@ export function cast(car) {
     driver.root.rotation.y = 2.98
     caller.root.rotation.y = back ? -0.55 : Math.PI - 0.18
     player.root.rotation.y = Math.PI - 0.12
+    if (facing) {
+      caller.root.position.set(0.12, 1.73, 1.48)
+      player.root.position.set(0.69, 1.77, -0.12)
+      player.root.rotation.y = -0.35
+    }
     if (player.head.userData.inspect !== inspection) {
       player.head.userData.inspect = inspection
       player.head.traverse((node) => node.layers.set(inspection ? 0 : 1))
@@ -651,11 +668,12 @@ export function cast(car) {
       )
     }
     reach.position.copy(camera.position)
+    if (role === 'skipper') reach.position.set(0.56, 1.78, 0.42)
     reach.position.y -= 0.015
     reach.rotation.y = camera.rotation.y
     const u = signal ? t - signal.time : 10,
       move = signal?.move || ''
-    const amount = Math.max(0, Math.min(1, u * 7, (0.79 - u) * 4.9))
+    const amount = Math.max(0, Math.min(1, u * 7, ((facing ? 1.26 : 0.79) - u) * 4.9))
     for (let j = 0; j < 2; j++) {
       const k = sides[j],
         d = arms[0][j],
@@ -692,7 +710,7 @@ export function cast(car) {
         .add(player.root.position)
         .sub(reach.position)
         .applyAxisAngle(up, -reach.rotation.y)
-      perform(arms[2][j], k, move, u, amount, fresh ? 1 : dt, camera.aspect < 0.82, back)
+      perform(arms[2][j], k, move, u, amount, fresh ? 1 : dt, camera.aspect < 0.82, back, facing)
     }
   }
   return { driver, caller, player, update }

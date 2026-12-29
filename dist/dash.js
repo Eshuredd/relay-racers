@@ -340,9 +340,14 @@ export function mirrors(car) {
   )
   bake(charm)
   let frameNo = 0
-  return (renderer, scene, tier, lag, acc, t) => {
+  return (renderer, scene, tier, lag, acc, t, closed) => {
     charm.rotation.z = 0.09 * Math.sin(t * 1.73) + lag * 0.39
     charm.rotation.x = acc * 0.41
+    if (closed) {
+      for (const v of views) v.pane.visible = false
+      frameNo = 0
+      return
+    }
     const i = frameNo++
     const stride = tier === 2 ? 2 : tier ? 3 : 7
     const next = i % stride === 0 ? [0, 2, 0, 1][(i / stride) % 4] : -1
