@@ -1,3 +1,4 @@
+import { seatPicker } from './lobby.js'
 import { signFan, popSign } from './fan.js'
 import { makeSpotter, computerCalls, callWindow, hardAt } from './spotter.js'
 import { makeVoice, words } from './voice.js'
@@ -32,12 +33,13 @@ const cones = coneField(),
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
+let choosing = true
 let role = 'pip',
   spotter
 const voice = makeVoice(tone)
 const wheel = wheelControls(
   $('wheelControls'),
-  () => role === 'skipper' && !run.ended,
+  () => !choosing && role === 'skipper' && !run.ended,
   () => run,
   unlock
 )
@@ -297,7 +299,7 @@ function checkHolds() {
 }
 const keys = { KeyQ: 'left', KeyE: 'right', KeyF: 'straight', KeyW: 'faster', KeyS: 'slow', Space: 'stop' }
 window.addEventListener('keydown', (e) => {
-  if (role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (choosing || role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
   if (run.ended) return
   if (e.code === 'KeyV') {
     if (!e.repeat) switchSeat()
@@ -314,11 +316,22 @@ window.addEventListener('keyup', (e) => {
   if (keys[e.code]) up(keys[e.code])
 })
 window.addEventListener('blur', releaseAll)
-$('picker').onchange = (e) => {
-  role = e.target.value
+const picker = seatPicker((selected) => {
+  choosing = false
+  role = selected
   unlock()
   reset()
+  last = performance.now()
+  document.activeElement.blur()
+})
+function choose() {
+  choosing = true
+  voice.cancel()
+  releaseAll()
+  picker.show()
 }
+$('choose').onclick = $('change').onclick = choose
+$('next').onclick = picker.next
 $('seat').onclick = switchSeat
 $('reset').onclick = $('again').onclick = reset
 $('sound').onclick = () => {
@@ -334,12 +347,17 @@ $('sound').onclick = () => {
   }
 }
 reset()
+picker.show(false)
 let last = performance.now(),
   lastSpeed = -1,
   lastMeter = -1
 function frame(t) {
   const dt = clamp((t - last) / 1000, 0, 0.15)
   last = t
+  if (choosing) {
+    requestAnimationFrame(frame)
+    return
+  }
   if (!document.hidden && !renderer.getContext().isContextLost()) {
     now += dt
     fan.tick(now)
@@ -369,6 +387,7 @@ function frame(t) {
       voice.cancel()
       $('callout').hidden = true
       $('finish').hidden = false
+      $('again').focus()
       $('dock').hidden = $('onboard').hidden = true
       tone(480, 920, 0.38)
       tone(800, 1430, 0.46, 0.18)

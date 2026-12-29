@@ -8,6 +8,7 @@ const assert = require('node:assert/strict')
     p.on('pageerror', (e) => errors.push(e.message))
     await p.goto(process.env.URL || 'http://127.0.0.1:8775/')
     await p.locator('#loading').waitFor({ state: 'hidden' })
+    await p.locator('#play').click()
     const sizes = [
       [360, 800],
       [390, 844],

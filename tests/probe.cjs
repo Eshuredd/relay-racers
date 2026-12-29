@@ -40,6 +40,7 @@ async function open(width, height, mobile, profile = null) {
     })
     await p.goto(process.env.URL || 'http://127.0.0.1:8775/')
     await p.locator('#loading').waitFor({ state: 'hidden', timeout: 20000 })
+    await p.locator('#play').click()
     await p.waitForTimeout(320)
     assert.deepEqual(errors, [])
     return { b: browser, p, errors }

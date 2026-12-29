@@ -1,0 +1,62 @@
+const $ = byId
+export const lineup = ['pip', 'dot', 'skipper']
+export function seatPicker(start) {
+  const main = document.querySelector('main')
+  const buttons = [...$('friends').querySelectorAll('button')]
+  const coarse = matchMedia('(pointer:coarse)').matches
+  const prompts = coarse
+    ? [
+        'Tap Signs, then wave to start. Switch views with the seat button.',
+        'Tap Signs and match Pip’s gloves. Two gloves mean hold the turn.',
+        'Hold the arrows to steer. Release for straight. Hold Brake to stop.'
+      ]
+    : [
+        'W starts the van. V swaps your view. Hold Tab for signs.',
+        'Match Pip’s gloves. Two gloves mean hold Q or E. Tab shows the keys.',
+        'Hold A or D to turn. Release for straight. W speeds up, S slows, Space stops.'
+      ]
+  let selected = 0
+  try {
+    selected = Math.max(0, lineup.indexOf(localStorage.getItem('van03.seat')))
+  } catch {}
+  function pick(index, focus = true) {
+    selected = (index + 3) % 3
+    buttons.forEach((b, i) => {
+      b.setAttribute('aria-checked', String(i === selected))
+      b.tabIndex = i === selected ? 0 : -1
+    })
+    $('brief').textContent = prompts[selected]
+    if (focus) buttons[selected].focus({ preventScroll: true })
+  }
+  function play() {
+    try {
+      localStorage.setItem('van03.seat', lineup[selected])
+    } catch {}
+    main.classList.remove('choosing')
+    start(lineup[selected])
+  }
+  buttons.forEach((button, i) => (button.onclick = () => pick(i)))
+  window.addEventListener('keydown', (e) => {
+    if (!main.classList.contains('choosing') || e.altKey || e.ctrlKey || e.metaKey) return
+    const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code]
+    if (step) {
+      e.preventDefault()
+      pick(selected + step)
+    }
+    if (e.code === 'Enter' && (e.target === document.body || buttons.includes(e.target))) {
+      e.preventDefault()
+      if (!e.repeat) play()
+    }
+  })
+  $('play').onclick = play
+  return {
+    next() {
+      pick(selected + 1, false)
+      play()
+    },
+    show(focus = true) {
+      main.classList.add('choosing')
+      pick(selected, focus)
+    }
+  }
+}

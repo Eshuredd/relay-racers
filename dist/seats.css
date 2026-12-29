@@ -1,16 +1,3 @@
-#picker {
-  position: absolute;
-  top: 18%;
-  left: 14px;
-  font: 17px Lilita;
-  min-height: 44px;
-  border-radius: 15px;
-}
-#prompt svg {
-  height: 58px;
-  fill: var(--paper);
-  color: var(--ink);
-}
 #wheelControls {
   position: absolute;
   inset: auto max(var(--edge), env(safe-area-inset-right)) var(--bottom)
