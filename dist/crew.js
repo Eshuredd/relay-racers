@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fitHat, wearHat } from './hats.js'
 import {
   group,
   ball,
@@ -276,6 +277,7 @@ function face(root, role) {
     for (let i = -1; i < 2; i++)
       ball(shell, duck, i * 0.058, 0.278, 0.052, 0.057, 0.135, 0.073).rotation.z = 0.52 + i * 0.34
     const cap = group(head, -0.058, 0.303, -0.049)
+    cap.name = 'captain'
     loft(cap, white, [
       [0, 0.171, 0.159],
       [0.057, 0.203, 0.186],
@@ -388,6 +390,7 @@ function face(root, role) {
       )
   }
   for (const g of [shell, lids, brows, mouth]) bake(g, satin)
+  fitHat(head, role)
   const iris = bake(pupils, satin).geometry.attributes
   for (let i = 0; i < iris.position.count; i++) {
     if (iris.color.getX(i) > 0.2) continue
@@ -511,14 +514,32 @@ function arm(car, side, role) {
     finger.rotation.z = side * (1.5 - j) * 0.106
     ball(finger, white, 0, 0.057, 0, 0.028, 0.08 - (j === 3 ? 0.019 : 0), 0.033)
   }
-  gloveShade(bake(glove, satin))
-  gloveShade(bake(fold, satin))
+  // Retain the original finger shading and cuff paint across repeated changes.
+  const fabrics = [glove, fold].map((part) => {
+    const mesh = bake(part, satin)
+    gloveShade(mesh)
+    const color = mesh.geometry.attributes.color
+    return { color, original: color.array.slice() }
+  })
   const shoulder = new T.Vector3(),
     elbow = new T.Vector3(),
     wrist = new T.Vector3()
   return {
     palm,
     shoulder,
+    dye(tint) {
+      const ratio = new T.Color(tint)
+      const paper = new T.Color(white)
+      for (const { color, original } of fabrics) {
+        for (let i = 0; i < color.count; i++) {
+          const j = i * 3
+          if (original[j] < 0.5) continue
+          color.setXYZ(i, original[j] * ratio.r / paper.r,
+            original[j + 1] * ratio.g / paper.g, original[j + 2] * ratio.b / paper.b)
+        }
+        color.needsUpdate = true
+      }
+    },
     solve(curl, bend, relax = 0) {
       fold.rotation.x = -curl * 1.82
       fold.position.set(0, 0.087 * (1 - Math.cos(fold.rotation.x)), -0.087 * Math.sin(fold.rotation.x))
@@ -742,5 +763,19 @@ export function cast(car) {
       perform(arms[2][j], k, move, u, amount, fresh ? 1 : dt, camera.aspect < 0.82, back, facing)
     }
   }
-  return { driver, caller, player, update }
+  const friends = {}
+  for (const [index, name] of ['skipper', 'dot', 'pip'].entries()) {
+    const actor = [driver, caller, player][index]
+    const figure = actor.root.clone()
+    friends[name] = {
+      figure,
+      hat(index) {
+        wearHat(actor.head, index)
+        wearHat(figure, index)
+      },
+      hand: arms[index][1].palm.clone(),
+      dye: (tint) => arms[index].forEach((arm) => arm.dye(tint))
+    }
+  }
+  return { driver, caller, player, update, friends }
 }

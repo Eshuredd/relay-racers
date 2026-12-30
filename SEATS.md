@@ -4,6 +4,24 @@
 
 **Get Van 03 through the driving test.** Choose a friend with the arrow keys and Enter, or tap a portrait and Play. The other two friends take their seats automatically. The last choice and each friend’s best pass stay in this browser.
 
+## Wardrobe
+
+Select a friend, open **Wardrobe** and choose a glove colour or hat. Their portrait shows the change immediately. **Reset look** restores that friend’s original gloves and hat. The Charms tab changes the mirror ornament for the whole van. **Reset charm** restores the orange.
+
+| Item | Earn it by |
+|---|---|
+| Vanilla and Mint gloves, original look and Cone hat, Orange and Star charms | Available from the start |
+| Peach, Sky and Lilac gloves | Finish as Pip, Dot and Skipper respectively |
+| Learner hat | Finish with five or more bumps |
+| Doughnut hat | Earn three stars |
+| Chef hat | Finish in all three seats |
+| Berry charm | Finish with at least one wrong call |
+| Ghost charm | Finish with zero bumps |
+
+A new item is available to the whole crew. **Wear it** equips the friend who just finished, or the van for a charm. Use the numbered arrow to see other rewards from the same lap. Saved best results count towards these goals. Later laps can earn items even if the previous record stands.
+
+**Surprise me** starts a randomly chosen seat. Reduced motion skips the shuffle. Pip’s **Start here** tag disappears after the first pass in any seat.
+
 ## What each friend knows
 
 | Seat | Your clue | Your job |
@@ -29,6 +47,22 @@ The computer Spotter allows for speed, 900 ms of human reaction and the addition
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
 
+## Wardrobe release checks
+
+The [release gallery](review/index.html#wardrobe) includes two outfits for every friend, all three seats, the phone picker and the new finish card. The [pose sheet](review/wardrobe/poses.jpg) shows the eight gestures across all five glove tints from Dot’s view. The pose sheet uses a scripted gesture sequence.
+
+Chrome on Apple M4 finished all six 948 m keyboard laps at a 900 ms scripted reaction delay. Default outfits and the largest hat on all three friends gave the following results.
+
+| Seat | Default | Chef hats | Bumps in both runs |
+|---|---:|---:|---:|
+| Pip | 79.31 s | 79.31 s | 0 |
+| Dot | 60.10 s | 60.10 s | 0 |
+| Skipper | 60.30 s | 60.26 s | 0 |
+
+The separate tap-only Dot run finished in 100.45 s, recovering from three hard blocks. Simulated first laps with 1.3 s of reaction time passed cleanly as Dot and Skipper. Keyboard and touch tests checked both hard recovery prompts, the third correct tap, ignored turns and the original relay behaviour.
+
+After warming the wardrobe, 60 item selections held at 41 WebGL geometries, four textures, six programs, 630 DOM nodes and 95 event listeners. The same check measured 15.41 MB of JavaScript heap after garbage collection before the sequence and 15.52 MB afterwards. The camera checks also covered 36 restarts and 15 seat changes.
+
 ## Checks on the original three-seat build
 
 Chrome on Apple M4, 948 m, eight bends, 900 ms scripted reaction. The lap test uses the distance display for Pip, accessible descriptions of the poses for Dot and the caption for Skipper. It uses real-time key events. No test hooks or time skips are injected into these laps.
@@ -52,7 +86,7 @@ Serve the local files with `python3 -m http.server 8775 --bind 127.0.0.1 --direc
 
 ```sh
 node --test tests/*.test.mjs
-for suite in browser relay fan seats roles replay recovery laps profile; do
+for suite in browser relay fan seats roles replay recovery wardrobe rewards changes laps profile; do
   node "tests/$suite.cjs" || exit 1
 done
 ```

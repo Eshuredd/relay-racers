@@ -1,3 +1,4 @@
+import { wardrobe } from './wardrobe.js'
 import { records, grade } from './results.js'
 import { seatPicker } from './lobby.js'
 import { signFan, popSign } from './fan.js'
@@ -34,7 +35,7 @@ const cones = coneField(),
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
-const { recordLap, hasPassed } = records()
+const { best, recordLap, hasPassed } = records()
 let started, wrong, blocks, softAttempts
 let choosing = true
 let role = 'pip',
@@ -347,6 +348,7 @@ const picker = seatPicker((selected) => {
   last = performance.now()
   document.activeElement.blur()
 })
+const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
 function choose() {
   choosing = true
   voice.cancel()
@@ -413,7 +415,9 @@ function frame(t) {
       $('wheelControls').hidden = true
       voice.cancel()
       $('callout').hidden = true
-      recordLap(role, grade(role, now - started, run.hits, wrong, blocks))
+      const result = grade(role, now - started, run.hits, wrong, blocks)
+      recordLap(role, result)
+      showRewards(role, result)
       $('finish').hidden = false
       $('again').focus()
       $('dock').hidden = $('onboard').hidden = true

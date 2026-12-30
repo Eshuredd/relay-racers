@@ -1,3 +1,4 @@
+import { makeCharm } from './charms.js'
 import * as T from 'three'
 import {
   group,
@@ -323,24 +324,10 @@ export function mirrors(car) {
     stick(frame, dark, [k * 1.265, 1.247, -1.335], [k * 1.532, 1.487, -1.331], 0.043)
   }
   bake(frame)
-  const charm = group(car, -0.483, 2.147, -1.18)
-  stick(charm, navy, [0, 0, 0], [0, -0.177, 0], 0.004)
-  ball(charm, 0xff9225, 0, -0.211, 0, 0.056, 0.06, 0.026)
-  ball(charm, 0x249681, 0.036, -0.154, 0, 0.033, 0.015, 0.013).rotation.z = 0.49
-  for (const k of [-1, 1]) ball(charm, navy, k * 0.021, -0.208, 0.025, 0.006)
-  cord(
-    charm,
-    navy,
-    [
-      [-0.012, -0.226, 0.025],
-      [0, -0.232, 0.028],
-      [0.012, -0.226, 0.025]
-    ],
-    0.003
-  )
-  bake(charm)
+  const charm = makeCharm(car)
+  charm.position.set(-0.483, 2.147, -1.18)
   let frameNo = 0
-  return (renderer, scene, tier, lag, acc, t, closed) => {
+  function render(renderer, scene, tier, lag, acc, t, closed) {
     charm.rotation.z = 0.09 * Math.sin(t * 1.73) + lag * 0.39
     charm.rotation.x = acc * 0.41
     if (closed) {
@@ -364,4 +351,5 @@ export function mirrors(car) {
     for (const v of views) v.pane.visible = true
     renderer.shadowMap.needsUpdate = prev
   }
+  return { render, charm }
 }

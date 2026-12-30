@@ -91,19 +91,40 @@ async function follow(p, role, tapsOnly) {
   if (tapsOnly) assert(turns > 8)
   else assert.equal(turns, 8)
 }
-async function run(role, tapsOnly = false) {
+async function dressCrew(p) {
+  for (const name of ['pip', 'dot', 'skipper']) {
+    await p.locator('#friends [data-role=' + name + ']').click()
+    await p.locator('#dress').click()
+    await p.locator('#looks button').last().click()
+    await p.locator('#categories').getByText('Hats').click()
+    await p.locator('#looks button').last().click()
+    await p.locator('#doneDressing').click()
+  }
+  const looks = await p.evaluate(() => JSON.parse(localStorage.getItem('van03.looks')))
+  for (const name of ['pip', 'dot', 'skipper']) {
+    assert.equal(looks[name].Hats, 4)
+    assert.equal(looks[name].Gloves, 4)
+  }
+}
+async function run(role, tapsOnly = false, hats = false) {
   const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
   try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     // Keep the 900 ms runs on the faster route, with both speed requests.
-    if (!tapsOnly && role !== 'pip')
+    if (hats) {
+      await p.addInitScript(() => {
+        for (const seat of ['pip', 'dot', 'skipper'])
+          localStorage.setItem('van03.best.' + seat, JSON.stringify({ stars: 1, time: 125 }))
+      })
+    } else if (!tapsOnly && role !== 'pip')
       await p.addInitScript((seat) => {
         localStorage.setItem('van03.best.' + seat, JSON.stringify({ stars: 1, time: 125 }))
       }, role)
     await p.goto(url)
     await p.locator('#loading').waitFor({ state: 'hidden' })
+    if (hats) await dressCrew(p)
     await p.locator('#friends [data-role=' + role + ']').click()
     await p.locator('#play').click()
     if (role === 'pip') await pip(p)
@@ -120,10 +141,13 @@ async function run(role, tapsOnly = false) {
     assert(best.time > 45 && best.time < 100)
     assert.equal(best.blocks, 0)
     if (role !== 'skipper') assert.equal(best.wrong, 0)
-    console.log('PASS 948 m', role, '900 ms reaction', best)
+    console.log('PASS 948 m', role, hats ? 'chef hats' : 'default', '900 ms reaction', best)
     await p.waitForTimeout(750)
     if (process.env.SHOTS)
-      await p.screenshot({ path: process.env.SHOTS + '/' + role + '-end.jpg', quality: 94 })
+      await p.screenshot({
+        path: process.env.SHOTS + '/' + role + (hats ? '-chef' : '') + '-end.jpg',
+        quality: 94
+      })
     await p.locator('#next').click()
     assert.equal(
       await p.locator('body').getAttribute('data-role'),
@@ -136,9 +160,12 @@ async function run(role, tapsOnly = false) {
     await browser.close()
   }
 }
-const runs = process.env.TAPS_ONLY ? [] : ['pip', 'dot', 'skipper'].map((role) => run(role))
-runs.push(run('dot', true))
-Promise.all(runs).catch((e) => {
+async function laps() {
+  const seats = ['pip', 'dot', 'skipper']
+  await Promise.all([...seats.map((role) => run(role)), run('dot', true)])
+  await Promise.all(seats.map((role) => run(role, false, true)))
+}
+laps().catch((e) => {
   console.error(e)
   process.exitCode = 1
 })

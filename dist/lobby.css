@@ -6,7 +6,7 @@ main:not(.choosing) #lobby,
 .choosing #choose {
   display: none !important;
 }
-.choosing canvas {
+.choosing #race {
   visibility: hidden;
 }
 .choosing header {
@@ -31,7 +31,7 @@ main:not(.choosing) #lobby,
   background:
     radial-gradient(ellipse at 50% 32%, #28718077, #112d47b5 83%),
     repeating-conic-gradient(from 6deg at 50% 55%, #255667 0deg 10deg, #245062 10deg 20deg);
-  overflow: hidden;
+  overflow: clip;
 }
 #lobby:before,
 #lobby:after {
@@ -107,12 +107,12 @@ main:not(.choosing) #lobby,
   border-bottom: 4px solid var(--ink);
   background: var(--paint);
 }
-.photo img {
+.photo canvas {
   width: 100%;
   height: 100%;
   display: block;
   object-fit: cover;
-  object-position: center 38%;
+  object-position: center 23%;
   transition: scale 0.3s;
 }
 #friends button[aria-checked='true'] {
@@ -144,7 +144,7 @@ main:not(.choosing) #lobby,
   outline: 3px solid white;
 }
 @media (hover: hover) {
-  #friends button:hover img {
+  #friends button:hover canvas {
     scale: 1.05;
   }
 }
@@ -552,3 +552,18 @@ main:not(.choosing) #lobby,
     font-size: 12px;
   }
 }
+#startHere {
+  position: absolute;
+  z-index: 1;
+  left: 5%;
+  bottom: 7%;
+  transform: rotate(-4deg);
+  background: var(--honey);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 2em;
+  padding: 0.24em 0.68em;
+  font: clamp(13px, 2.3dvh, 22px)/1 Lilita;
+  box-shadow: 0 3px var(--ink);
+}
+#lobby[inert] #friends button {transition-duration: 70ms}

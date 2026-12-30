@@ -13,7 +13,7 @@ async function check(touch) {
         getState().run.blocked = dir
       }, dir)
       const left = dir < 0
-      const expected = touch ? (left ? 'Rest on Left' : 'Rest on Right') : (left ? 'Hold Q' : 'Hold E')
+      const expected = touch ? (left ? 'Rest on Left' : 'Rest on Right') : left ? 'Hold Q' : 'Hold E'
       await p.getByText(expected, { exact: true }).waitFor({ timeout: 2000 })
       for (const [attempt, correct] of [true, false, true, true].entries()) {
         const towardsLeft = correct === left
@@ -24,10 +24,14 @@ async function check(touch) {
         } else await p.keyboard.press(towardsLeft ? 'q' : 'e')
         // The cooldown uses simulation time. A busy browser can render fewer
         // frames while multiple lap tests run side by side.
-        await p.waitForFunction((before) => {
-          const { message, now } = getState()
-          return message && message.at !== before && now - message.at > 0.31
-        }, before, { timeout: 3000 })
+        await p.waitForFunction(
+          (before) => {
+            const { message, now } = getState()
+            return message && message.at !== before && now - message.at > 0.31
+          },
+          before,
+          { timeout: 3000 }
+        )
         const state = await p.evaluate(() => getState().run)
         if (attempt === 3) {
           assert.equal(state.steer, dir)
@@ -45,7 +49,9 @@ async function check(touch) {
     await b.close()
   }
 }
-check(false).then(() => check(true)).catch((e) => {
-  console.error(e)
-  process.exitCode = 1
-})
+check(false)
+  .then(() => check(true))
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })

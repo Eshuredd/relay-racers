@@ -46,6 +46,7 @@ export function records() {
       if (result) ribbon.textContent = '★'.repeat(result.stars) + '  ' + clock(result.time)
     }
     byId('badge').hidden = !badge()
+    byId('startHere').hidden = lineup.some((role) => best[role])
   }
   update()
   function recordLap(role, result) {
@@ -69,5 +70,5 @@ export function records() {
     byId('stars').setAttribute('aria-label', result.stars + ' out of 3 stars')
     ;[...byId('stars').children].forEach((s, i) => s.classList.toggle('won', i < result.stars))
   }
-  return { recordLap, hasPassed: (role) => Boolean(best[role]) }
+  return { best, recordLap, hasPassed: (role) => Boolean(best[role]) }
 }

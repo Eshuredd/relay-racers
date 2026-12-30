@@ -12,6 +12,7 @@ const { chromium } = require('playwright')
     const selection = () => p.locator('[aria-checked=true]').getAttribute('data-role')
     await wait()
     assert.equal(await selection(), 'pip')
+    assert(await p.locator('#startHere').isVisible())
     await p.keyboard.press('ArrowRight')
     assert.equal(await selection(), 'dot')
     await p.keyboard.press('Enter')
@@ -28,6 +29,11 @@ const { chromium } = require('playwright')
       [1366, 768]
     ]) {
       await p.setViewportSize({ width, height })
+      for (const id of ['play', 'surprise', 'dress']) {
+        const box = await p.locator('#' + id).boundingBox()
+        assert(box.width >= 44 && box.height >= 44)
+        assert(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height)
+      }
       await p.locator('[data-role=skipper][role=radio]').tap()
       await p.locator('#play').tap()
       assert.equal(await role(), 'skipper')
@@ -39,6 +45,31 @@ const { chromium } = require('playwright')
       assert(await p.locator('#signs').isVisible())
       await p.locator('#choose').click()
     }
+    await p.evaluate(() => {
+      Math.random = () => 0.45
+      window.changes = []
+      new MutationObserver(() => {
+        window.changes.push(document.querySelector('#friends [aria-checked=true]').dataset.role)
+      }).observe(document.querySelector('#friends'), {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['aria-checked']
+      })
+    })
+    await p.locator('#surprise').tap()
+    await p.locator('#choose').waitFor({ timeout: 2500 })
+    assert.equal(await role(), 'dot')
+    assert.equal(await p.evaluate(() => new Set(window.changes).size), 3)
+    await p.locator('#choose').click()
+    await p.emulateMedia({ reducedMotion: 'reduce' })
+    await p.evaluate(() => {
+      window.changes.length = 0
+      Math.random = () => 0.8
+    })
+    await p.locator('#surprise').focus()
+    await p.keyboard.press('Enter')
+    assert.equal(await role(), 'skipper')
+    assert.deepEqual(await p.evaluate(() => window.changes), ['skipper'])
     assert.deepEqual(errors, [])
     console.log('PASS seat selection, persistence, keyboard, touch, mouse, role-specific controls')
   } finally {
