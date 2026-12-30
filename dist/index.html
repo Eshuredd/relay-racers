@@ -11,11 +11,14 @@
 <link rel="stylesheet" href="seats.css">
 <link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="wardrobe.css">
+<link rel="stylesheet" href="cabin.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main class="choosing">
 <canvas id="race" aria-label="Practice Lot, from the Spotter’s seat"></canvas>
+<div id="haze" aria-hidden="true"></div>
+<div class="sr" id="bonkStatus" role="status"></div>
 <header>
 <h1><i></i>Relay<br><span>Racers</span></h1>
 <div id="relay" aria-label="Message chain"></div>
@@ -50,13 +53,20 @@
 </section>
 <div id="wheelControls" hidden>
 <div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M39 16H5M17 4 5 16l12 12"/></svg><kbd>A</kbd></button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M5 16h34M27 4l12 12-12 12"/></svg><kbd>D</kbd></button></div>
-<div><button data-pedal="slow" aria-label="Slow down, hold to stop" aria-keyshortcuts="S Space">Brake<small>Hold to stop</small></button><button data-pedal="faster" aria-keyshortcuts="W">Faster<svg viewBox="0 0 44 32" aria-hidden="true"><path d="m9 15 13-10 13 10M9 27l13-10 13 10"/></svg></button></div>
+<section id="gearbox" role="group" aria-label="Manual gears">
+<button data-gear="0" aria-keyshortcuts="0 N" aria-label="Neutral">N</button>
+<button data-gear="1" aria-keyshortcuts="1" aria-label="First gear">1</button>
+<button data-gear="2" aria-keyshortcuts="2" aria-label="Second gear">2</button>
+<button data-gear="3" aria-keyshortcuts="3" aria-label="Third gear">3</button>
+</section>
+<div><button data-pedal="slow" aria-label="Slow down, hold to stop" aria-keyshortcuts="S Space">Brake<small>Hold to stop</small></button><button data-pedal="faster" aria-keyshortcuts="W" aria-label="Gas">Gas<kbd>W</kbd></button></div>
 </div>
 <div id="meter" hidden><div id="progress"></div><span id="distance"></span></div>
 <div id="callout" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="prompt" role="status" aria-live="polite"></div>
 <div id="onboard">
-<button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Front seat</span><kbd>V</kbd></button>
+<button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Back seat</span><kbd>V</kbd></button>
+<button id="centre" aria-label="Centre view" aria-keyshortcuts="C" title="Drag to look around or use I J K L. Press C to centre."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg><span class="lookTip">Drag to look</span><span class="homeTip">Centre view</span><kbd>C</kbd></button>
 <div id="speed"><b>0</b> km/h</div>
 </div>
 <div id="dock">

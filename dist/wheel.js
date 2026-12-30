@@ -1,4 +1,5 @@
 import { drive } from './course.js'
+import { shift, pedal } from './gears.js'
 import { hardAt } from './spotter.js'
 
 const keys = {
@@ -10,10 +11,28 @@ const keys = {
   KeyS: 'slow',
   Space: 'stop'
 }
-export function wheelControls(panel, enabled, getRun, unlock) {
+export function wheelControls(panel, enabled, getRun, unlock, sound, tell) {
+  const gears = [...panel.querySelectorAll('[data-gear]')]
+  function display(gear) {
+    for (const [i, button] of gears.entries()) button.setAttribute('aria-pressed', String(gear === i))
+  }
+  function select(gear) {
+    if (!enabled()) return
+    const run = getRun()
+    if (!shift(run, gear)) {
+      if (gear > 1 && !run.cruise && run.speed < 1) tell('Start in first gear', 0.8)
+      return
+    }
+    unlock()
+    display(gear)
+    sound(210 + gear * 80, 120, 0.09)
+    tell('', 0)
+  }
+  gears.forEach((button, i) => button.onclick = () => select(i))
+
   const held = new Map()
   let steering
-  const pads = new Map([...panel.querySelectorAll('button')].map((b) => [b.dataset.pedal, b]))
+  const pads = new Map([...panel.querySelectorAll('[data-pedal]')].map((b) => [b.dataset.pedal, b]))
   function steer() {
     const moves = [...held.values()].filter((h) => h.move === 'left' || h.move === 'right')
     const last = moves.at(-1)
@@ -34,7 +53,7 @@ export function wheelControls(panel, enabled, getRun, unlock) {
     held.set(id, { move, start: performance.now(), hard: false })
     pads.get(move)?.classList.add('down')
     if (move === 'left' || move === 'right') steer()
-    else drive(getRun(), move)
+    else if (!pedal(getRun(), move)) tell('Select <em>1</em> before giving gas', 0.8)
   }
   function up(id) {
     const h = held.get(id)
@@ -60,12 +79,26 @@ export function wheelControls(panel, enabled, getRun, unlock) {
     }
   }
   window.addEventListener('keydown', (e) => {
-    if (!enabled() || e.ctrlKey || e.altKey || e.metaKey || !keys[e.code]) return
+    if (!enabled() || e.ctrlKey || e.altKey || e.metaKey) return
+    const code = e.code
+    if (/^(Digit|Numpad)[0-3]$/.test(code) || ['KeyN', 'KeyQ', 'KeyE'].includes(code)) {
+      e.preventDefault()
+      if (e.repeat) return
+      if (code === 'KeyQ' || code === 'KeyE') select(getRun().gear + (code === 'KeyQ' ? -1 : 1))
+      else select(code === 'KeyN' ? 0 : Number(code.at(-1)))
+      return
+    }
+    if (!keys[code]) return
     e.preventDefault()
     if (!e.repeat) press(e.code, keys[e.code])
   })
   window.addEventListener('keyup', (e) => up(e.code))
   return {
+    reset() {
+      getRun().gear = 0
+      display(0)
+    },
+    press, up, select,
     tick() {
       if (!held.size) return
       const time = performance.now()

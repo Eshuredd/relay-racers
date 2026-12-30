@@ -642,7 +642,7 @@ export function cast(car) {
     caller.head.visible = !facing
     driver.head.visible = role !== 'skipper'
     reach.visible = role !== 'skipper'
-    if (facing) inspection = true
+    if (facing || role === 'skipper') inspection = true
     const fresh = old !== r
     if (fresh) {
       old = r
@@ -768,6 +768,7 @@ export function cast(car) {
     const actor = [driver, caller, player][index]
     const figure = actor.root.clone()
     friends[name] = {
+      head: actor.head,
       figure,
       hat(index) {
         wearHat(actor.head, index)

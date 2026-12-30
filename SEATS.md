@@ -22,13 +22,23 @@ A new item is available to the whole crew. **Wear it** equips the friend who jus
 
 **Surprise me** starts a randomly chosen seat. Reduced motion skips the shuffle. Pip’s **Start here** tag disappears after the first pass in any seat.
 
+## Look around and play with the crew
+
+[Watch the silent gameplay clip](review/cabin/relay-cabin.mp4) · [Glove hit](review/cabin/demo-bonk.jpg) · [Driver controls](review/cabin/demo-turn.jpg) · [Looking back](review/cabin/demo-glow.jpg) · [Phone](review/cabin/phone.jpg)
+
+Drag across the scene to look around. Right-drag works over the steering wheel and gear lever too. Release to hold that view. Use **I / J / K / L** to look up, left, down or right. Tap the crosshair or press **C** to centre the view. Pip can switch between **Passenger seat** and **Back seat** with the seat button or **V**. Changing seats centres the view.
+
+Tap a friend’s head, including their hat, or select their portrait in the top row. **Z** and **X** target the other two friends in left-to-right portrait order. The computer friend wobbles, then swings back. A short white haze fades away. Reduced motion keeps the portrait feedback and a faint tint, skipping the swing, head wobble and camera movement. The exchange has its own cooldown and never changes faults, steering, signs or relay timing.
+
 ## What each friend knows
 
 | Seat | Your clue | Your job |
 |---|---|---|
-| Pip, Spotter | The road, chevrons and cones | Sign Faster to start. Signal turns before the bend and Straight near the exit. V changes between front and back. |
+| Pip, Spotter | The road, chevrons and cones | Sign Faster to start. Signal turns before the bend and Straight near the exit. V swaps the passenger and back seats. |
 | Dot, Caller | Pip’s hands and a silent picture of the pose | Match the gesture. Two gloves mean a hard turn. You have 2.6 seconds, or until a newer sign arrives. When blocked on a hard turn, hold the indicated key or rest on the corresponding glove. A third correct tap while stuck also makes the hard turn. A wrong call goes straight to Skipper. If you miss one, the current input continues. |
-| Skipper, Driver | Dot’s voice and caption, including her corrections | W accelerates, S slows and Space stops. Hold A/D or the left/right arrows to steer. Release to straighten. On touch, use the arrow pads and pedals. Tap Brake to slow, hold it to stop. |
+| Skipper, Driver | Dot’s voice and caption, including her corrections | Start in neutral. Choose 1, then use W or Gas when Dot calls Faster. Hold the wheel rim, arrow pads, A/D or the left/right keys to steer. Release to straighten. S slows and Space stops. Tap Brake to slow or hold it to stop. |
+
+**Skipper’s manual gearbox** starts in neutral every lap. Drag the yellow lever, tap the numbered gear on the gate or bottom row, or use the number keys. E shifts up, Q shifts down and N or 0 selects neutral. First, second and third cap the van at about 47, 61 and 79 km/h. The throttle holds its setting. At the current gear’s limit, shift up on Dot’s next Faster call. Shifting down lowers the speed cap. Neutral cuts power. There is no automatic upshift. The other two seats still have a computer driver.
 
 **Pip and Dot** use Q and E for left and right, F for straight, W for faster, S for slow and Space for stop. Hold a turn for 380 ms for a hard turn. The first four signs have key hints on desktop. Hold Tab to see them again.
 
@@ -39,7 +49,7 @@ Press **Signs**, slide to a glove and release, or tap Signs and tap a glove. Ret
 - The van-based chef selection in [Overcooked! 2](https://www.team17.com/news/the-a-z-of-overcooked-2) suggested using the cabin as the cast photo booth. Each portrait shows a face, a seat colour and one constraint. The selected friend gets one starting tip.
 - [Sea of Thieves’ communication options](https://www.seaofthieves.com/accessibility) informed the radial shortcuts. A half-circle above the button keeps six choices inside the bottom edge. The tap alternative avoids requiring a sustained drag.
 - [Apex Legends’ ping controls](https://help.ea.com/en/articles/apex-legends/how-to-play/) inspired one short, replaceable message. A queue of old directions would be dangerous at a bend.
-- [We Were Here](https://www.wewereheregames.com/games/we-were-here) gives partners different information. Only Pip sees the street. Dot and Skipper get sleep-mask curtains, blank mirrors and no exterior render. Only the computer Spotter reads the bend list for cues.
+- [We Were Here](https://www.wewereheregames.com/games/we-were-here) gives partners different information. Only Pip sees the street. Dot gets sleep-mask curtains. Skipper’s camera renders only a highlighted wheel, lever, hittable heads and hit effects against black. Neither seat renders the street or mirrors. Only the computer Spotter reads the bend list for cues.
 
 The computer Spotter allows for speed, 900 ms of human reaction and the additional speaking delay at the wheel. It leaves room between Straight and the next turn on short approaches and repeats a recovery sign when blocked. Once the player has passed in that seat, Pip also asks for more speed on bends two and five. Computer Dot takes 390–530 ms to speak to a human Driver. She occasionally mixes up the strength of a turn (3.5%) and corrects it 460 ms later. Pip’s original relay timing and misread rules are unchanged. All seats use the same [course and physics](dist/course.js).
 
@@ -86,7 +96,7 @@ Serve the local files with `python3 -m http.server 8775 --bind 127.0.0.1 --direc
 
 ```sh
 node --test tests/*.test.mjs
-for suite in browser relay fan seats roles replay recovery wardrobe rewards changes laps profile; do
+for suite in browser relay fan seats roles replay recovery wardrobe rewards changes look bonks driver laps profile; do
   node "tests/$suite.cjs" || exit 1
 done
 ```

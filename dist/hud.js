@@ -43,7 +43,7 @@ for (const group of document.querySelectorAll('.portraits')) {
 }
 const chain = byId('relay')
 chain.innerHTML = ['Spotter', 'Caller', 'Driver']
-  .map((name, i) => `<div class="role">${portrait(i)}<span>${name}</span></div>`)
+  .map((name, i) => `<button class="role">${portrait(i)}<span>${name}</span></button>`)
   .join(
     '<i aria-hidden="true"><svg viewBox="0 0 16 18"><path d="M2 3L7 9L2 15M8 3L13 9L8 15" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg></i>'
   )

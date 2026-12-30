@@ -1,0 +1,153 @@
+#race { cursor: grab }
+#race.looking { cursor: grabbing }
+#onboard { gap: 8px }
+#speed { margin-left: auto }
+#centre {
+  pointer-events: auto;
+  border-radius: 25px;
+  gap: 6px;
+  padding: 0 12px;
+}
+#centre svg {
+  width: 23px;
+  stroke: #93f3d6;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#centre.turned { color: var(--ink); background: var(--honey) }
+#centre.turned svg { stroke: currentColor }
+#centre.turned .lookTip, #centre:not(.turned) .homeTip { display: none }
+@media (max-width: 940px) {
+  #centre { padding: 0 }
+  #centre span, #centre kbd { display: none }
+}
+@media (max-width: 540px) {
+  #seat { width: auto; padding: 0 8px }
+  #seat span { position: static; clip-path: none; width: auto; height: auto; white-space: nowrap }
+  #seat svg, #seat kbd { display: none }
+  #onboard { gap: 4px }
+  body[data-role='pip'] #meter { top: calc(var(--top) + 160px) }
+  body[data-role='pip'] #centre { order: 1 }
+  body[data-role='pip'] #speed { margin-left: 0 }
+  body[data-role='pip'] #seat { margin-right: auto }
+  #centre { min-width: 44px }
+  body:not([data-role='pip']) #centre { margin-right: auto }
+}
+@media (max-width: 940px) and (orientation: landscape) {
+  #seat kbd { display: none }
+  #seat span { position: static; clip-path: none; width: auto; height: auto }
+  #seat { padding: 0 8px }
+}
+#prompt, #hint { pointer-events: none }
+
+#haze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #fffefa65, #fff 86%);
+  opacity: 0;
+}
+#relay .role {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  border: none;
+  min-height: 44px;
+  min-width: 44px;
+  pointer-events: auto;
+}
+#relay .role:disabled { cursor: default; transform: none }
+#relay .role.active { background: var(--honey); color: var(--ink) }
+#relay .role:enabled:hover { box-shadow: inset 0 0 0 2px #8ae5d1 }
+#relay .role.bonked { background: #ff946b; color: var(--ink) }
+@media (prefers-reduced-motion: no-preference) {
+  #relay .role.bonked svg { animation: bonk .42s ease-out }
+  @keyframes bonk {
+    20% { transform: rotate(-26deg) scale(1.22) }
+    55% { transform: rotate(15deg) }
+    80% { transform: rotate(-7deg) }
+  }
+}
+@media (max-width: 990px), (max-height: 540px) {
+  #relay { padding: 1px 3px }
+  #relay .role { padding: 0 6px }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #relay .role span { display: none }
+}
+@media (orientation: portrait) {
+  #onboard, body[data-role="skipper"] #onboard { top: calc(var(--top) + 108px) }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #meter { top: calc(var(--top) + 58px) }
+  #prompt small { display: none }
+}
+
+#gearbox {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 4px;
+  border-radius: 30px;
+  padding: 5px;
+  background: #112537;
+  box-shadow: 0 0 0 2px #315068, 0 4px #08111c;
+}
+#wheelControls [data-gear] {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+  width: clamp(44px, 4vw, 62px);
+  min-height: 44px;
+  height: auto;
+  aspect-ratio: 1;
+  color: #b7d7e0;
+  font: clamp(19px, 1.6vw, 26px) Titan;
+}
+#wheelControls [data-gear][aria-pressed=true] {
+  background: #ffcf55;
+  box-shadow: inset 0 -4px #e2963a, inset 0 2px #fff4c7;
+  color: var(--ink);
+}
+@media (pointer: fine) and (min-width: 800px) {
+  #gearbox:before, #gearbox:after {
+    font-size: 15px;
+    color: #aedccc;
+    width: 32px;
+    text-align: center;
+  }
+  #gearbox:before { content: 'Q −' }
+  #gearbox:after { content: '+ E' }
+}
+@media (max-width: 799px) {
+  #gearbox {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    translate: -50%;
+  }
+}
+@media (min-width: 540px) and (max-width: 799px) and (orientation: landscape) {
+  #wheelControls [data-pedal] { width: min(13vw, 78px) }
+  #gearbox { position: static; translate: none }
+}
+
+body[data-role='skipper'] #prompt { bottom: calc(var(--bottom) + clamp(56px, 10vh, 88px) + 16px) }
+@media (max-width: 799px) and (orientation: portrait) {
+  body[data-role='skipper'] #prompt { bottom: calc(var(--bottom) + clamp(56px, 10vh, 88px) + 77px) }
+}
+@media (orientation: portrait) and (max-height: 665px) {
+  body[data-role='skipper'] main:not(.choosing) #callout {
+    top: calc(var(--top) + 151px);
+    height: 38px;
+    font-size: 16px;
+  }
+  body[data-role='skipper'] #prompt { padding: 4px 12px; font-size: 16px }
+  body[data-role='skipper'] #prompt small { display: none }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body[data-role='skipper'] #prompt { bottom: calc(var(--bottom) + 64px); font-size: 15px }
+  body[data-role='skipper'] main:not(.choosing) #callout { top: calc(var(--top) + 72px); height: 36px }
+}
