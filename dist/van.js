@@ -13,6 +13,8 @@ import {
   red,
   gold,
   grain,
+  surface,
+  rng,
   enamel,
   decal,
   print,
@@ -259,19 +261,32 @@ export function interior(p) {
   const cabin = group(p),
     fixtures = group(cabin)
   box(fixtures, rubber, 0, 0.474, 0, 2.618, 0.197, 3.973, 0.086)
-  const lining = new T.MeshStandardMaterial({
-    map: grain('cotton'),
-    color: 0x364456,
-    roughness: 1,
-    emissive: 0x080c18,
-    envMapIntensity: 0.11
+  // Baked bounced light keeps the cotton warm under both the roof and the curtains.
+  const lining = surface(768, 1024, (ctx, w, h) => {
+    const glow = ctx.createRadialGradient(w * 0.54, h * 0.51, 28, w / 2, h / 2, 610)
+    glow.addColorStop(0, '#fff0d1')
+    glow.addColorStop(0.72, '#eacda3')
+    glow.addColorStop(1, '#bf9679')
+    ctx.fillStyle = glow
+    ctx.fillRect(0, 0, w, h)
+    const rand = rng(217)
+    ctx.fillStyle = '#68492b0a'
+    for (let i = 0; i < 92000; i++) ctx.fillRect(rand() * w, rand() * h, 3, 1)
+    for (const y of [108, 323, 580, 849]) {
+      const fold = ctx.createLinearGradient(0, y - 13, 0, y + 13)
+      fold.addColorStop(0, '#8d654000')
+      fold.addColorStop(0.43, '#99684660')
+      fold.addColorStop(0.5, '#79563994')
+      fold.addColorStop(0.56, '#fff9ddcf')
+      fold.addColorStop(1, '#ffefcf00')
+      ctx.fillStyle = fold
+      ctx.fillRect(0, y - 13, w, 26)
+      ctx.fillStyle = '#8a624779'
+      for (let x = 0; x < w; x += 8) ctx.fillRect(x, y + 5, 5, 1.5)
+    }
   })
-  lining.map.repeat.set(3, 4)
-  box(cabin, lining, 0, 2.439, 0.284, 2.684, 0.112, 3.59, 0.055)
-  for (const z of [-1.095, -0.385, 0.78, 1.714]) {
-    box(fixtures, 0x284253, 0, 2.38, z, 2.536, 0.03, 0.034, 0.014)
-    for (const k of sides) ball(fixtures, 0x89a9ac, k * 1.062, 2.368, z, 0.023, 0.012, 0.023)
-  }
+  const cloth = new T.MeshBasicMaterial({ map: lining })
+  box(cabin, cloth, 0, 2.439, 0.284, 2.684, 0.112, 3.59, 0.055)
   box(fixtures, ivory, 0, 2.448, -1.429, 2.546, 0.147, 0.255, 0.071)
   box(fixtures, trim, 0, 2.378, 0.345, 0.423, 0.075, 0.259, 0.036)
   box(cabin, lamp(0xffcf83, 2.85), 0, 2.334, 0.345, 0.324, 0.018, 0.168, 0.008)

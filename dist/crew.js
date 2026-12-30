@@ -304,12 +304,40 @@ function face(root, role) {
     }
     bake(cap, satin)
     swing.push(cap)
-    ball(shell, orange, 0, -0.129, 0.354, 0.176, 0.056, 0.116)
-    ball(shell, 0xffa32c, 0, -0.129, 0.399, 0.192, 0.059, 0.145)
-    for (const k of sides) ball(shell, 0x943529, 0.059 * k, -0.084, 0.455, 0.014, 0.009, 0.016)
-    mouth.position.set(0, -0.168, 0.407)
-    ball(mouth, 0x661f2d, 0, -0.009, 0, 0.149, 0.024, 0.102)
-    ball(mouth, orange, 0, -0.04, 0.003, 0.155, 0.033, 0.103)
+    // One curved bill with a smile following its surface around to the cheek.
+    const bill = group(shell, 0, -0.147, 0.385)
+    const beak = loft(bill, 0xff9226, [
+      [-0.069, 0.001, 0.001],
+      [-0.065, 0.083, 0.075],
+      [-0.052, 0.15, 0.128],
+      [-0.032, 0.183, 0.152],
+      [-0.009, 0.193, 0.16],
+      [0.014, 0.189, 0.158],
+      [0.037, 0.168, 0.143],
+      [0.06, 0.125, 0.108, 0, -0.018],
+      [0.073, 0.068, 0.068, 0, -0.04],
+      [0.076, 0.001, 0.001, 0, -0.04]
+    ], 48)
+    const pos = beak.geometry.attributes.position
+    const curve = (x) => 0.024 * (x / 0.193) ** 2
+    const normals = beak.geometry.attributes.normal
+    const normal = new T.Vector3()
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      pos.setY(i, pos.getY(i) + curve(x))
+      normal.fromBufferAttribute(normals, i)
+      normal.x -= normal.y * (0.048 * x / 0.193 ** 2)
+      normal.normalize()
+      normals.setXYZ(i, normal.x, normal.y, normal.z)
+    }
+    const smile = []
+    for (let i = -12; i <= 12; i++) {
+      const a = i * 0.132
+      const x = 0.193 * Math.sin(a)
+      smile.push([x, -0.009 + curve(x), 0.16 * Math.cos(a)])
+    }
+    cord(bill, 0x923822, smile, 0.004, 48)
+    for (const k of sides) ball(bill, 0xb84d22, 0.052 * k, 0.054, 0.087, 0.012, 0.006, 0.015)
   } else {
     if (caller) {
       ball(shell, ink, 0, -0.083, 0.342, 0.037, 0.024, 0.023)
