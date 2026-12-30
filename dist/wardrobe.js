@@ -10,7 +10,14 @@ const gloves = [
   { name: 'Sky', tint: '#b1e0ff' },
   { name: 'Lilac', tint: '#e1c5ff' }
 ]
-const catalog = { Gloves: gloves }
+const hats = [
+  { name: 'Original', icon: '<path fill="#9ce0ba" d="M30 5l7 15 17 3-12 12 3 16-15-8-15 8 3-16L6 23l17-3z"/>' },
+  { name: 'Cone', icon: '<path fill="#fe7735" d="M25 6h10l10 38H15z"/><path fill="#fff2da" d="M22 17h16l3 11H19z"/><rect x="7" y="42" width="46" height="9" rx="3" fill="#ea542e"/>' },
+  { name: 'Learner', icon: '<rect x="9" y="6" width="42" height="46" rx="6" fill="#fff"/><path fill="#eb4137" stroke="none" d="M20 14h9v21h12v8H20z"/>' },
+  { name: 'Doughnut', icon: '<circle cx="30" cy="30" r="24" fill="#fa84a7"/><circle cx="30" cy="30" r="8" fill="#ffd784"/><path d="M14 23l3 3m14-12 3-2m9 11 2 4M20 42l3 2m16-4 3-2" stroke="#fff"/>' },
+  { name: 'Chef', icon: '<path fill="white" d="M14 49V32C-3 27 4 6 19 12Q30-3 41 12C57 5 63 29 46 32v17z"/><path fill="#ef5440" d="M14 39h32v11H14z"/>' }
+]
+const catalog = { Gloves: gloves, Hats: hats }
 
 export function wardrobe(picker, friends, renderer, environment) {
   const booth = photoBooth(renderer, environment, friends)
@@ -34,6 +41,7 @@ export function wardrobe(picker, friends, renderer, environment) {
   function refresh(name) {
     const canvas = document.querySelector('#friends [data-role=' + name + '] canvas')
     friends[name].dye(gloves[chosen[name].Gloves].tint)
+    friends[name].hat(chosen[name].Hats)
     booth(name, canvas)
     if (name === role) photo.getContext('2d').drawImage(canvas, 0, 0)
   }
@@ -56,8 +64,11 @@ export function wardrobe(picker, friends, renderer, environment) {
     looks.replaceChildren()
     for (const [index, item] of catalog[key].entries()) {
       const button = document.createElement('button')
-      button.style.setProperty('--color', item.tint)
-      button.innerHTML = glove('straight') + '<span>' + item.name + '</span>'
+      if (item.tint) button.style.setProperty('--color', item.tint)
+      const icon = item.icon
+        ? '<svg aria-hidden="true" viewBox="0 0 60 60" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' + item.icon + '</svg>'
+        : glove('straight')
+      button.innerHTML = icon + '<span>' + item.name + '</span>'
       button.onclick = () => {
         chosen[role][key] = index
         apply()

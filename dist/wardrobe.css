@@ -116,3 +116,7 @@
   #looks button {font-size: 12px}
   #categories button {padding: 0 0.6em}
 }
+#looks span {font-size: clamp(11px, 1.34vw, 14px)}
+@media (max-width: 720px) {
+  #looks span {font-size: clamp(10px, 2.95vw, 13px)}
+}

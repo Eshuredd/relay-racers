@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { fitHat, wearHat } from './hats.js'
 import {
   group,
   ball,
@@ -276,6 +277,7 @@ function face(root, role) {
     for (let i = -1; i < 2; i++)
       ball(shell, duck, i * 0.058, 0.278, 0.052, 0.057, 0.135, 0.073).rotation.z = 0.52 + i * 0.34
     const cap = group(head, -0.058, 0.303, -0.049)
+    cap.name = 'captain'
     loft(cap, white, [
       [0, 0.171, 0.159],
       [0.057, 0.203, 0.186],
@@ -388,6 +390,7 @@ function face(root, role) {
       )
   }
   for (const g of [shell, lids, brows, mouth]) bake(g, satin)
+  fitHat(head, role)
   const iris = bake(pupils, satin).geometry.attributes
   for (let i = 0; i < iris.position.count; i++) {
     if (iris.color.getX(i) > 0.2) continue
@@ -763,8 +766,13 @@ export function cast(car) {
   const friends = {}
   for (const [index, name] of ['skipper', 'dot', 'pip'].entries()) {
     const actor = [driver, caller, player][index]
+    const figure = actor.root.clone()
     friends[name] = {
-      figure: actor.root.clone(),
+      figure,
+      hat(index) {
+        wearHat(actor.head, index)
+        wearHat(figure, index)
+      },
       hand: arms[index][1].palm.clone(),
       dye: (tint) => arms[index].forEach((arm) => arm.dye(tint))
     }

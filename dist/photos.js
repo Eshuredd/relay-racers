@@ -68,7 +68,7 @@ export function photoBooth(renderer, environment, friends) {
   for (const [name, { figure, hand }] of Object.entries(friends)) {
     const pose = group(scene)
     pose.add(figure, hand)
-    figure.position.set(-0.078, name === 'dot' ? -0.15 : -0.042, 0)
+    figure.position.set(-0.078, name === 'dot' ? -0.15 : name === 'skipper' ? -0.105 : -0.066, 0)
     figure.rotation.y = name === 'skipper' ? 0.26 : 0.13
     figure.rotation.z = name === 'dot' ? 0.08 : -0.055
     if (name === 'dot') figure.scale.setScalar(0.94)
