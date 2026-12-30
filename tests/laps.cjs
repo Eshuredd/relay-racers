@@ -46,12 +46,12 @@ async function pip(p) {
     await sign(p, 'straight')
   }
 }
-async function follow(p, role) {
+async function follow(p, role, tapsOnly) {
   const dot = role === 'dot'
   let held,
     turns = 0
   const card = p.locator('#callout')
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < (tapsOnly ? 60 : 30); i++) {
     await p.waitForFunction(
       () => !document.querySelector('#callout').hidden || !document.querySelector('#finish').hidden,
       null,
@@ -64,7 +64,10 @@ async function follow(p, role) {
     assert(move, 'unexpected message ' + caption)
     assert.equal(await card.locator('.sr').count(), Number(dot))
     if (/left|right/i.test(move)) turns++
-    if (dot) await sign(p, move)
+    if (tapsOnly && move.startsWith('hard')) {
+      const key = move === 'hardLeft' ? 'q' : 'e'
+      await p.keyboard.press(key)
+    } else if (dot) await sign(p, move)
     else if (move === 'faster') await p.keyboard.press('w')
     else {
       if (held) await p.keyboard.up(held)
@@ -82,9 +85,10 @@ async function follow(p, role) {
     )
   }
   if (held) await p.keyboard.up(held)
-  assert.equal(turns, 8)
+  if (tapsOnly) assert(turns > 8)
+  else assert.equal(turns, 8)
 }
-async function run(role) {
+async function run(role, tapsOnly = false) {
   const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
   try {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
@@ -95,9 +99,16 @@ async function run(role) {
     await p.locator('#friends [data-role=' + role + ']').click()
     await p.locator('#play').click()
     if (role === 'pip') await pip(p)
-    else await follow(p, role)
+    else await follow(p, role, tapsOnly)
     await p.locator('#again').waitFor({ timeout: 9500 })
     const best = await p.evaluate((role) => JSON.parse(localStorage.getItem('van03.best.' + role)), role)
+    if (tapsOnly) {
+      assert(best.time > 45 && best.time < 150)
+      assert(best.blocks > 0)
+      assert.deepEqual(errors, [])
+      console.log('PASS Dot finished 948 m with taps alone', best)
+      return
+    }
     assert(best.time > 45 && best.time < 100)
     assert.equal(best.blocks, 0)
     if (role !== 'skipper') assert.equal(best.wrong, 0)
@@ -117,7 +128,9 @@ async function run(role) {
     await browser.close()
   }
 }
-Promise.all(['pip', 'dot', 'skipper'].map(run)).catch((e) => {
+const runs = process.env.TAPS_ONLY ? [] : ['pip', 'dot', 'skipper'].map((role) => run(role))
+runs.push(run('dot', true))
+Promise.all(runs).catch((e) => {
   console.error(e)
   process.exitCode = 1
 })

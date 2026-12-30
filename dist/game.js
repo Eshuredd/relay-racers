@@ -35,7 +35,7 @@ const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
 const recordLap = records()
-let started, wrong, blocks
+let started, wrong, blocks, softAttempts
 let choosing = true
 let role = 'pip',
   spotter
@@ -134,6 +134,10 @@ function show(text, seconds = 1.25) {
 function idle() {
   if (run.ended) return ''
   if (role !== 'pip') {
+    if (role === 'dot' && Math.abs(run.blocked) === 2) {
+      if (touch) return run.blocked < 0 ? 'Rest on Left' : 'Rest on Right'
+      return run.blocked < 0 ? 'Hold Q' : 'Hold E'
+    }
     if (run.blocked) return role === 'dot' ? 'Stuck! Match the gloves' : 'Stuck! Follow Dot’s call'
     if (!run.cruise) return role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls'
     return ''
@@ -161,7 +165,7 @@ function reset() {
   )
   message = null
   started = null
-  wrong = blocks = 0
+  wrong = blocks = softAttempts = 0
   run = newRun()
   back = false
   signal = null
@@ -204,6 +208,9 @@ function send(move) {
     }
     fan.sent()
     lastSign = now
+    // Count only accepted taps towards this specific hard recovery.
+    const correctTap = (run.blocked === -2 && move === 'left') || (run.blocked === 2 && move === 'right')
+    if (correctTap && ++softAttempts >= 3) move = run.blocked < 0 ? 'hardLeft' : 'hardRight'
     queue.push({ move, when: now, misread: signal.move !== move })
     return
   }
@@ -264,7 +271,8 @@ function relay() {
       if (!muted) voice.say(msg.move)
     } else if (role === 'dot') {
       drive(run, msg.move)
-      show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
+      if (Math.abs(run.blocked) === 2) show(idle(), 0)
+      else show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
     } else if (msg.unclear) {
       // Uncertain interpretations are sent back for a repeat.
       show('<em>Say again?</em><small>Repeat your sign</small>', 1.15)
@@ -391,6 +399,7 @@ function frame(t) {
     if (outside.visible) lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
       blocks++
+      softAttempts = 0
       tone(135, 85, 0.28, 0, 'sawtooth')
       show(idle(), 0)
     } else if (hits !== run.hits) {
