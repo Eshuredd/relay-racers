@@ -2,7 +2,7 @@ import { clamp } from './course.js'
 
 // Drag to look around, or use I/J/K/L. Hold the view on release so a player can
 // look at a friend, then tap them without also holding the mouse button.
-export function freeLook(canvas, centre, enabled, tap) {
+export function freeLook(canvas, centre, enabled, tap, grab) {
   const view = { yaw: 0, pitch: 0 }
   let drag
   const keys = new Set()
@@ -13,6 +13,7 @@ export function freeLook(canvas, centre, enabled, tap) {
   }
   function cancel() {
     keys.clear()
+    drag?.control?.release()
     if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
     drag = null
     canvas.classList.remove('looking')
@@ -28,10 +29,12 @@ export function freeLook(canvas, centre, enabled, tap) {
     if (drag || !enabled() || ![0, 2].includes(e.button)) return
     e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
-    drag = { id: e.pointerId, button: e.button, x: e.clientX, y: e.clientY, moved: false }
+    const control = e.button === 0 ? grab(e) || null : null
+    drag = { id: e.pointerId, control, button: e.button, x: e.clientX, y: e.clientY, moved: false }
   }
   canvas.onpointermove = (e) => {
     if (!drag || e.pointerId !== drag.id) return
+    if (drag.control) return drag.control.move(e)
     const dx = e.clientX - drag.x
     const dy = e.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 6) return
@@ -45,7 +48,8 @@ export function freeLook(canvas, centre, enabled, tap) {
   canvas.onpointerup = (e) => {
     if (drag?.id !== e.pointerId) return
     canvas.onpointermove(e)
-    if (!drag.moved && drag.button === 0 && enabled()) tap(e.clientX, e.clientY)
+    if (drag.control) drag.control.release()
+    else if (!drag.moved && drag.button === 0 && enabled()) tap(e.clientX, e.clientY)
     drag = null
     canvas.classList.remove('looking')
   }

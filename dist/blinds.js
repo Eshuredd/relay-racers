@@ -1,8 +1,7 @@
 import * as T from 'three'
 import { group, put, surface } from './models.js'
 
-// The club's blackout curtains. The street group is also culled entirely
-// for these seats, including at extreme aspect ratios and during a bump.
+// Dot's curtain hides the windows. Only the Spotter renders the street.
 export function blinds(parent) {
   const cloth = surface(768, 384, (g, w, h) => {
     const ink = g.createLinearGradient(0, 0, 0, h)

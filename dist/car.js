@@ -1,3 +1,4 @@
+import { blackout } from './blackout.js'
 import { blinds } from './blinds.js'
 import { cabinDaylight } from './daylight.js'
 import * as T from 'three'
@@ -34,6 +35,10 @@ export function buildCar(scene, camera) {
   const updateDaylight = cabinDaylight(car)
   const wheels = shell(car)
   const curtains = blinds(car)
+  const controls = blackout(car, camera, crew.friends)
+  for (const light of scene.children) {
+    if (light.isLight) light.layers.enable(2)
+  }
   car.add(camera)
   const lean = spring(),
     pitch = spring(),
@@ -45,7 +50,7 @@ export function buildCar(scene, camera) {
   function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look) {
     const dot = role === 'dot',
       driver = role === 'skipper'
-    curtains.visible = dot || driver
+    curtains.visible = dot
     if (dot) back = true
     const fresh = prev !== r
     if (fresh) {
@@ -109,11 +114,13 @@ export function buildCar(scene, camera) {
     crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role)
     // Apply free look after posing. Turning your head must never swing
     // the Spotter’s arms, hide a call, or steer the van.
+    controls.update(driver, r, dt, reduced)
     camera.rotation.y += look.yaw
     camera.rotation.x += look.pitch
     updateDaylight()
-    reflect.render(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
+    reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver)
   }
+  view.grab = controls.grab
   view.friends = crew.friends
   view.charm = reflect.charm
   return view

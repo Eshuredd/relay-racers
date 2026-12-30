@@ -54,8 +54,8 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   unlock()
   tone(incoming ? 370 : 530, 93, 0.15, 0, 'triangle')
 })
-const look = freeLook(canvas, $('centre'), playing, bonk.tap)
-camera.layers.enable(3)
+const look = freeLook(canvas, $('centre'), playing, bonk.tap,
+  (e) => role === 'skipper' && car.grab(e, wheel))
 let message = null
 let run,
   now = 0,
@@ -179,7 +179,7 @@ function reset() {
   $('seat').hidden = role !== 'pip'
   canvas.setAttribute(
     'aria-label',
-    { pip: 'Spotter view', dot: 'Caller view facing Pip', skipper: 'Driver at the wheel' }[role]
+    { pip: 'Spotter view', dot: 'Caller view facing Pip', skipper: 'Driver. Hold either side of the wheel to steer. Tap a gear or drag the lever to shift.' }[role]
   )
   message = null
   started = null
