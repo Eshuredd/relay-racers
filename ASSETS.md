@@ -13,3 +13,5 @@ Both licences permit commercial use under their terms. The notices ship with the
 The crew, clothing, vehicle, mirrors, street, plants and props are built from geometry in JavaScript. Canvas draws the surfaces, shop displays, labels and dial. The cabin light and lenses use project shaders. The hand icons, portraits and utility buttons use embedded vector paths. The fallback image is a frame of the running game.
 
 Web Audio synthesises the cues from oscillators, envelopes and a locally generated noise buffer. All sounds in the review recording came from that build. The second pass adds no third-party assets, samples, music or runtime network dependencies. The [visual references](ART_DIRECTION.md) informed the design and stay outside the distribution.
+
+The three seat photos and the updated WebGL fallback are screenshots of this project’s own Three.js scenes. The curtains, sleep masks and sign cards are drawn in code. Skipper’s calls use an English voice installed on the player’s device or one of eight Web Audio cues. No voice recordings or third-party character assets ship with the game.

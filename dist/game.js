@@ -61,7 +61,7 @@ let run,
 const held = new Map(),
   buttonMap = new Map([...document.querySelectorAll('.sign')].map((b) => [b.dataset.id, b]))
 function unlock() {
-  if (muted) return
+  if (muted || role === 'dot') return
   try {
     audio ??= new (window.AudioContext || window.webkitAudioContext)()
     if (audio.state === 'suspended') audio.resume()
@@ -149,6 +149,7 @@ function reset() {
   voice.cancel()
   releaseAll()
   fan.reset(role)
+  if (role === 'skipper') window.speechSynthesis?.getVoices()
   spotter = role === 'pip' ? null : makeSpotter(role, now)
   outside.visible = role === 'pip'
   document.body.dataset.role = role
@@ -169,6 +170,7 @@ function reset() {
   relayUntil = 0
   light(0)
   $('seat').querySelector('span').textContent = 'Front seat'
+  $('seat').setAttribute('aria-label', 'Front seat. Switch to back seat')
   $('finish').hidden = true
   $('dock').hidden = role === 'skipper'
   $('onboard').hidden = false
@@ -176,7 +178,7 @@ function reset() {
   show(idle(), 0)
 }
 function switchSeat() {
-  if (run.ended || role !== 'pip') return
+  if (choosing || run.ended || role !== 'pip') return
   back = !back
   if (!preference.matches) {
     $('seat')
@@ -186,13 +188,20 @@ function switchSeat() {
       })
   }
   $('seat').querySelector('span').textContent = back ? 'Back seat' : 'Front seat'
+  $('seat').setAttribute(
+    'aria-label',
+    back ? 'Back seat. Switch to front seat' : 'Front seat. Switch to back seat'
+  )
   show(back ? 'Back seat<small>Faster, clearer reads</small>' : 'Front seat<small>Better road view</small>')
 }
-function send(move, base = move) {
-  if (run.ended || now - lastSign < 0.3) return
+function send(move) {
+  if (choosing || run.ended || now - lastSign < 0.3) return
   if (role === 'skipper') return
   if (role === 'dot') {
-    if (!signal || now - signal.time > callWindow) return
+    if (!signal || now - signal.time > callWindow) {
+      show('Wait for Pip’s gloves', 0.7)
+      return
+    }
     fan.sent()
     lastSign = now
     queue.push({ move, when: now, misread: signal.move !== move })
@@ -255,7 +264,7 @@ function relay() {
       if (!muted) voice.say(msg.move)
     } else if (role === 'dot') {
       drive(run, msg.move)
-      show('Called ' + words[msg.move], 0.55)
+      show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
     } else if (msg.unclear) {
       // Uncertain interpretations are sent back for a repeat.
       show('<em>Say again?</em><small>Repeat your sign</small>', 1.15)
@@ -299,7 +308,7 @@ function checkHolds() {
     if (!h.fired && (key === 'left' || key === 'right') && now - h.time >= hardAt) {
       h.fired = true
       buttonMap.get(key).classList.add('hard')
-      send(key === 'left' ? 'hardLeft' : 'hardRight', key)
+      send(key === 'left' ? 'hardLeft' : 'hardRight')
     }
   }
 }
@@ -334,6 +343,7 @@ function choose() {
   choosing = true
   voice.cancel()
   releaseAll()
+  $('callout').hidden = true
   picker.show()
 }
 $('choose').onclick = $('change').onclick = choose
@@ -378,7 +388,7 @@ function frame(t) {
     if (started === null && run.cruise) started = now - dt
     advance(run, dt)
     collide(run, cones, now)
-    lot(run, now, reduced, tier)
+    if (outside.visible) lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
       blocks++
       tone(135, 85, 0.28, 0, 'sawtooth')
@@ -416,7 +426,7 @@ function frame(t) {
       $('progress').style.width = (run.s / finish) * 100 + '%'
       lastMeter = meters
     }
-    particles(run, dt, impact, reduced, camera, tier)
+    if (outside.visible) particles(run, dt, impact, reduced, camera, tier)
     finishFrame.render(scene, camera, tier)
     quality.frame(dt)
   }

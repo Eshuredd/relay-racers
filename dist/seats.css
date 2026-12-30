@@ -108,7 +108,7 @@ body[data-role='skipper'] #onboard {
   z-index: -1;
 }
 #controls:after {
-  content: 'Hold left or right for a hard turn';
+  content: 'Hold for hard turns';
   position: absolute;
   text-align: center;
   translate: -50% -50%;
@@ -268,9 +268,6 @@ main:has(#callout:not([hidden])) h1 {
   visibility: hidden;
 }
 @media (max-width: 920px), (pointer: coarse) {
-  #hint {
-    display: none;
-  }
   #controls .sign svg {
     margin: 0;
   }
@@ -383,4 +380,182 @@ main:has(#callout:not([hidden])) h1 {
 }
 #signs[aria-expanded='true'] svg {
   rotate: 0deg;
+}
+
+/* The wheel and pedals remain targetable even when the player is steering. */
+#wheelControls button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 3px 7px;
+  min-height: 53px;
+  box-shadow:
+    inset 0 2px #ffffff59,
+    inset 0 -5px #051c3540,
+    0 4px #091727;
+}
+#wheelControls button svg {
+  width: clamp(27px, 3vw, 45px);
+  height: clamp(20px, 2.2vw, 32px);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5px;
+}
+#wheelControls button small {
+  font-size: clamp(11px, 1.02vw, 17px);
+  font-weight: 400;
+}
+#wheelControls kbd {
+  font-size: 15px;
+}
+#wheelControls [data-pedal='faster'] svg {
+  height: 16px;
+}
+#wheelControls button.down {
+  background: #ffcd4b;
+  color: #102237;
+  transform: translateY(3px);
+}
+#wheelControls button.hard {
+  outline: 3px solid #ffffe8;
+  outline-offset: 2px;
+}
+#wheelControls button.hard svg {
+  filter: drop-shadow(6px 0 #071c326e);
+}
+body[data-role='dot'] #callout {
+  padding: 4px 7px;
+  height: clamp(60px, 6.6vw, 98px);
+}
+body[data-role='dot'] #callout i {
+  background: var(--paper);
+  margin-left: 4px;
+}
+body[data-role='dot'] #callout > svg {
+  height: 78%;
+}
+body[data-role='dot'] #callout i.pair svg {
+  height: 76%;
+}
+body[data-role='skipper'] #callout {
+  left: 50%;
+  translate: -50% 0;
+  top: calc(var(--top) + clamp(84px, 6.8vw, 146px));
+  gap: 10px;
+  max-width: 90vw;
+  background: #fff4d8;
+  color: var(--ink);
+  font: clamp(20px, 2.3vw, 42px) Titan;
+  padding-right: 20px;
+  box-shadow: 0 5px #081829;
+}
+body[data-role='skipper'] #callout i {
+  background: #f0dbb7;
+}
+body[data-role='skipper'] #callout > svg {
+  background: #82d8c8;
+}
+body[data-role='skipper'] #callout:after {
+  content: '';
+  position: absolute;
+  bottom: -12px;
+  left: 64%;
+  height: 16px;
+  width: 18px;
+  background: #fff4d8;
+  clip-path: polygon(0 0, 100% 0, 82% 100%);
+}
+body[data-role='skipper'] main:has(#callout:not([hidden])) h1 {
+  visibility: visible;
+}
+@media (max-aspect-ratio: 1/1) {
+  body[data-role='skipper'] #callout {
+    top: calc(var(--top) + 163px);
+  }
+  body[data-role='dot'] #callout {
+    height: 47px;
+    gap: 5px;
+  }
+  body[data-role='dot'] #callout i.pair svg {
+    height: 63%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body[data-role='skipper'] #callout {
+    top: calc(var(--top) + 68px);
+    height: 39px;
+  }
+  body[data-role='dot'] #callout {
+    height: 46px;
+  }
+  #wheelControls button {
+    height: 53px;
+    border-radius: 18px;
+    gap: 1px;
+  }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #relay .role span {
+    display: none;
+  }
+  #relay {
+    left: 46%;
+  }
+}
+@media (max-width: 490px) {
+  #callout i.pair {
+    padding-inline: 2px;
+  }
+  #callout i.pair svg {
+    height: 62%;
+  }
+  #callout {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  body[data-role='pip'] #callout,
+  body[data-role='dot'] #callout {
+    gap: 2px;
+    font-size: 12px;
+    padding: 2px;
+  }
+  body[data-role='pip'] #callout > svg,
+  body[data-role='dot'] #callout > svg {
+    height: 26px;
+    min-width: 22px;
+  }
+  body[data-role='pip'] #callout i {
+    min-width: 24px;
+  }
+  body[data-role='pip'] #callout i svg {
+    width: 23px;
+  }
+  body[data-role='pip'] #callout i.pair svg {
+    width: 16px;
+  }
+  #wheelControls button small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 920px) {
+  #hint {
+    gap: 3px;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  body[data-role='skipper'] main:not(.choosing) #callout {
+    font-size: 19px;
+    max-width: 90vw;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #hint small {
+    display: none;
+  }
 }

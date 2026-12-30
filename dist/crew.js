@@ -559,15 +559,16 @@ function perform(hand, k, move, t, amount, dt, narrow, back, facing) {
     z = -1.075
     y -= 0.11
     if (move === 'straight') rx = -0.18
+    if (move === 'faster') rx = -0.06 + 0.3 * Math.cos(t * 20)
   }
   const restX = k * 0.312,
     restY = facing ? -0.702 : -0.61
   const ease = 1 - Math.exp(-dt * 32)
-  const w = facing ? 0.93 : narrow ? 0.47 : 0.9
+  const w = facing ? (narrow ? 0.77 : 0.95) : narrow ? 0.47 : 0.9
   palm.position.x += ((restX + (x - restX) * a) * w - palm.position.x) * ease
   palm.position.y += (restY + (y - restY) * a - palm.position.y) * ease
   palm.position.z += ((facing ? -1.32 : -0.473) * (1 - a) + z * a - palm.position.z) * ease
-  palm.rotation.x += (-1.18 + (rx + 1.18) * a - palm.rotation.x) * ease
+  palm.rotation.x += ((facing ? -0.53 : -1.18) * (1 - a) + rx * a - palm.rotation.x) * ease
   palm.rotation.y += (ry * a - palm.rotation.y) * ease
   palm.rotation.z += (-k * 0.08 + (rz + k * 0.08) * a - palm.rotation.z) * ease
   hand.solve(0.28 + (curl - 0.28) * a, 0.17 - 0.045 * a)
@@ -705,7 +706,7 @@ export function cast(car) {
       )
       c.solve(0.31 - 0.27 * lift, 0.13)
       arms[2][j].shoulder
-        .set(-k * 0.251, -0.435, 0.041)
+        .set((facing ? k : -k) * 0.251, -0.435, 0.041)
         .applyQuaternion(player.root.quaternion)
         .add(player.root.position)
         .sub(reach.position)

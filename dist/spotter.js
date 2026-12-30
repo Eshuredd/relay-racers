@@ -6,6 +6,7 @@ export const direction = (n) => (n < 0 ? (n < -1 ? 'hardLeft' : 'left') : n > 1 
 
 // Only the Spotter reads the route. This returns gestures, never steering inputs.
 export function makeSpotter(role, start) {
+  const boosts = [1, 4]
   let index = 0,
     turning = false,
     next = start + 0.64,
@@ -45,7 +46,10 @@ export function makeSpotter(role, start) {
     // Steering assistance starts 29 m out. Do not ask for a turn before that.
     const extra = r.speed * (0.9 - 0.65 + (role === 'skipper' ? 0.48 : 0))
     const lead = Math.min(28.5, (bend.hard ? 19 : 14) + extra)
-    if (!turning && r.s >= bend.start - lead) {
+    // On short straights leave a full card beat for reading the release.
+    // Keep at least the reference lead plus a metre even at top speed.
+    const spacing = last === 'straight' && time < next && bend.start - r.s > (bend.hard ? 20 : 15)
+    if (!turning && !spacing && r.s >= bend.start - lead) {
       turning = true
       return sign(direction(bend.dir * (bend.hard ? 2 : 1)), time)
     }
@@ -55,7 +59,7 @@ export function makeSpotter(role, start) {
       return sign('straight', time)
     }
     // Ask for speed only in long, settled sections, away from the next sign.
-    if (boost < 2 && index === [1, 4][boost] && turning && r.s >= bend.start + 25 && time >= next) {
+    if (boost < 2 && index === boosts[boost] && turning && r.s >= bend.start + 25 && time >= next) {
       boost++
       if (r.cruise < 21) return sign('faster', time)
     }

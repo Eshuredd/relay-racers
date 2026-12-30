@@ -98,11 +98,11 @@ export function buildCar(scene, camera) {
       lag * -0.019
     )
     if (dot) {
-      camera.position.set(0.12, 1.745, 1.48)
-      camera.rotation.set(-0.13, -0.327, lag * -0.016)
+      camera.position.set(0.12, 1.745, 1.57)
+      camera.rotation.set(portrait ? -0.14 : -0.078, -0.313, lag * -0.016)
     } else if (driver) {
-      camera.position.set(-0.654, 1.69, 0.025)
-      camera.rotation.set(-0.354, portrait ? -0.23 : -0.133, lag * -0.019)
+      camera.position.set(-0.65, 1.725, -0.055)
+      camera.rotation.set(portrait ? -0.28 : -0.31, portrait ? -0.176 : -0.155, lag * -0.019)
     }
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)

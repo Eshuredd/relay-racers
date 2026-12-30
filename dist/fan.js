@@ -78,8 +78,14 @@ export function signFan(send, unlock) {
     const { x, y, boxes } = press
     const dx = e.clientX - x,
       dy = e.clientY - y
-    if (Math.hypot(dx, dy) > 16) press.moved = true
-    if (Math.hypot(dx, dy) < 40 || dy > 34) return select(null)
+    if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) > 12) press.moved = true
+    if (
+      (!press.moved && !press.fromKey) ||
+      (Math.abs(dx) < press.radius && Math.abs(dy) < 32) ||
+      Math.hypot(dx, dy) < 40 ||
+      dy > 34
+    )
+      return select(null)
     // Resolve the keycap under the finger first, then fill the gaps with
     // angular sectors. The inner dead zone always cancels a drag.
     const exact = boxes.findIndex(
@@ -110,6 +116,10 @@ export function signFan(send, unlock) {
     press = {
       id: e.pointerId,
       wasOpen,
+      startX: e.clientX,
+      startY: e.clientY,
+      fromKey: !!e.target.closest('.sign'),
+      radius: b.width / 2,
       x: b.x + b.width / 2,
       y: b.y + b.height / 2,
       boxes: buttons.map((b) => b.getBoundingClientRect())
@@ -119,9 +129,9 @@ export function signFan(send, unlock) {
   dock.onpointermove = pick
   dock.onpointerup = (e) => {
     if (!press || e.pointerId !== press.id) return
-    if (e.target !== open && (press.moved || choice)) pick(e)
+    pick(e)
     const tap = !press.moved && !choice && !press.wasOpen
-    if (choice) send(hard() ? turns[choice] : choice, choice)
+    if (choice) send(hard() ? turns[choice] : choice)
     press = null
     toggle(tap)
   }
@@ -157,7 +167,7 @@ export function signFan(send, unlock) {
       toggle(false)
       open.focus()
     }
-    if (e.code === 'Tab' && !dock.hidden) {
+    if (e.code === 'Tab' && dock.offsetWidth) {
       // A just-closed radial can leave Chrome's focus cursor beyond the last
       // button. Start a fresh keyboard traversal and keep keyup in this tab.
       if (e.repeat || e.target === document.body) {
@@ -188,7 +198,8 @@ export function signFan(send, unlock) {
       tutorial = 0
       if (role !== 'skipper' && !matchMedia('(pointer: coarse)').matches) {
         try {
-          if (!localStorage.getItem('van03.hints')) tutorial = 4
+          const previous = localStorage.getItem('van03.hints')
+          tutorial = previous === null ? 4 : Math.min(4, Math.max(0, Number(previous) || 0))
         } catch {
           tutorial = 4
         }
@@ -196,9 +207,10 @@ export function signFan(send, unlock) {
       hints()
     },
     sent() {
-      if (tutorial && !--tutorial) {
+      if (tutorial) {
+        tutorial--
         try {
-          localStorage.setItem('van03.hints', 'done')
+          localStorage.setItem('van03.hints', String(tutorial))
         } catch {}
       }
       toggle(false)
