@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="seats.css">
 <link rel="stylesheet" href="lobby.css">
+<link rel="stylesheet" href="wardrobe.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -28,19 +29,22 @@
  <p>Get Van 03 through the driving test.</p></div>
  <div id="friends" role="radiogroup" aria-label="Choose your seat">
  <button role="radio" data-role="pip">
- <span class="photo"><img src="pip-photo.jpg" alt=""><span class="best" hidden></span></span>
+ <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
  <span class="info"><span class="name">Pip</span><span class="job">Spotter</span>
  <span class="line">See the road. Sign without speaking.</span></span></button>
  <button role="radio" data-role="dot">
- <span class="photo"><img src="dot-photo.jpg" alt=""><span class="best" hidden></span></span>
+ <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
  <span class="info"><span class="name">Dot</span><span class="job">Caller</span>
  <span class="line">Watch Pip and call the signs. No sound or road view.</span></span></button>
  <button role="radio" data-role="skipper">
- <span class="photo"><img src="skipper-photo.jpg" alt=""><span class="best" hidden></span></span>
+ <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
  <span class="info"><span class="name">Skipper</span><span class="job">Driver</span>
  <span class="line">Drive by Dot’s calls. No peeking outside!</span></span></button>
  </div>
- <div class="launch"><button id="play">Play <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+ <div class="launch"><div class="actions">
+ <button id="dress" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M12 8a4 4 0 1 1 6 3l-2 2v3L3 24q-2 3 2 3h22q4 0 2-3l-13-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Wardrobe</button>
+ <button id="play">Play <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+ </div>
  <p id="brief" aria-live="polite"></p></div>
 </section>
 <div id="wheelControls" hidden>
@@ -76,6 +80,17 @@
   Getting the van ready…
 </div>
 </main>
+<dialog id="closet" aria-labelledby="outfitTitle">
+  <div class="studio">
+    <h2 id="outfitTitle"></h2>
+    <canvas id="photo" width="576" height="480" aria-hidden="true"></canvas>
+  </div>
+  <div class="rack">
+    <div id="categories" aria-label="Choose what to wear" role="group"></div>
+    <div id="looks" role="group" aria-label="Styles"></div>
+    <div class="closetActions"><button id="original">Reset look</button><button id="doneDressing">Done</button></div>
+  </div>
+</dialog>
 <script src="hud.js"></script>
 <script type="module">
 function fallback(reason){

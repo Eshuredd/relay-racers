@@ -1,3 +1,4 @@
+import { wardrobe } from './wardrobe.js'
 import { records, grade } from './results.js'
 import { seatPicker } from './lobby.js'
 import { signFan, popSign } from './fan.js'
@@ -347,6 +348,7 @@ const picker = seatPicker((selected) => {
   last = performance.now()
   document.activeElement.blur()
 })
+wardrobe(picker, car.friends, renderer, scene.environment)
 function choose() {
   choosing = true
   voice.cancel()

@@ -37,7 +37,7 @@ export function seatPicker(start) {
   }
   buttons.forEach((button, i) => (button.onclick = () => pick(i)))
   window.addEventListener('keydown', (e) => {
-    if (!main.classList.contains('choosing') || e.altKey || e.ctrlKey || e.metaKey) return
+    if ($('closet').open || !main.classList.contains('choosing') || e.altKey || e.ctrlKey || e.metaKey) return
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code]
     if (step) {
       e.preventDefault()
@@ -50,6 +50,9 @@ export function seatPicker(start) {
   })
   $('play').onclick = play
   return {
+    get selected() {
+      return lineup[selected]
+    },
     next() {
       pick(selected + 1, false)
       play()

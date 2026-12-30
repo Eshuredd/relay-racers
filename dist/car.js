@@ -110,5 +110,6 @@ export function buildCar(scene, camera) {
     updateDaylight()
     reflect(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
   }
+  view.friends = crew.friends
   return view
 }

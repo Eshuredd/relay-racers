@@ -6,7 +6,7 @@ main:not(.choosing) #lobby,
 .choosing #choose {
   display: none !important;
 }
-.choosing canvas {
+.choosing #race {
   visibility: hidden;
 }
 .choosing header {
@@ -107,7 +107,7 @@ main:not(.choosing) #lobby,
   border-bottom: 4px solid var(--ink);
   background: var(--paint);
 }
-.photo img {
+.photo canvas {
   width: 100%;
   height: 100%;
   display: block;
@@ -144,7 +144,7 @@ main:not(.choosing) #lobby,
   outline: 3px solid white;
 }
 @media (hover: hover) {
-  #friends button:hover img {
+  #friends button:hover canvas {
     scale: 1.05;
   }
 }
