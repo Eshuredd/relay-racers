@@ -19,6 +19,7 @@ const { open } = require('./probe.cjs')
     await p.reload()
     await p.locator('#loading').waitFor({ state: 'hidden' })
     assert(await p.locator('#badge').isVisible())
+    assert(await p.locator('#startHere').isHidden())
     assert.equal(await p.locator('#friends .best:visible').count(), 3)
     await p.locator('#play').tap()
     await p.evaluate(() => {

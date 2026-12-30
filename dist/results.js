@@ -46,6 +46,7 @@ export function records() {
       if (result) ribbon.textContent = '★'.repeat(result.stars) + '  ' + clock(result.time)
     }
     byId('badge').hidden = !badge()
+    byId('startHere').hidden = lineup.some((role) => best[role])
   }
   update()
   function recordLap(role, result) {
