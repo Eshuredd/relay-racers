@@ -768,6 +768,7 @@ export function cast(car) {
     const actor = [driver, caller, player][index]
     const figure = actor.root.clone()
     friends[name] = {
+      head: actor.head,
       figure,
       hat(index) {
         wearHat(actor.head, index)

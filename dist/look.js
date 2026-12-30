@@ -1,6 +1,6 @@
 import { clamp } from './course.js'
 
-// Drag the cabin, or use I/J/K/L. Hold the view on release so a player can
+// Drag to look around, or use I/J/K/L. Hold the view on release so a player can
 // look at a friend, then tap them without also holding the mouse button.
 export function freeLook(canvas, centre, enabled, tap) {
   const view = { yaw: 0, pitch: 0 }

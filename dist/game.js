@@ -1,3 +1,4 @@
+import { bonks } from './bonk.js'
 import { freeLook } from './look.js'
 import { wardrobe } from './wardrobe.js'
 import { records, grade } from './results.js'
@@ -48,7 +49,13 @@ const wheel = wheelControls(
   () => run,
   unlock
 )
-const look = freeLook(canvas, $('centre'), () => !choosing && !run.ended, () => {})
+const playing = () => !choosing && !run.ended
+const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
+  unlock()
+  tone(incoming ? 370 : 530, 93, 0.15, 0, 'triangle')
+})
+const look = freeLook(canvas, $('centre'), playing, bonk.tap)
+camera.layers.enable(3)
 let message = null
 let run,
   now = 0,
@@ -134,6 +141,9 @@ function show(text, seconds = 1.25) {
     $('prompt').classList.add('pulse')
   }
 }
+function tip() {
+  return touch ? '<small>Drag to look · Tap a friend to bonk</small>' : '<small>Click a friend or press Z / X to bonk</small>'
+}
 function idle() {
   if (run.ended) return ''
   if (role !== 'pip') {
@@ -142,19 +152,20 @@ function idle() {
       return run.blocked < 0 ? 'Hold Q' : 'Hold E'
     }
     if (run.blocked) return role === 'dot' ? 'Stuck! Match the gloves' : 'Stuck! Follow Dot’s call'
-    if (!run.cruise) return role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls'
+    if (!run.cruise) return (role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls') + tip()
     return ''
   }
   if (run.blocked) {
     const direction = (Math.abs(run.blocked) === 2 ? 'Hard ' : '') + (run.blocked < 0 ? 'Left' : 'Right')
     return 'Sign <em>' + direction + '</em> to rejoin'
   }
-  if (!run.cruise && run.speed < 0.1) return 'Sign <em>Faster</em> to ' + (run.s > 0 ? 'move' : 'start')
+  if (!run.cruise && run.speed < 0.1) return 'Sign <em>Faster</em> to ' + (run.s > 0 ? 'move' : 'start' + tip())
   return ''
 }
 function reset() {
   voice.cancel()
   releaseAll()
+  bonk.reset(role)
   fan.reset(role)
   if (role === 'skipper') window.speechSynthesis?.getVoices()
   spotter = role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
@@ -188,6 +199,7 @@ function reset() {
 function switchSeat() {
   if (choosing || run.ended || role !== 'pip') return
   look.reset()
+  bonk.clear()
   back = !back
   if (!preference.matches) {
     $('seat')
@@ -314,6 +326,7 @@ function up(key, cancel = false) {
 function releaseAll() {
   fan.clear()
   look.cancel()
+  bonk.clear()
   wheel.clear()
   for (const key of held.keys()) up(key, true)
 }
@@ -433,6 +446,7 @@ function frame(t) {
     const impact = hits !== run.hits || (!blocked && run.blocked)
     lighting(run, impact, tier)
     car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role, look.view)
+    bonk.tick(reduced)
     const speed = Math.round(run.speed * 3.6),
       meters = Math.floor(run.s)
     if (lastSpeed !== speed) {

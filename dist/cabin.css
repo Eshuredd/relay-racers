@@ -24,7 +24,7 @@
 }
 @media (max-width: 540px) {
   #seat { width: auto; padding: 0 8px }
-  #seat span { position: static; clip-path: none }
+  #seat span { position: static; clip-path: none; width: auto; height: auto; white-space: nowrap }
   #seat svg, #seat kbd { display: none }
   #onboard { gap: 4px }
   body[data-role='pip'] #meter { top: calc(var(--top) + 160px) }
@@ -36,6 +36,50 @@
 }
 @media (max-width: 940px) and (orientation: landscape) {
   #seat kbd { display: none }
+  #seat span { position: static; clip-path: none; width: auto; height: auto }
   #seat { padding: 0 8px }
 }
 #prompt, #hint { pointer-events: none }
+
+#haze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #fffefa65, #fff 86%);
+  opacity: 0;
+}
+#relay .role {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  border: none;
+  min-height: 44px;
+  min-width: 44px;
+  pointer-events: auto;
+}
+#relay .role:disabled { cursor: default; transform: none }
+#relay .role.active { background: var(--honey); color: var(--ink) }
+#relay .role:enabled:hover { box-shadow: inset 0 0 0 2px #8ae5d1 }
+#relay .role.bonked { background: #ff946b; color: var(--ink) }
+@media (prefers-reduced-motion: no-preference) {
+  #relay .role.bonked svg { animation: bonk .42s ease-out }
+  @keyframes bonk {
+    20% { transform: rotate(-26deg) scale(1.22) }
+    55% { transform: rotate(15deg) }
+    80% { transform: rotate(-7deg) }
+  }
+}
+@media (max-width: 990px), (max-height: 540px) {
+  #relay { padding: 1px 3px }
+  #relay .role { padding: 0 6px }
+}
+@media (max-width: 740px), (max-height: 540px) {
+  #relay .role span { display: none }
+}
+@media (orientation: portrait) {
+  #onboard, body[data-role="skipper"] #onboard { top: calc(var(--top) + 108px) }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #meter { top: calc(var(--top) + 58px) }
+  #prompt small { display: none }
+}
