@@ -17,11 +17,17 @@ async function check(touch) {
       await p.getByText(expected, { exact: true }).waitFor({ timeout: 2000 })
       for (const [attempt, correct] of [true, false, true, true].entries()) {
         const towardsLeft = correct === left
+        const before = await p.evaluate(() => getState().message?.at)
         if (touch) {
           await p.locator('#signs').tap()
           await p.locator(towardsLeft ? '[data-id=left]' : '[data-id=right]').tap()
         } else await p.keyboard.press(towardsLeft ? 'q' : 'e')
-        await p.waitForTimeout(340)
+        // The cooldown uses simulation time. A busy browser can render fewer
+        // frames while multiple lap tests run side by side.
+        await p.waitForFunction((before) => {
+          const { message, now } = getState()
+          return message && message.at !== before && now - message.at > 0.31
+        }, before, { timeout: 3000 })
         const state = await p.evaluate(() => getState().run)
         if (attempt === 3) {
           assert.equal(state.steer, dir)

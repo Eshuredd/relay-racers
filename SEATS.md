@@ -9,7 +9,7 @@
 | Seat | Your clue | Your job |
 |---|---|---|
 | Pip, Spotter | The road, chevrons and cones | Sign Faster to start. Signal turns before the bend and Straight near the exit. V changes between front and back. |
-| Dot, Caller | Pip’s hands and a silent picture of the pose | Match the gesture. Two gloves mean a hard turn. You have 2.6 seconds, or until a newer sign arrives. A wrong call goes straight to Skipper. If you miss one, the current input continues. |
+| Dot, Caller | Pip’s hands and a silent picture of the pose | Match the gesture. Two gloves mean a hard turn. You have 2.6 seconds, or until a newer sign arrives. When blocked on a hard turn, hold the indicated key or rest on the corresponding glove. A third correct tap while stuck also makes the hard turn. A wrong call goes straight to Skipper. If you miss one, the current input continues. |
 | Skipper, Driver | Dot’s voice and caption, including her corrections | W accelerates, S slows and Space stops. Hold A/D or the left/right arrows to steer. Release to straighten. On touch, use the arrow pads and pedals. Tap Brake to slow, hold it to stop. |
 
 **Pip and Dot** use Q and E for left and right, F for straight, W for faster, S for slow and Space for stop. Hold a turn for 380 ms for a hard turn. The first four signs have key hints on desktop. Hold Tab to see them again.
@@ -23,13 +23,13 @@ Press **Signs**, slide to a glove and release, or tap Signs and tap a glove. Ret
 - [Apex Legends’ ping controls](https://help.ea.com/en/articles/apex-legends/how-to-play/) inspired one short, replaceable message. A queue of old directions would be dangerous at a bend.
 - [We Were Here](https://www.wewereheregames.com/games/we-were-here) gives partners different information. Only Pip sees the street. Dot and Skipper get sleep-mask curtains, blank mirrors and no exterior render. Only the computer Spotter reads the bend list for cues.
 
-The computer Spotter allows for speed, 900 ms of human reaction and the additional speaking delay at the wheel. It leaves room between Straight and the next turn on short approaches, asks for more speed on bends two and five and repeats a recovery sign when blocked. Computer Dot takes 390–530 ms to speak to a human Driver. She occasionally mixes up the strength of a turn (3.5%) and corrects it 460 ms later. Pip’s original relay timing and misread rules are unchanged. All seats use the same [course and physics](dist/course.js).
+The computer Spotter allows for speed, 900 ms of human reaction and the additional speaking delay at the wheel. It leaves room between Straight and the next turn on short approaches and repeats a recovery sign when blocked. Once the player has passed in that seat, Pip also asks for more speed on bends two and five. Computer Dot takes 390–530 ms to speak to a human Driver. She occasionally mixes up the strength of a turn (3.5%) and corrects it 460 ms later. Pip’s original relay timing and misread rules are unchanged. All seats use the same [course and physics](dist/course.js).
 
 ## Passing and replay
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
 
-## Checks on the playable build
+## Checks on the original three-seat build
 
 Chrome on Apple M4, 948 m, eight bends, 900 ms scripted reaction. The lap test uses the distance display for Pip, accessible descriptions of the poses for Dot and the caption for Skipper. It uses real-time key events. No test hooks or time skips are injected into these laps.
 
@@ -52,7 +52,7 @@ Serve the local files with `python3 -m http.server 8775 --bind 127.0.0.1 --direc
 
 ```sh
 node --test tests/*.test.mjs
-for suite in browser relay fan seats roles replay laps profile; do
+for suite in browser relay fan seats roles replay recovery laps profile; do
   node "tests/$suite.cjs" || exit 1
 done
 ```
