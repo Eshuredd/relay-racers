@@ -15,7 +15,8 @@
   border-width: 3px;
   gap: 0.38em;
 }
-#dress svg, #surprise svg {
+#dress svg,
+#surprise svg {
   width: 1.25em;
 }
 #closet {
@@ -263,33 +264,70 @@
 .actions button {
   white-space: nowrap;
 }
-#dress {justify-self: end}
-#surprise {justify-self: start}
+#dress {
+  justify-self: end;
+}
+#surprise {
+  justify-self: start;
+}
 @media (orientation: portrait) {
   .actions {
     width: min(86vw, 440px);
     grid-template-columns: 1fr 1fr;
   }
-  #play {grid-column: 1/-1; grid-row: 1; justify-self:center; min-width: 68%}
-  #dress, #surprise {
+  #play {
+    grid-column: 1/-1;
+    grid-row: 1;
+    justify-self: center;
+    min-width: 68%;
+  }
+  #dress,
+  #surprise {
     justify-self: stretch;
     padding: 0 4px;
     min-height: max(44px, 5.7dvh);
     font-size: clamp(14px, min(4.5vw, 2.35dvh), 24px);
   }
-  #lobby {gap: clamp(10px, 1.8dvh, 20px)}
-  #startHere {font-size: clamp(11px, 3.1vw, 16px); padding: 0.18em 0.52em}
+  #lobby {
+    gap: clamp(10px, 1.8dvh, 20px);
+  }
+  #startHere {
+    font-size: clamp(11px, 3.1vw, 16px);
+    padding: 0.18em 0.52em;
+  }
 }
 @media (orientation: portrait) and (max-height: 660px) {
-  #lobby {gap: 1.2dvh; padding-top: 58px}
-  #friends {gap: 1.45dvh; margin: 4px 0}
-  #friends button {height: 15dvh}
-  #friends .info {gap: 3px 6px}
-  .launch {gap: 1.2dvh}
-  .banner p {margin-top: 0.7em}
-  #play {font-size: 20px; padding: 0.12em 0.55em 0.25em}
-  #brief {font-size: 12px}
+  #lobby {
+    gap: 1.2dvh;
+    padding-top: 58px;
+  }
+  #friends {
+    gap: 1.45dvh;
+    margin: 4px 0;
+  }
+  #friends button {
+    height: 15dvh;
+  }
+  #friends .info {
+    gap: 3px 6px;
+  }
+  .launch {
+    gap: 1.2dvh;
+  }
+  .banner p {
+    margin-top: 0.7em;
+  }
+  #play {
+    font-size: 20px;
+    padding: 0.12em 0.55em 0.25em;
+  }
+  #brief {
+    font-size: 12px;
+  }
 }
 @media (max-width: 760px) and (orientation: landscape) {
-  #surprise {font-size: 14px; padding: 0 10px}
+  #surprise {
+    font-size: 14px;
+    padding: 0 10px;
+  }
 }

@@ -9,7 +9,8 @@ export function photoBooth(renderer, environment, friends) {
   scene.environment = environment
   const camera = new T.OrthographicCamera(-0.73, 0.73, 0.61, -0.61, 0.1, 9)
   camera.position.z = 2
-  const width = 576, height = 480
+  const width = 576,
+    height = 480
   const target = new T.WebGLRenderTarget(width, height, { samples: 2, colorSpace: T.SRGBColorSpace })
   const frame = new ImageData(width, height)
   const pixels = new Uint8Array(frame.data.buffer)
@@ -47,7 +48,7 @@ export function photoBooth(renderer, environment, friends) {
     ctx.fillStyle = '#65c1d2'
     ctx.fillRect(0, 268, w, h)
     ctx.fillStyle = '#e6faf4'
-    for (let i = 0; i < 32; i++) ctx.fillRect((i * 179) % w, 275 + (i * 29) % 60, 37, 3)
+    for (let i = 0; i < 32; i++) ctx.fillRect((i * 179) % w, 275 + ((i * 29) % 60), 37, 3)
   })
   scene.background = window
   scene.add(new T.HemisphereLight(0xcde6ff, 0xffc297, 1.08))
@@ -79,8 +80,7 @@ export function photoBooth(renderer, environment, friends) {
     if (name === 'dot') figure.scale.setScalar(0.94)
     hand.position.set(0.37, -0.26, 0.32)
     const sleeve = { pip: 0xef6a25, dot: 0x5263a2, skipper: 0x20749b }[name]
-    const shoulder = ball(pose, sleeve,
-      0.23, -0.535, 0.081, 0.146, 0.128, 0.127)
+    const shoulder = ball(pose, sleeve, 0.23, -0.535, 0.081, 0.146, 0.128, 0.127)
     shoulder.rotation.z = -0.3
     hand.rotation.set(0.1, -0.17, -0.31)
     ball(pose, sleeve, 0.323, -0.51, 0.244, 0.099, 0.19, 0.1).rotation.x = 0.48

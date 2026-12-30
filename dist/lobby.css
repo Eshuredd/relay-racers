@@ -31,7 +31,7 @@ main:not(.choosing) #lobby,
   background:
     radial-gradient(ellipse at 50% 32%, #28718077, #112d47b5 83%),
     repeating-conic-gradient(from 6deg at 50% 55%, #255667 0deg 10deg, #245062 10deg 20deg);
-  overflow: hidden;
+  overflow: clip;
 }
 #lobby:before,
 #lobby:after {

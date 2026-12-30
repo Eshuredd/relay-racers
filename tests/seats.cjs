@@ -50,7 +50,11 @@ const { chromium } = require('playwright')
       window.changes = []
       new MutationObserver(() => {
         window.changes.push(document.querySelector('#friends [aria-checked=true]').dataset.role)
-      }).observe(document.querySelector('#friends'), { attributes: true, subtree: true, attributeFilter: ['aria-checked'] })
+      }).observe(document.querySelector('#friends'), {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['aria-checked']
+      })
     })
     await p.locator('#surprise').tap()
     await p.locator('#choose').waitFor({ timeout: 2500 })

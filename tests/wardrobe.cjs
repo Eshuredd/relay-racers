@@ -20,8 +20,9 @@ const assert = require('node:assert/strict')
       assert.equal(await p.locator('#looks button').count(), 5)
       await tap('#looks button:nth-child(2)')
       assert.equal(await selected(), 'Mint')
-      assert(before !== await photo(), role + ' portrait did not update')
+      assert(before !== (await photo()), role + ' portrait did not update')
       await tap('#doneDressing')
+      assert.equal(await p.locator('#lobby').evaluate((el) => el.scrollTop + el.scrollLeft), 0)
     }
     await p.reload()
     await loaded()
@@ -37,7 +38,13 @@ const assert = require('node:assert/strict')
     const values = await p.evaluate(() => JSON.parse(localStorage.getItem('van03.looks')))
     assert.equal(values.dot.Gloves, 1)
     assert.equal(values.skipper.Gloves, 1)
-    for (const bad of ['{', '{"pip":{"Gloves":99}}', '{"pip":{"Gloves":"1"}}', 'false']) {
+    for (const bad of [
+      '{',
+      '{"pip":{"Gloves":99}}',
+      '{"pip":{"Gloves":4,"Hats":3},"charm":2}',
+      '{"pip":{"Gloves":"1"}}',
+      'false'
+    ]) {
       await p.evaluate((bad) => localStorage.setItem('van03.looks', bad), bad)
       await p.reload()
       await loaded()

@@ -15,7 +15,8 @@ export function seatPicker(start) {
         'Match Pip’s gloves. Two gloves mean hold Q or E. Tab shows the keys.',
         'Hold A or D to turn. Release for straight. W speeds up, S slows, Space stops.'
       ]
-  let selected = 0, shuffling = false
+  let selected = 0,
+    shuffling = false
   try {
     selected = Math.max(0, lineup.indexOf(localStorage.getItem('van03.seat')))
   } catch {}
@@ -37,7 +38,15 @@ export function seatPicker(start) {
   }
   buttons.forEach((button, i) => (button.onclick = () => pick(i)))
   window.addEventListener('keydown', (e) => {
-    if (shuffling || $('closet').open || !main.classList.contains('choosing') || e.altKey || e.ctrlKey || e.metaKey) return
+    if (
+      shuffling ||
+      $('closet').open ||
+      !main.classList.contains('choosing') ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey
+    )
+      return
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.code]
     if (step) {
       e.preventDefault()
@@ -55,7 +64,7 @@ export function seatPicker(start) {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       shuffling = true
       $('lobby').inert = true
-      const steps = 6 + (target - selected + lineup.length) % lineup.length
+      const steps = 6 + ((target - selected + lineup.length) % lineup.length)
       for (let i = 0; i < steps; i++) {
         pick(selected + 1, false)
         await new Promise((resolve) => setTimeout(resolve, 65 + i * 6))
