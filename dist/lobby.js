@@ -6,12 +6,12 @@ export function seatPicker(start) {
   const coarse = matchMedia('(pointer:coarse)').matches
   const prompts = coarse
     ? [
-        'Tap Signs, then wave to start. Switch views with the seat button.',
+        'Tap Signs, then wave to start. Drag to look. Tap Back seat to swap.',
         'Tap Signs and match Pip’s gloves. Two gloves mean hold the turn.',
         'Hold the arrows to steer. Release for straight. Hold Brake to stop.'
       ]
     : [
-        'W starts the van. V swaps your view. Hold Tab for signs.',
+        'W starts the van. V swaps seats. Hold Tab for signs.',
         'Match Pip’s gloves. Two gloves mean hold Q or E. Tab shows the keys.',
         'Hold A or D to turn. Release for straight. W speeds up, S slows, Space stops.'
       ]

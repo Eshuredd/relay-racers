@@ -1,0 +1,41 @@
+#race { cursor: grab }
+#race.looking { cursor: grabbing }
+#onboard { gap: 8px }
+#speed { margin-left: auto }
+#centre {
+  pointer-events: auto;
+  border-radius: 25px;
+  gap: 6px;
+  padding: 0 12px;
+}
+#centre svg {
+  width: 23px;
+  stroke: #93f3d6;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#centre.turned { color: var(--ink); background: var(--honey) }
+#centre.turned svg { stroke: currentColor }
+#centre.turned .lookTip, #centre:not(.turned) .homeTip { display: none }
+@media (max-width: 940px) {
+  #centre { padding: 0 }
+  #centre span, #centre kbd { display: none }
+}
+@media (max-width: 540px) {
+  #seat { width: auto; padding: 0 8px }
+  #seat span { position: static; clip-path: none }
+  #seat svg, #seat kbd { display: none }
+  #onboard { gap: 4px }
+  body[data-role='pip'] #meter { top: calc(var(--top) + 160px) }
+  body[data-role='pip'] #centre { order: 1 }
+  body[data-role='pip'] #speed { margin-left: 0 }
+  body[data-role='pip'] #seat { margin-right: auto }
+  #centre { min-width: 44px }
+  body:not([data-role='pip']) #centre { margin-right: auto }
+}
+@media (max-width: 940px) and (orientation: landscape) {
+  #seat kbd { display: none }
+  #seat { padding: 0 8px }
+}
+#prompt, #hint { pointer-events: none }

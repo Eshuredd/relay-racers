@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="seats.css">
 <link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="wardrobe.css">
+<link rel="stylesheet" href="cabin.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -56,7 +57,8 @@
 <div id="callout" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="prompt" role="status" aria-live="polite"></div>
 <div id="onboard">
-<button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Front seat</span><kbd>V</kbd></button>
+<button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Back seat</span><kbd>V</kbd></button>
+<button id="centre" aria-label="Centre view" aria-keyshortcuts="C" title="Drag to look around or use I J K L. Press C to centre."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg><span class="lookTip">Drag to look</span><span class="homeTip">Centre view</span><kbd>C</kbd></button>
 <div id="speed"><b>0</b> km/h</div>
 </div>
 <div id="dock">

@@ -42,7 +42,7 @@ export function buildCar(scene, camera) {
     velocity = 0,
     yaw = 0,
     phase = 0
-  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role) {
+  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look) {
     const dot = role === 'dot',
       driver = role === 'skipper'
     curtains.visible = dot || driver
@@ -107,6 +107,10 @@ export function buildCar(scene, camera) {
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)
     crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role)
+    // Apply free look after posing. Turning your head must never swing
+    // the Spotter’s arms, hide a call, or steer the van.
+    camera.rotation.y += look.yaw
+    camera.rotation.x += look.pitch
     updateDaylight()
     reflect.render(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
   }

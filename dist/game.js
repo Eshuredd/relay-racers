@@ -1,3 +1,4 @@
+import { freeLook } from './look.js'
 import { wardrobe } from './wardrobe.js'
 import { records, grade } from './results.js'
 import { seatPicker } from './lobby.js'
@@ -47,6 +48,7 @@ const wheel = wheelControls(
   () => run,
   unlock
 )
+const look = freeLook(canvas, $('centre'), () => !choosing && !run.ended, () => {})
 let message = null
 let run,
   now = 0,
@@ -169,13 +171,14 @@ function reset() {
   wrong = blocks = softAttempts = 0
   run = newRun()
   back = false
+  look.reset()
   signal = null
   lastSign = -10
   queue = []
   relayUntil = 0
   light(0)
-  $('seat').querySelector('span').textContent = 'Front seat'
-  $('seat').setAttribute('aria-label', 'Front seat. Switch to back seat')
+  $('seat').querySelector('span').textContent = 'Back seat'
+  $('seat').setAttribute('aria-label', 'Passenger seat. Switch to back seat')
   $('finish').hidden = true
   $('dock').hidden = role === 'skipper'
   $('onboard').hidden = false
@@ -184,6 +187,7 @@ function reset() {
 }
 function switchSeat() {
   if (choosing || run.ended || role !== 'pip') return
+  look.reset()
   back = !back
   if (!preference.matches) {
     $('seat')
@@ -192,12 +196,12 @@ function switchSeat() {
         duration: 215
       })
   }
-  $('seat').querySelector('span').textContent = back ? 'Back seat' : 'Front seat'
+  $('seat').querySelector('span').textContent = back ? 'Passenger seat' : 'Back seat'
   $('seat').setAttribute(
     'aria-label',
-    back ? 'Back seat. Switch to front seat' : 'Front seat. Switch to back seat'
+    back ? 'Back seat. Switch to passenger seat' : 'Passenger seat. Switch to back seat'
   )
-  show(back ? 'Back seat<small>Faster, clearer reads</small>' : 'Front seat<small>Better road view</small>')
+  show(back ? 'Back seat<small>Faster, clearer reads</small>' : 'Passenger seat<small>Better road view</small>')
 }
 function send(move) {
   if (choosing || run.ended || now - lastSign < 0.3) return
@@ -309,6 +313,7 @@ function up(key, cancel = false) {
 }
 function releaseAll() {
   fan.clear()
+  look.cancel()
   wheel.clear()
   for (const key of held.keys()) up(key, true)
 }
@@ -387,6 +392,7 @@ function frame(t) {
   if (!document.hidden && !renderer.getContext().isContextLost()) {
     now += dt
     fan.tick(now)
+    look.tick(dt)
     wheel.tick()
     checkHolds()
     relay()
@@ -426,7 +432,7 @@ function frame(t) {
     }
     const impact = hits !== run.hits || (!blocked && run.blocked)
     lighting(run, impact, tier)
-    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role)
+    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role, look.view)
     const speed = Math.round(run.speed * 3.6),
       meters = Math.floor(run.s)
     if (lastSpeed !== speed) {
