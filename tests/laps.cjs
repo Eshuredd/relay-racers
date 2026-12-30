@@ -70,7 +70,10 @@ async function follow(p, role, tapsOnly) {
       const key = move === 'hardLeft' ? 'q' : 'e'
       await p.keyboard.press(key)
     } else if (dot) await sign(p, move)
-    else if (move === 'faster') await p.keyboard.press('w')
+    else if (move === 'faster') {
+      await p.keyboard.press(String(accelerations))
+      if (accelerations === 1) await p.keyboard.press('w')
+    }
     else {
       if (held) await p.keyboard.up(held)
       held = move === 'straight' ? null : /left/i.test(move) ? 'a' : 'ArrowRight'

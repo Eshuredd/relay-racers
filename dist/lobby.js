@@ -8,12 +8,12 @@ export function seatPicker(start) {
     ? [
         'Tap Signs, then wave to start. Drag to look. Tap Back seat to swap.',
         'Tap Signs and match Pip’s gloves. Two gloves mean hold the turn.',
-        'Hold the arrows to steer. Release for straight. Hold Brake to stop.'
+        'Tap 1, then Gas. Hold the arrows to steer. Tap a gear to shift.'
       ]
     : [
         'W starts the van. V swaps seats. Hold Tab for signs.',
         'Match Pip’s gloves. Two gloves mean hold Q or E. Tab shows the keys.',
-        'Hold A or D to turn. Release for straight. W speeds up, S slows, Space stops.'
+        'Select 1, then W for gas. Q/E shift, A/D steer, S brakes, Space stops.'
       ]
   let selected = 0,
     shuffling = false

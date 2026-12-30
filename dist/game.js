@@ -47,7 +47,7 @@ const wheel = wheelControls(
   $('wheelControls'),
   () => !choosing && role === 'skipper' && !run.ended,
   () => run,
-  unlock
+  unlock, tone, show
 )
 const playing = () => !choosing && !run.ended
 const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
@@ -152,7 +152,11 @@ function idle() {
       return run.blocked < 0 ? 'Hold Q' : 'Hold E'
     }
     if (run.blocked) return role === 'dot' ? 'Stuck! Match the gloves' : 'Stuck! Follow Dot’s call'
-    if (!run.cruise) return (role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls') + tip()
+    if (role === 'skipper' && !run.cruise) {
+      if (!run.gear) return 'Select <em>1</em> to start' + tip()
+      return (touch ? 'Tap <em>Gas</em>' : 'Press <em>W</em> for gas') + ' when Dot calls'
+    }
+    if (!run.cruise) return 'Match Pip’s gloves' + tip()
     return ''
   }
   if (run.blocked) {
@@ -181,6 +185,7 @@ function reset() {
   started = null
   wrong = blocks = softAttempts = 0
   run = newRun()
+  if (role === 'skipper') wheel.reset()
   back = false
   look.reset()
   signal = null

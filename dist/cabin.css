@@ -83,3 +83,55 @@
   #meter { top: calc(var(--top) + 58px) }
   #prompt small { display: none }
 }
+
+#gearbox {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 4px;
+  border-radius: 30px;
+  padding: 5px;
+  background: #112537;
+  box-shadow: 0 0 0 2px #315068, 0 4px #08111c;
+}
+#wheelControls [data-gear] {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+  width: clamp(44px, 4vw, 62px);
+  min-height: 44px;
+  height: auto;
+  aspect-ratio: 1;
+  color: #b7d7e0;
+  font: clamp(19px, 1.6vw, 26px) Titan;
+}
+#wheelControls [data-gear][aria-pressed=true] {
+  background: #ffcf55;
+  box-shadow: inset 0 -4px #e2963a, inset 0 2px #fff4c7;
+  color: var(--ink);
+}
+@media (pointer: fine) and (min-width: 800px) {
+  #gearbox:before, #gearbox:after {
+    font-size: 15px;
+    color: #aedccc;
+    width: 32px;
+    text-align: center;
+  }
+  #gearbox:before { content: 'Q −' }
+  #gearbox:after { content: '+ E' }
+}
+@media (max-width: 799px) {
+  #gearbox {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    translate: -50%;
+  }
+  body[data-role='skipper'] #prompt { bottom: calc(var(--bottom) + clamp(56px, 10vh, 88px) + 77px) }
+}
+@media (min-width: 540px) and (max-width: 799px) and (orientation: landscape) {
+  #wheelControls [data-pedal] { width: min(13vw, 78px) }
+  #gearbox { position: static; translate: none }
+  body[data-role='skipper'] #prompt { bottom: calc(var(--bottom) + 68px) }
+}
