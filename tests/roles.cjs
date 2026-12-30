@@ -15,6 +15,11 @@ const { open } = require('./probe.cjs')
     for (const role of ['dot', 'skipper']) {
       await choose(role)
       await p.locator('#callout').waitFor()
+      const speaker = role === 'dot' ? 0 : 1
+      assert(await p.evaluate((speaker) => {
+        const face = document.querySelector('#callout > svg')
+        return face.isEqualNode(document.querySelectorAll('#relay .role > svg')[speaker])
+      }, speaker))
       if (role === 'dot') {
         assert.equal(await p.locator('#callout span').innerText(), 'Waving glove')
         assert.equal(await p.locator('#callout .sr').count(), 1)

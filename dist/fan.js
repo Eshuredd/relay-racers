@@ -25,7 +25,7 @@ export function popSign(move, role, now, correction = false) {
   }
   card.style.setProperty('--color', color)
   card.innerHTML =
-    portrait(0) +
+    portrait(role === 'skipper' ? 1 : 0) +
     '<i class="' +
     (hard ? 'pair' : '') +
     '">' +
