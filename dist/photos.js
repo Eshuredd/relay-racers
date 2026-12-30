@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { makeCharm } from './charms.js'
 import { bake, box, ball, group, put, surface } from './models.js'
 
 // The cast poses in a small section of the van. Share its meshes and one
@@ -64,6 +65,10 @@ export function photoBooth(renderer, environment, friends) {
     box(cabin, 0xffe2ad, x + side * 0.038, 0.17, -0.69, 0.06, 1.35, 0.12, 0.03).rotation.z = side * 0.11
   }
   bake(cabin)
+  const charm = makeCharm(scene)
+  charm.position.set(-0.536, 0.54, 0.58)
+  charm.scale.setScalar(1.42)
+  charm.rotation.z = -0.065
   const cast = {}
   for (const [name, { figure, hand }] of Object.entries(friends)) {
     const pose = group(scene)
@@ -81,7 +86,8 @@ export function photoBooth(renderer, environment, friends) {
     ball(pose, sleeve, 0.323, -0.51, 0.244, 0.099, 0.19, 0.1).rotation.x = 0.48
     cast[name] = pose
   }
-  return (name, canvas) => {
+  return (name, canvas, charmIndex) => {
+    charm.select(charmIndex)
     for (const [key, pose] of Object.entries(cast)) pose.visible = name === key
     const previous = renderer.getRenderTarget()
     renderer.setRenderTarget(target)

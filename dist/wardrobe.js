@@ -17,9 +17,16 @@ const hats = [
   { name: 'Doughnut', icon: '<circle cx="30" cy="30" r="24" fill="#fa84a7"/><circle cx="30" cy="30" r="8" fill="#ffd784"/><path d="M14 23l3 3m14-12 3-2m9 11 2 4M20 42l3 2m16-4 3-2" stroke="#fff"/>' },
   { name: 'Chef', icon: '<path fill="white" d="M14 49V32C-3 27 4 6 19 12Q30-3 41 12C57 5 63 29 46 32v17z"/><path fill="#ef5440" d="M14 39h32v11H14z"/>' }
 ]
-const catalog = { Gloves: gloves, Hats: hats }
+const charms = [
+  { name: 'Orange', icon: '<circle cx="30" cy="33" r="21" fill="#ff9f37"/><path fill="#54bf8f" d="M30 13Q34 1 52 5Q46 19 30 13Z"/>' },
+  { name: 'Star', icon: '<path fill="#ffd343" d="M30 4l8 16 18 3-13 13 3 18-16-9-16 9 3-18L4 23l18-3z"/>' },
+  { name: 'Berry', icon: '<path fill="#ff7381" d="M30 55Q-17 13 30 13T30 55Z"/><path fill="#73c770" d="M10 14Q12 6 24 10L30 3L36 10Q48 6 50 14L31 19Z"/>' },
+  { name: 'Ghost', icon: '<path fill="#adf7ed" d="M8 50V31C8-1 52-1 52 31V50L41 44L30 51L19 44Z"/>' }
+]
+const catalog = { Gloves: gloves, Hats: hats, Charms: charms }
 
-export function wardrobe(picker, friends, renderer, environment) {
+export function wardrobe(picker, car, renderer, environment) {
+  const { friends } = car
   const booth = photoBooth(renderer, environment, friends)
   const closet = byId('closet')
   const looks = byId('looks')
@@ -29,9 +36,12 @@ export function wardrobe(picker, friends, renderer, environment) {
   try {
     saved = JSON.parse(localStorage.getItem(storage))
   } catch {}
+  chosen.charm = Number.isInteger(saved?.charm) && charms[saved.charm] ? saved.charm : 0
+  car.charm.select(chosen.charm)
   for (const name of lineup) {
     chosen[name] = {}
     for (const [key, items] of Object.entries(catalog)) {
+      if (key === 'Charms') continue
       const value = saved?.[name]?.[key]
       chosen[name][key] = Number.isInteger(value) && items[value] ? value : 0
     }
@@ -42,11 +52,14 @@ export function wardrobe(picker, friends, renderer, environment) {
     const canvas = document.querySelector('#friends [data-role=' + name + '] canvas')
     friends[name].dye(gloves[chosen[name].Gloves].tint)
     friends[name].hat(chosen[name].Hats)
-    booth(name, canvas)
+    booth(name, canvas, chosen.charm)
     if (name === role) photo.getContext('2d').drawImage(canvas, 0, 0)
   }
-  function apply() {
-    refresh(role)
+  function apply(all = false) {
+    if (all) {
+      car.charm.select(chosen.charm)
+      for (const name of lineup) refresh(name)
+    } else refresh(role)
     try {
       localStorage.setItem(storage, JSON.stringify(chosen))
     } catch {}
@@ -54,24 +67,30 @@ export function wardrobe(picker, friends, renderer, environment) {
   }
   function updateChecks() {
     for (const [index, button] of [...looks.children].entries()) {
-      button.setAttribute('aria-pressed', String(chosen[role][category] === index))
+      const current = category === 'Charms' ? chosen.charm : chosen[role][category]
+      button.setAttribute('aria-pressed', String(current === index))
     }
   }
   function show(key) {
     category = key
+    looks.style.setProperty('--count', catalog[key].length)
+    byId('original').textContent = key === 'Charms' ? 'Reset charm' : 'Reset look'
+    byId('outfitTitle').textContent = key === 'Charms' ? 'Van 03 charms' : names[role] + '’s wardrobe'
     for (const button of byId('categories').children)
       button.setAttribute('aria-pressed', String(button.textContent === key))
     looks.replaceChildren()
     for (const [index, item] of catalog[key].entries()) {
       const button = document.createElement('button')
       if (item.tint) button.style.setProperty('--color', item.tint)
+      const face = key === 'Charms' ? '<path d="M23 29v2m14-2v2m-11 6q4 4 8 0" fill="none"/>' : ''
       const icon = item.icon
-        ? '<svg aria-hidden="true" viewBox="0 0 60 60" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' + item.icon + '</svg>'
+        ? '<svg aria-hidden="true" viewBox="0 0 60 60" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">' + item.icon + face + '</svg>'
         : glove('straight')
       button.innerHTML = icon + '<span>' + item.name + '</span>'
       button.onclick = () => {
-        chosen[role][key] = index
-        apply()
+        if (key === 'Charms') chosen.charm = index
+        else chosen[role][key] = index
+        apply(key === 'Charms')
       }
       looks.append(button)
     }
@@ -85,14 +104,14 @@ export function wardrobe(picker, friends, renderer, environment) {
   }
   byId('dress').onclick = () => {
     role = picker.selected
-    byId('outfitTitle').textContent = names[role] + '’s wardrobe'
     show('Gloves')
     refresh(role)
     closet.showModal()
   }
   byId('original').onclick = () => {
-    for (const key of Object.keys(catalog)) chosen[role][key] = 0
-    apply()
+    if (category === 'Charms') chosen.charm = 0
+    else chosen[role] = { Gloves: 0, Hats: 0 }
+    apply(category === 'Charms')
   }
   byId('doneDressing').onclick = () => closet.close()
 }

@@ -348,7 +348,7 @@ const picker = seatPicker((selected) => {
   last = performance.now()
   document.activeElement.blur()
 })
-wardrobe(picker, car.friends, renderer, scene.environment)
+wardrobe(picker, car, renderer, scene.environment)
 function choose() {
   choosing = true
   voice.cancel()

@@ -108,8 +108,9 @@ export function buildCar(scene, camera) {
     dash.animate(r, time, lag + jolt, acc)
     crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role)
     updateDaylight()
-    reflect(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
+    reflect.render(renderer, scene, tier, lag + jolt, acc, time, curtains.visible)
   }
   view.friends = crew.friends
+  view.charm = reflect.charm
   return view
 }

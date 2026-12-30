@@ -65,7 +65,7 @@
 #looks {
   display: grid;
   gap: 12px 8px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   margin: 28px auto;
 }
 #looks button {
@@ -95,7 +95,7 @@
   font-family: system-ui;
   font-weight: bold;
 }
-#looks svg {width: 84%; height: auto; fill: var(--color)}
+#looks svg {width: min(84%, 66px); height: auto; fill: var(--color)}
 #looks button:focus-visible {outline: 3px solid white; outline-offset: 5px}
 @media (max-width: 760px) and (orientation: portrait) {
   #closet[open] {grid-template-columns: minmax(0, 1fr); gap: 22px; width: min(96vw, 450px); padding: 20px 14px}
