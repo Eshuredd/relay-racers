@@ -1,10 +1,13 @@
-.actions, .closetActions, #categories {
+.actions,
+.closetActions,
+#categories {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: clamp(10px, 1.4vw, 24px);
 }
-#dress, .closetActions button {
+#dress,
+.closetActions button {
   font-size: clamp(16px, 2.65dvh, 25px);
   padding: 0.55em 1em;
   border-radius: 2em;
@@ -21,7 +24,9 @@
   border: 4px solid var(--ink);
   border-radius: 32px;
   padding: clamp(18px, 2.4vw, 34px);
-  box-shadow: inset 0 0 0 3px #69bbba, 0 8px 0 #091f32;
+  box-shadow:
+    inset 0 0 0 3px #69bbba,
+    0 8px 0 #091f32;
   max-height: 94dvh;
   overflow: auto;
   margin: auto;
@@ -37,7 +42,7 @@
   background: #061526cf;
 }
 .studio h2 {
-  font: clamp(20px, 3vw, 32px)/1.2 Titan;
+  font: clamp(20px, 3vw, 32px) / 1.2 Titan;
   margin: 0 0 14px;
   text-align: center;
   -webkit-text-stroke: 5px var(--ink);
@@ -57,10 +62,13 @@
   font-size: clamp(16px, 2vw, 21px);
   padding: 0 0.9em;
 }
-#categories [aria-pressed=true], #doneDressing {
+#categories [aria-pressed='true'],
+#doneDressing {
   color: var(--ink);
   background: linear-gradient(#ffe37e, #ffbd3c);
-  box-shadow: inset 0 -4px #e89339, 0 4px var(--ink);
+  box-shadow:
+    inset 0 -4px #e89339,
+    0 4px var(--ink);
 }
 #looks {
   display: grid;
@@ -73,16 +81,20 @@
   flex-direction: column;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: inset 0 -4px #d5ae83, 0 4px #091b32;
+  box-shadow:
+    inset 0 -4px #d5ae83,
+    0 4px #091b32;
   font-size: clamp(13px, 1.6vw, 17px);
   padding: 7px 0 10px;
   gap: 6px;
 }
-#looks button[aria-pressed=true] {
+#looks button[aria-pressed='true'] {
   background: #ffdb73;
-  box-shadow: 0 0 0 3px var(--honey), 0 7px #cb7531;
+  box-shadow:
+    0 0 0 3px var(--honey),
+    0 7px #cb7531;
 }
-#looks [aria-pressed=true]:after {
+#looks [aria-pressed='true']:after {
   content: '✓';
   position: absolute;
   right: -6px;
@@ -95,28 +107,151 @@
   font-family: system-ui;
   font-weight: bold;
 }
-#looks svg {width: min(84%, 66px); height: auto; fill: var(--color)}
-#looks button:focus-visible {outline: 3px solid white; outline-offset: 5px}
+#looks svg {
+  width: min(84%, 66px);
+  height: auto;
+  fill: var(--color);
+}
+#looks button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 5px;
+}
 @media (max-width: 760px) and (orientation: portrait) {
-  #closet[open] {grid-template-columns: minmax(0, 1fr); gap: 22px; width: min(96vw, 450px); padding: 20px 14px}
-  #photo {width: min(100%, 34dvh); margin: auto}
-  .studio h2 {font-size: 26px}
-  #looks {margin: 23px auto}
-  #play {min-width: 38vw; padding-inline: 0.65em}
-  #dress {font-size: min(4.5vw, 2.4dvh)}
+  #closet[open] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    width: min(96vw, 450px);
+    padding: 20px 14px;
+  }
+  #photo {
+    width: min(100%, 34dvh);
+    margin: auto;
+  }
+  .studio h2 {
+    font-size: 26px;
+  }
+  #looks {
+    margin: 23px auto;
+  }
+  #play {
+    min-width: 38vw;
+    padding-inline: 0.65em;
+  }
+  #dress {
+    font-size: min(4.5vw, 2.4dvh);
+  }
 }
 @media (max-width: 760px) and (orientation: landscape) {
-  #closet[open] {width: 97vw; padding: 14px; grid-template-columns: 34% 1fr; gap: 14px}
-  #looks {margin: 14px auto}
-  #dress {font-size: 14px; padding: 0 12px}
-  #categories button {padding: 0 0.5em}
+  #closet[open] {
+    width: 97vw;
+    padding: 14px;
+    grid-template-columns: 34% 1fr;
+    gap: 14px;
+  }
+  #looks {
+    margin: 14px auto;
+  }
+  #dress {
+    font-size: 14px;
+    padding: 0 12px;
+  }
+  #categories button {
+    padding: 0 0.5em;
+  }
 }
 @media (max-width: 350px) {
-  #looks {gap: 6px}
-  #looks button {font-size: 12px}
-  #categories button {padding: 0 0.6em}
+  #looks {
+    gap: 6px;
+  }
+  #looks button {
+    font-size: 12px;
+  }
+  #categories button {
+    padding: 0 0.6em;
+  }
 }
-#looks span {font-size: clamp(11px, 1.34vw, 14px)}
+#looks span {
+  font-size: clamp(11px, 1.34vw, 14px);
+}
 @media (max-width: 720px) {
-  #looks span {font-size: clamp(10px, 2.95vw, 13px)}
+  #looks span {
+    font-size: clamp(10px, 2.95vw, 13px);
+  }
+}
+#looks button:disabled {
+  background: #a9c8d5;
+  box-shadow:
+    inset 0 -4px #6c91a1,
+    0 4px #091b32;
+  cursor: default;
+  transform: none;
+  filter: none;
+}
+#looks button:disabled svg {
+  filter: brightness(0.2) saturate(0);
+}
+#looks button:disabled span {
+  max-width: 100%;
+  padding: 0 2px;
+  font-size: clamp(12px, 1.25vw, 14px);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+#rewards {
+  display: flex;
+  width: 96%;
+  align-items: center;
+  gap: 8px;
+  background: #123449;
+  color: #fff2ce;
+  border: 2px dashed #6fa49f;
+  border-radius: 16px;
+  padding: 5px;
+  font-size: clamp(15px, 2.3dvh, 20px);
+}
+#newItem {
+  flex: 1;
+  text-wrap: balance;
+}
+#rewards button {
+  background: #86e2ce;
+  font-size: 16px;
+  padding: 0 10px;
+  box-shadow:
+    inset 0 -4px #47af9e,
+    0 2px #091d31;
+}
+#rewards #moreItems {
+  background: #284e68;
+  color: white;
+  box-shadow: none;
+}
+#rewards button:disabled {
+  background: #c0ead3;
+  cursor: default;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  #rewards {
+    grid-column: span 2;
+    padding: 0 4px;
+    border: 0;
+  }
+  #finish:has(#rewards:not([hidden])) {
+    gap: min(1.2dvh, 7px);
+    padding-block: 7px;
+    width: min(84vw, 540px);
+  }
+}
+@media (max-width: 390px) {
+  #rewards {
+    width: 100%;
+    gap: 4px;
+  }
+  #rewards button {
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  #looks button:disabled span {
+    font-size: 11px;
+  }
 }
