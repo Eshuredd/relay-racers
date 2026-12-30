@@ -1,0 +1,11 @@
+PASS sizes, seats, quality, sound, cooldown, Slow and Stop
+Entering bend 1 at 915 m left
+Entering bend 2 at 804 m left
+Entering bend 3 at 693 m left
+Entering bend 4 at 571 m left
+Entering bend 5 at 444 m left
+Entering bend 6 at 320 m left
+Entering bend 7 at 212 m left
+Entering bend 8 at 94 m left
+Lap 80.476 seconds 4817 animation frames
+PASS course complete and reset

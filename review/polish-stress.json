@@ -1,0 +1,54 @@
+{
+  "environment": "Chrome, Apple M4, touch emulation at 390 x 844, 4x CPU throttling, native GPU",
+  "stats": [
+    {
+      "name": "idle",
+      "frames": 121,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "level": 1,
+      "resolution": [
+        585,
+        1266
+      ]
+    },
+    {
+      "name": "accelerate",
+      "frames": 268,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "level": 1,
+      "resolution": [
+        585,
+        1266
+      ]
+    },
+    {
+      "name": "turn",
+      "frames": 133,
+      "fps": 60,
+      "p95": 16.7,
+      "p99": 16.8,
+      "level": 1,
+      "resolution": [
+        585,
+        1266
+      ]
+    },
+    {
+      "name": "rear",
+      "frames": 157,
+      "fps": 60,
+      "p95": 16.8,
+      "p99": 16.8,
+      "level": 1,
+      "resolution": [
+        585,
+        1266
+      ]
+    }
+  ],
+  "errors": []
+}

@@ -1,198 +1,450 @@
+import { records, grade } from './results.js'
+import { seatPicker } from './lobby.js'
+import { signFan, popSign } from './fan.js'
+import { makeSpotter, computerCalls, callWindow, hardAt } from './spotter.js'
+import { makeVoice, words } from './voice.js'
+import { wheelControls } from './wheel.js'
+import { qualityControl } from './quality.js'
 import * as T from 'three'
-import {createFinish,lightLot} from './finish.js'
-import {tyreFX} from './particles.js'
-import {buildCar} from './car.js'
-import {buildLot} from './lot.js'
-import {newRun,advance,drive,phrases,finish,clamp} from './course.js'
+import { createFinish, lightLot } from './finish.js'
+import { tyreFX } from './particles.js'
+import { buildCar } from './car.js'
+import { buildLot } from './lot.js'
+import { coneField, collide, newRun, advance, drive, phrases, finish, clamp } from './course.js'
 
-const $=byId, canvas=$('race')
-const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
-const scene=new T.Scene(), camera=new T.PerspectiveCamera(65,1,.038,145)
-const touch=matchMedia('(pointer:coarse)').matches
-const lighting=lightLot(renderer,scene,touch)
-const finishFrame=createFinish(renderer)
-const particles=tyreFX(scene)
-const lot=buildLot(scene),car=buildCar(scene,camera)
-const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches
-const small=matchMedia('(max-aspect-ratio:4/5)')
-let quality=1
-function resize(){
- const w=canvas.clientWidth,h=canvas.clientHeight
- camera.aspect=w/h
- camera.fov=camera.userData.baseFov=clamp(63+Math.max(0,1.49-camera.aspect)*32,60,99)
- camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(touch?devicePixelRatio:Math.max(1.3,devicePixelRatio),touch?1.55:1.7,Math.sqrt((touch?810000:2100000)/(w*h)))*quality)
- renderer.setSize(w,h,false)
- finishFrame.resize(canvas.width,canvas.height)
- $('hint').textContent=touch||small.matches?'Hold Left or Right for a hard turn':'Hold Q or E for a hard turn'
-}
-resize();window.addEventListener('resize',resize)
-let run,now=0,back,queue,signal,lastSign,relayUntil,notice,expiry,muted=false,audio
-const held=new Map(),buttonMap=new Map([...document.querySelectorAll('.sign')].map(b=>[b.dataset.id,b]))
-function unlock(){
- if(muted)return
- try{
-  audio??=new (window.AudioContext||window.webkitAudioContext)()
-  if(audio.state==='suspended')audio.resume()
- }catch{}
-}
-function tone(from,to,duration,delay=0,type='sine'){
- if(!audio||muted)return
- const o=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime+delay
- o.type=type;o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+duration)
- gain.gain.setValueAtTime(.001,t);gain.gain.linearRampToValueAtTime(.105,t+.009)
- gain.gain.exponentialRampToValueAtTime(.001,t+duration)
- o.connect(gain);gain.connect(audio.destination);o.start(t);o.stop(t+duration)
-}
-function show(text,seconds=1.25){
- notice=text;expiry=now+seconds
- if($('prompt').innerHTML!==text){
-  $('prompt').innerHTML=text
-  $('prompt').classList.remove('pulse');void $('prompt').offsetWidth;$('prompt').classList.add('pulse')
- }
-}
-function idle(){
- if(run.ended)return ''
- if(run.blocked){
-  const direction=(Math.abs(run.blocked)===2?'Hard ':'')+(run.blocked<0?'Left':'Right')
-  return 'Sign <em>'+direction+'</em> to rejoin'
- }
- if(!run.cruise&&run.speed<.1)return 'Sign <em>Faster</em> to '+(run.s>0?'move':'start')
- return ''
-}
-function reset(){
- run=newRun();back=false;signal=null;lastSign=-10;queue=[];relayUntil=0
- releaseAll();light(0);$('seat').querySelector('span').textContent='Front seat'
- $('finish').hidden=true;$('dock').hidden=false;$('onboard').hidden=false
- $('meter').hidden=true;show(idle(),0)
-}
-function switchSeat(){
- if(run.ended)return
- back=!back;$('seat').querySelector('span').textContent=back?'Back seat':'Front seat'
- show(back?'Back seat<small>Faster, clearer reads</small>':'Front seat<small>Better road view</small>')
-}
-function send(move,base=move){
- if(run.ended||now-lastSign<.3)return
- const gap=now-lastSign
- const wait=back ? .4+Math.random()*.14 : .59+Math.random()*.21
- const rushed=move!=='stop'&&gap<.78&&Math.random()<(back ? .08 : .32)*(1-(gap-.3)/.65)
- const unclear=rushed&&Math.random()<.55
- // A rushed glance can confuse a point with a sweep or a wave with a flat palm.
- const mistaken={left:'hardLeft',right:'hardRight',hardLeft:'left',hardRight:'right',faster:'straight',straight:'slow',slow:'straight'}
- const interpreted=rushed&&!unclear?mistaken[move]:move
- queue.push({move:interpreted,misread:move!==interpreted,when:Math.max(now+wait,(queue.at(-1)?.when??0)+.13),unclear})
- lastSign=now;signal={move,time:now};light(0)
- const btn=buttonMap.get(base)
- btn.classList.add('sent');setTimeout(()=>btn.classList.remove('sent'),210)
- show('<em>'+phrases[move].replace('Go, go!','Faster').replace('Easy, slow down!','Slow down')+'</em>',wait)
- tone(315,472,.072)
-}
-function relay(){
- const msg=queue[0]
- if(msg&&now>=msg.when-.17)light(1)
- if(msg&&now>=msg.when){
-  queue.shift();light(2);relayUntil=now+.67
-  if(msg.unclear){
-   // Uncertain interpretations are sent back for a repeat.
-   show('<em>Say again?</em><small>Repeat your sign</small>',1.15)
-   tone(140,87,.27,0,'sawtooth')
-  }else{
-   drive(run,msg.move)
-   show(phrases[msg.move]+(msg.misread?'<small>Misread! Sign again</small>':'<small>Got it!</small>'),.78)
-   tone(690,730,.14);tone(980,1030,.2,.095)
-  }
- }
- if(!queue.length&&now>=relayUntil&&!roles[0].classList.contains('active'))light(0)
- if(now>=expiry&&notice!==idle())show(idle(),0)
-}
-function down(key){
- if(held.has(key)||run.ended)return
- unlock()
- const b=buttonMap.get(key);b.classList.add('down')
- held.set(key,{time:now,fired:false})
- if(key!=='left'&&key!=='right')send(key)
-}
-function up(key,cancel=false){
- const press=held.get(key);if(!press)return
- const b=buttonMap.get(key);b.classList.remove('down','hard')
- if((key==='left'||key==='right')&&!cancel&&!press.fired)send(key)
- held.delete(key)
-}
-function releaseAll(){for(const key of held.keys())up(key,true)}
-function checkHolds(){
- for(const [key,h] of held){
-  if(!h.fired&&(key==='left'||key==='right')&&now-h.time>=.38){
-   h.fired=true;buttonMap.get(key).classList.add('hard')
-   send(key==='left'?'hardLeft':'hardRight',key)
-  }
- }
-}
-for(const [key,b] of buttonMap){
- b.onpointerdown=e=>{if(e.button===0){e.preventDefault();b.setPointerCapture(e.pointerId);down(key)}}
- b.onpointerup=()=>up(key)
- b.onlostpointercapture=b.onpointercancel=()=>up(key,true)
- b.onclick=e=>{if(!e.detail){down(key);up(key)}}
- b.oncontextmenu=e=>e.preventDefault()
-}
-const keys={KeyQ:'left',KeyE:'right',KeyF:'straight',KeyW:'faster',KeyS:'slow',Space:'stop'}
-window.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey)return
- if(run.ended)return
- if(e.code==='KeyV'){if(!e.repeat)switchSeat();return}
- if(!keys[e.code])return
- e.preventDefault();if(!e.repeat){if(e.target.closest('button'))e.target.blur();down(keys[e.code])}
+const $ = byId,
+  canvas = $('race')
+const renderer = new T.WebGLRenderer({
+  canvas,
+  antialias: false,
+  alpha: false,
+  powerPreference: 'high-performance'
 })
-window.addEventListener('keyup',e=>{if(keys[e.code])up(keys[e.code])})
-window.addEventListener('blur',releaseAll)
-$('seat').onclick=switchSeat
-$('reset').onclick=$('again').onclick=reset
-$('sound').onclick=()=>{
- muted=!muted;$('sound').setAttribute('aria-label',muted?'Enable sound':'Mute sound')
- $('waves').setAttribute('d',muted?'M23 13L33 23M23 23L33 13':'M23 12Q29 18 23 24M28 7Q39 18 28 29')
- if(muted)audio?.suspend()
- else{unlock();tone(540,820,.16)}
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(65, 1, 0.035, 280)
+const touch = matchMedia('(pointer:coarse)').matches
+const lighting = lightLot(renderer, scene, touch)
+const finishFrame = createFinish(renderer)
+const outside = new T.Group()
+scene.add(outside)
+const particles = tyreFX(outside)
+const cones = coneField(),
+  lot = buildLot(outside, cones),
+  car = buildCar(scene, camera)
+const preference = matchMedia('(prefers-reduced-motion:reduce)')
+const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
+const fan = signFan(send, unlock)
+const { recordLap, hasPassed } = records()
+let started, wrong, blocks, softAttempts
+let choosing = true
+let role = 'pip',
+  spotter
+const voice = makeVoice(tone)
+const wheel = wheelControls(
+  $('wheelControls'),
+  () => !choosing && role === 'skipper' && !run.ended,
+  () => run,
+  unlock
+)
+let message = null
+let run,
+  now = 0,
+  back,
+  queue,
+  signal,
+  lastSign,
+  relayUntil,
+  notice,
+  expiry,
+  muted = false,
+  audio
+const held = new Map(),
+  buttonMap = new Map([...document.querySelectorAll('.sign')].map((b) => [b.dataset.id, b]))
+function unlock() {
+  if (muted || role === 'dot') return
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)()
+    if (audio.state === 'suspended') audio.resume()
+  } catch {}
+}
+// Buffers are lazy so muted games do no audio work. Keep texture noise
+// independent of the random draws used to interpret a sign.
+let noiseBuffer
+function textureBurst(t, duration, hz, level) {
+  if (!noiseBuffer) {
+    noiseBuffer = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.3), audio.sampleRate)
+    const samples = noiseBuffer.getChannelData(0)
+    let seed = 718
+    for (let i = 0; i < samples.length; i++) {
+      seed = Math.imul(seed, 1664525) + 1013904223
+      samples[i] = (seed >>> 0) / 2147483648 - 1
+    }
+  }
+  const noise = audio.createBufferSource()
+  noise.buffer = noiseBuffer
+  const filter = audio.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(hz, t)
+  filter.frequency.exponentialRampToValueAtTime(hz * 0.37, t + duration)
+  const envelope = audio.createGain()
+  envelope.gain.setValueAtTime(level, t)
+  envelope.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+  noise.connect(filter).connect(envelope).connect(audio.destination)
+  noise.start(t)
+  noise.stop(t + duration)
+}
+function tone(from, to, duration, delay = 0, type = 'sine') {
+  if (!audio || muted || role === 'dot') return
+  const t = audio.currentTime + delay
+  const impact = type === 'triangle'
+  const warning = type === 'sawtooth'
+  function partial(ratio, volume, decay, waveform) {
+    const voice = audio.createOscillator()
+    const gain = audio.createGain()
+    voice.type = waveform
+    voice.frequency.setValueAtTime(from * ratio, t)
+    voice.frequency.exponentialRampToValueAtTime(to * ratio, t + duration)
+    gain.gain.setValueAtTime(0.001, t)
+    gain.gain.linearRampToValueAtTime(volume, t + 0.009)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration * decay)
+    voice.connect(gain).connect(audio.destination)
+    voice.start(t)
+    voice.stop(t + duration)
+  }
+  if (impact || warning) {
+    partial(1, 0.126, 1, 'triangle')
+    partial(1.62, 0.057, 0.73, 'sine')
+    textureBurst(t, duration, impact ? 1430 : 820, 0.34)
+  } else {
+    partial(1, 0.09, 1, 'sine')
+    partial(2.04, 0.037, 0.68, 'sine')
+    if (duration < 0.1) textureBurst(t, 0.038, 2850, 0.24)
+  }
+}
+function show(text, seconds = 1.25) {
+  notice = text
+  expiry = now + seconds
+  if ($('prompt').innerHTML !== text) {
+    $('prompt').innerHTML = text
+    $('prompt').classList.remove('pulse')
+    void $('prompt').offsetWidth
+    $('prompt').classList.add('pulse')
+  }
+}
+function idle() {
+  if (run.ended) return ''
+  if (role !== 'pip') {
+    if (role === 'dot' && Math.abs(run.blocked) === 2) {
+      if (touch) return run.blocked < 0 ? 'Rest on Left' : 'Rest on Right'
+      return run.blocked < 0 ? 'Hold Q' : 'Hold E'
+    }
+    if (run.blocked) return role === 'dot' ? 'Stuck! Match the gloves' : 'Stuck! Follow Dot’s call'
+    if (!run.cruise) return role === 'dot' ? 'Match Pip’s gloves' : 'Follow Dot’s calls'
+    return ''
+  }
+  if (run.blocked) {
+    const direction = (Math.abs(run.blocked) === 2 ? 'Hard ' : '') + (run.blocked < 0 ? 'Left' : 'Right')
+    return 'Sign <em>' + direction + '</em> to rejoin'
+  }
+  if (!run.cruise && run.speed < 0.1) return 'Sign <em>Faster</em> to ' + (run.s > 0 ? 'move' : 'start')
+  return ''
+}
+function reset() {
+  voice.cancel()
+  releaseAll()
+  fan.reset(role)
+  if (role === 'skipper') window.speechSynthesis?.getVoices()
+  spotter = role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
+  outside.visible = role === 'pip'
+  document.body.dataset.role = role
+  $('wheelControls').hidden = role !== 'skipper'
+  $('seat').hidden = role !== 'pip'
+  canvas.setAttribute(
+    'aria-label',
+    { pip: 'Spotter view', dot: 'Caller view facing Pip', skipper: 'Driver at the wheel' }[role]
+  )
+  message = null
+  started = null
+  wrong = blocks = softAttempts = 0
+  run = newRun()
+  back = false
+  signal = null
+  lastSign = -10
+  queue = []
+  relayUntil = 0
+  light(0)
+  $('seat').querySelector('span').textContent = 'Front seat'
+  $('seat').setAttribute('aria-label', 'Front seat. Switch to back seat')
+  $('finish').hidden = true
+  $('dock').hidden = role === 'skipper'
+  $('onboard').hidden = false
+  $('meter').hidden = true
+  show(idle(), 0)
+}
+function switchSeat() {
+  if (choosing || run.ended || role !== 'pip') return
+  back = !back
+  if (!preference.matches) {
+    $('seat')
+      .querySelector('svg')
+      .animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.06)' }, { transform: 'none' }], {
+        duration: 215
+      })
+  }
+  $('seat').querySelector('span').textContent = back ? 'Back seat' : 'Front seat'
+  $('seat').setAttribute(
+    'aria-label',
+    back ? 'Back seat. Switch to front seat' : 'Front seat. Switch to back seat'
+  )
+  show(back ? 'Back seat<small>Faster, clearer reads</small>' : 'Front seat<small>Better road view</small>')
+}
+function send(move) {
+  if (choosing || run.ended || now - lastSign < 0.3) return
+  if (role === 'skipper') return
+  if (role === 'dot') {
+    if (!signal || now - signal.time > callWindow) {
+      show('Wait for Pip’s gloves', 0.7)
+      return
+    }
+    fan.sent()
+    lastSign = now
+    // Count only accepted taps towards this specific hard recovery.
+    const correctTap = (run.blocked === -2 && move === 'left') || (run.blocked === 2 && move === 'right')
+    if (correctTap && ++softAttempts >= 3) move = run.blocked < 0 ? 'hardLeft' : 'hardRight'
+    queue.push({ move, when: now, misread: signal.move !== move })
+    return
+  }
+  const gap = now - lastSign
+  const wait = back ? 0.4 + Math.random() * 0.14 : 0.59 + Math.random() * 0.21
+  const rushed =
+    move !== 'stop' && gap < 0.78 && Math.random() < (back ? 0.08 : 0.32) * (1 - (gap - 0.3) / 0.65)
+  const unclear = rushed && Math.random() < 0.55
+  // A rushed glance can confuse a point with a sweep or a wave with a flat palm.
+  const mistaken = {
+    left: 'hardLeft',
+    right: 'hardRight',
+    hardLeft: 'left',
+    hardRight: 'right',
+    faster: 'straight',
+    straight: 'slow',
+    slow: 'straight'
+  }
+  const interpreted = rushed && !unclear ? mistaken[move] : move
+  queue.push({
+    move: interpreted,
+    misread: move !== interpreted,
+    when: Math.max(now + wait, (queue.at(-1)?.when ?? 0) + 0.13),
+    unclear
+  })
+  lastSign = now
+  signal = { move, time: now }
+  popSign(move, role, now)
+  fan.sent()
+  light(0)
+  navigator.vibrate?.(15)
+  show('', wait)
+  tone(315, 472, 0.072)
+}
+function relay() {
+  if (run.ended) return
+  const move = spotter?.(run, now)
+  if (move) {
+    signal = { move, time: now }
+    if (role === 'skipper') {
+      queue = computerCalls(move, now)
+    } else {
+      light(1)
+      relayUntil = now + callWindow
+      popSign(move, role, now)
+    }
+  }
+  const msg = queue[0]
+  if (role === 'pip' && msg && now >= msg.when - 0.17) light(1)
+  if (msg && now >= msg.when) {
+    queue.shift()
+    if (msg.misread) wrong++
+    message = { ...msg, at: now }
+    light(msg.unclear ? 1 : 2, msg.unclear ? 'repeat' : msg.misread ? 'mistake' : '')
+    relayUntil = now + 0.67
+    if (role === 'skipper') {
+      popSign(msg.move, role, now, msg.correction)
+      if (!muted) voice.say(msg.move)
+    } else if (role === 'dot') {
+      drive(run, msg.move)
+      if (Math.abs(run.blocked) === 2) show(idle(), 0)
+      else show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
+    } else if (msg.unclear) {
+      // Uncertain interpretations are sent back for a repeat.
+      show('<em>Say again?</em><small>Repeat your sign</small>', 1.15)
+      tone(140, 87, 0.27, 0, 'sawtooth')
+    } else {
+      drive(run, msg.move)
+      show(
+        phrases[msg.move] + (msg.misread ? '<small>Misread! Sign again</small>' : '<small>Got it!</small>'),
+        0.78
+      )
+      tone(690, 730, 0.14)
+      tone(980, 1030, 0.2, 0.095)
+    }
+  }
+  if (!queue.length && now >= relayUntil && !roles[0].classList.contains('active')) light(0)
+  if (now >= expiry && notice !== idle()) show(idle(), 0)
+}
+function down(key) {
+  if (held.has(key) || run.ended) return
+  unlock()
+  const b = buttonMap.get(key)
+  b.classList.add('down')
+  held.set(key, { time: now, fired: false })
+  if (key !== 'left' && key !== 'right') send(key)
+}
+function up(key, cancel = false) {
+  const press = held.get(key)
+  if (!press) return
+  const b = buttonMap.get(key)
+  b.classList.remove('down', 'hard')
+  if ((key === 'left' || key === 'right') && !cancel && !press.fired) send(key)
+  held.delete(key)
+}
+function releaseAll() {
+  fan.clear()
+  wheel.clear()
+  for (const key of held.keys()) up(key, true)
+}
+function checkHolds() {
+  for (const [key, h] of held) {
+    if (!h.fired && (key === 'left' || key === 'right') && now - h.time >= hardAt) {
+      h.fired = true
+      buttonMap.get(key).classList.add('hard')
+      send(key === 'left' ? 'hardLeft' : 'hardRight')
+    }
+  }
+}
+const keys = { KeyQ: 'left', KeyE: 'right', KeyF: 'straight', KeyW: 'faster', KeyS: 'slow', Space: 'stop' }
+window.addEventListener('keydown', (e) => {
+  if (choosing || role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (run.ended) return
+  if (e.code === 'KeyV') {
+    if (!e.repeat) switchSeat()
+    return
+  }
+  if (!keys[e.code]) return
+  e.preventDefault()
+  if (!e.repeat) {
+    if (e.target.closest('button')) e.target.blur()
+    down(keys[e.code])
+  }
+})
+window.addEventListener('keyup', (e) => {
+  if (keys[e.code]) up(keys[e.code])
+})
+window.addEventListener('blur', releaseAll)
+const picker = seatPicker((selected) => {
+  choosing = false
+  role = selected
+  unlock()
+  reset()
+  last = performance.now()
+  document.activeElement.blur()
+})
+function choose() {
+  choosing = true
+  voice.cancel()
+  releaseAll()
+  $('callout').hidden = true
+  picker.show()
+}
+$('choose').onclick = $('change').onclick = choose
+$('next').onclick = picker.next
+$('seat').onclick = switchSeat
+$('reset').onclick = $('again').onclick = reset
+$('sound').onclick = () => {
+  muted = !muted
+  $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
+  $('waves').setAttribute('d', muted ? 'M23 13L33 23M23 23L33 13' : 'M23 12Q29 18 23 24M28 7Q39 18 28 29')
+  if (muted) {
+    voice.cancel()
+    audio?.suspend()
+  } else {
+    unlock()
+    tone(540, 820, 0.16)
+  }
 }
 reset()
-let last=performance.now(),frames=0,windowStart=last,lastSpeed=-1,lastMeter=-1,fastWindows=0
-function frame(t){
- const dt=clamp((t-last)/1000,0,.15);last=t
- if(!document.hidden){
-  now+=dt;checkHolds();relay()
-  const hits=run.hits,ended=run.ended,blocked=run.blocked
-  advance(run,dt);lot(run,now)
-  if(!blocked&&run.blocked){tone(135,85,.28,0,'sawtooth');show(idle(),0)}
-  else if(hits!==run.hits){tone(125,32,.26,0,'triangle');show('<em>Bump!</em>',.45)}
-  if(run.ended&&!ended){
-   show('',0);queue=[];releaseAll();$('finish').hidden=false;$('dock').hidden=$('onboard').hidden=true
-   tone(480,920,.38);tone(800,1430,.46,.18)
+picker.show(false)
+let last = performance.now(),
+  lastSpeed = -1,
+  lastMeter = -1
+function frame(t) {
+  const dt = clamp((t - last) / 1000, 0, 0.15)
+  last = t
+  if (choosing) {
+    requestAnimationFrame(frame)
+    return
   }
-  car(run,dt,now,back,signal,relayUntil>now,reduced)
-  const speed=Math.round(run.speed*3.6),meters=Math.floor(run.s)
-  if(lastSpeed!==speed){$('speed').firstChild.textContent=speed;lastSpeed=speed}
-  if(lastMeter!==meters){
-   $('meter').hidden=run.s<1||run.ended
-   $('distance').textContent=Math.ceil(finish-run.s)+' m left'
-   $('progress').style.width=(run.s/finish*100)+'%';lastMeter=meters
+  if (!document.hidden && !renderer.getContext().isContextLost()) {
+    now += dt
+    fan.tick(now)
+    wheel.tick()
+    checkHolds()
+    relay()
+    const hits = run.hits,
+      ended = run.ended,
+      blocked = run.blocked
+    const reduced = preference.matches,
+      tier = quality.level
+    if (started === null && run.cruise) started = now - dt
+    advance(run, dt)
+    collide(run, cones, now)
+    if (outside.visible) lot(run, now, reduced, tier)
+    if (!blocked && run.blocked) {
+      blocks++
+      softAttempts = 0
+      tone(135, 85, 0.28, 0, 'sawtooth')
+      show(idle(), 0)
+    } else if (hits !== run.hits) {
+      tone(125, 32, 0.26, 0, 'triangle')
+      show('<em>Bump!</em>', 0.45)
+    }
+    if (run.ended && !ended) {
+      show('', 0)
+      queue = []
+      releaseAll()
+      $('wheelControls').hidden = true
+      voice.cancel()
+      $('callout').hidden = true
+      recordLap(role, grade(role, now - started, run.hits, wrong, blocks))
+      $('finish').hidden = false
+      $('again').focus()
+      $('dock').hidden = $('onboard').hidden = true
+      tone(480, 920, 0.38)
+      tone(800, 1430, 0.46, 0.18)
+    }
+    const impact = hits !== run.hits || (!blocked && run.blocked)
+    lighting(run, impact, tier)
+    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role)
+    const speed = Math.round(run.speed * 3.6),
+      meters = Math.floor(run.s)
+    if (lastSpeed !== speed) {
+      $('speed').firstChild.textContent = speed
+      lastSpeed = speed
+    }
+    if (lastMeter !== meters) {
+      $('meter').hidden = run.s < 1 || run.ended
+      $('distance').textContent = Math.ceil(finish - run.s) + ' m left'
+      $('progress').style.width = (run.s / finish) * 100 + '%'
+      lastMeter = meters
+    }
+    if (outside.visible) particles(run, dt, impact, reduced, camera, tier)
+    finishFrame.render(scene, camera, tier)
+    quality.frame(dt)
   }
-  const impact=hits!==run.hits||(!blocked&&run.blocked)
-  lighting(run,impact)
-  particles(run,dt,impact,reduced,camera)
-  finishFrame.render(scene,camera)
-  if(++frames>=30){
-   // Keep enough margin for touch input and shadow updates. Restore
-   // resolution gradually only after sustained headroom.
-   const elapsed=t-windowStart
-   fastWindows=elapsed<605?fastWindows+1:0
-   if(elapsed>935&&quality>.58){
-    quality=Math.max(.58,quality*.82);resize()
-   }else if(fastWindows>=12&&quality<1){
-    quality=Math.min(1,quality+.07);fastWindows=0;resize()
-   }
-   windowStart=t;frames=0
-  }
- }
- requestAnimationFrame(frame)
+  requestAnimationFrame(frame)
 }
-document.onvisibilitychange=()=>{last=windowStart=performance.now();frames=0;releaseAll()}
-canvas.addEventListener('webglcontextlost',()=>{$('loading').hidden=false;$('loading').innerHTML='Graphics interrupted.<button onclick="location.reload()">Reload</button>'})
-frame(performance.now());$('loading').hidden=true
+document.onvisibilitychange = () => {
+  voice.cancel()
+  last = performance.now()
+  releaseAll()
+}
+frame(performance.now())
+$('loading').hidden = true

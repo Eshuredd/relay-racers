@@ -1,0 +1,86 @@
+PASS sizes, seats, quality, sound, cooldown, Slow and Stop
+Entering bend 1 at 915 m left
+Entering bend 2 at 804 m left
+Entering bend 3 at 693 m left
+Entering bend 4 at 571 m left
+Entering bend 5 at 444 m left
+Entering bend 6 at 320 m left
+Entering bend 7 at 212 m left
+Entering bend 8 at 94 m left
+Lap 80.413 seconds 4826 animation frames
+PASS course complete and reset
+front read ms 860
+back read ms 499
+PASS touch holds, cooldown, Stop, Slow down, seat change, mute, collision recovery
+360 800 0 { size: [ 540, 1200 ], tier: 1, defects: [] }
+360 800 1 { size: [ 540, 1200 ], tier: 1, defects: [] }
+390 844 0 { size: [ 585, 1266 ], tier: 1, defects: [] }
+390 844 1 { size: [ 585, 1266 ], tier: 1, defects: [] }
+412 915 0 { size: [ 618, 1372 ], tier: 1, defects: [] }
+412 915 1 { size: [ 618, 1372 ], tier: 1, defects: [] }
+844 390 0 { size: [ 1266, 585 ], tier: 1, defects: [] }
+844 390 1 { size: [ 1266, 585 ], tier: 1, defects: [] }
+915 412 0 { size: [ 1372, 618 ], tier: 1, defects: [] }
+915 412 1 { size: [ 1372, 618 ], tier: 1, defects: [] }
+768 1024 0 { size: [ 1112, 1483 ], tier: 1, defects: [] }
+768 1024 1 { size: [ 1112, 1483 ], tier: 1, defects: [] }
+1366 768 0 { size: [ 1713, 963 ], tier: 1, defects: [] }
+1366 768 1 { size: [ 1713, 963 ], tier: 1, defects: [] }
+1920 1080 0 { size: [ 1712, 963 ], tier: 1, defects: [] }
+1920 1080 1 { size: [ 1712, 963 ], tier: 1, defects: [] }
+PASS responsive, reduced motion
+PASS left
+PASS right
+PASS faster
+PASS straight
+PASS slow
+PASS stop
+PASS hardLeft
+PASS hardRight
+PASS rushed mistake [
+  {
+    move: 'straight',
+    misread: false,
+    when: 15.003099999999948,
+    unclear: false
+  },
+  {
+    move: 'hardLeft',
+    misread: true,
+    when: 15.311099999999941,
+    unclear: false
+  }
+]
+PASS rushed repeat [
+  {
+    move: 'straight',
+    misread: false,
+    when: 16.052999999999926,
+    unclear: false
+  },
+  {
+    move: 'left',
+    misread: false,
+    when: 16.36109999999992,
+    unclear: true
+  }
+]
+Restarts [
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 },
+  { geometries: 141, textures: 32, programs: 41 }
+]
+axe []
+PASS quality, restart stability, relay, viewport matrix
+app load 417.8999996185303
+gameplay errors [] URLs 23 external []
+lost context fallback loaded preview
+reload recovered
+no WebGL2 fallback OK
+missing module fallback OK

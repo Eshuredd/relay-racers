@@ -1,0 +1,554 @@
+/* Van 03 driving school. The same three portraits sit on the exam cards. */
+main:not(.choosing) #lobby,
+.choosing > :not(#loading, header, #lobby, canvas),
+.choosing #relay,
+.choosing #reset,
+.choosing #choose {
+  display: none !important;
+}
+.choosing canvas {
+  visibility: hidden;
+}
+.choosing header {
+  z-index: 1;
+}
+.choosing #loading {
+  z-index: 5;
+}
+.choosing h1 {
+  visibility: visible !important;
+}
+#lobby {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--paper);
+  text-align: center;
+  gap: clamp(16px, 3.4dvh, 48px);
+  background:
+    radial-gradient(ellipse at 50% 32%, #28718077, #112d47b5 83%),
+    repeating-conic-gradient(from 6deg at 50% 55%, #255667 0deg 10deg, #245062 10deg 20deg);
+  overflow: hidden;
+}
+#lobby:before,
+#lobby:after {
+  content: '';
+  position: absolute;
+  inset: auto -10vw -7vh;
+  height: 23vh;
+  transform: rotate(-6deg);
+  background: conic-gradient(#0c253a 25%, transparent 0 50%, #0c253a 0 75%, transparent 0) 0 0/11vh 11vh;
+  opacity: 0.32;
+  pointer-events: none;
+}
+#lobby:after {
+  top: -15vh;
+  opacity: 0.2;
+}
+#lobby > * {
+  z-index: 1;
+}
+.banner h2 {
+  margin: 0;
+  font: clamp(34px, min(6vw, 8dvh), 93px) / 1.08 Titan;
+  letter-spacing: -0.03em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.14em var(--ink);
+  text-shadow:
+    0 0.085em #df6845,
+    0 0.155em var(--ink);
+  rotate: -2deg;
+}
+.banner p {
+  font-size: clamp(18px, 2.8dvh, 30px);
+  margin-top: 1.05em;
+  color: #c6f3eb;
+  text-shadow: 0 2px var(--ink);
+}
+#friends {
+  width: min(88vw, 139dvh, 1480px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.3vw, 40px);
+  margin: 1dvh 0 1.2dvh;
+}
+#friends button {
+  --paint: #79dfbc;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: relative;
+  color: var(--ink);
+  border-radius: clamp(18px, 3.5dvh, 36px);
+  border: clamp(4px, 0.72dvh, 8px) solid var(--ink);
+  background: #fff3d7;
+  box-shadow:
+    0 0.8dvh #071b2c,
+    0 1.45dvh 2.5dvh #051e334f,
+    inset 0 -5px #dfbd92;
+  transition:
+    translate 0.19s ease,
+    box-shadow 0.2s;
+}
+#friends [data-role='dot'] {
+  --paint: #ff9cae;
+}
+#friends [data-role='skipper'] {
+  --paint: #ffc45e;
+}
+#friends .photo {
+  display: block;
+  overflow: hidden;
+  border-radius: clamp(13px, 2.7dvh, 29px) clamp(13px, 2.7dvh, 29px) 0 0;
+  height: min(23.5vw, 36dvh, 395px);
+  border-bottom: 4px solid var(--ink);
+  background: var(--paint);
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 38%;
+  transition: scale 0.3s;
+}
+#friends button[aria-checked='true'] {
+  box-shadow:
+    0 0 0 5px var(--honey),
+    0 1.25dvh #cd7233,
+    0 2dvh 3dvh #071d3375,
+    inset 0 -5px #ffca71;
+  translate: 0 -1.3dvh;
+}
+#friends button[aria-checked='true']:after {
+  content: '✓';
+  position: absolute;
+  right: -12px;
+  top: -12px;
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 6dvh, 66px);
+  aspect-ratio: 1;
+  font: bold clamp(22px, 4dvh, 44px) system-ui;
+  color: var(--ink);
+  border: 4px solid var(--ink);
+  border-radius: 50%;
+  background: var(--honey);
+  rotate: 8deg;
+}
+#friends button:focus-visible {
+  outline-offset: 8px;
+  outline: 3px solid white;
+}
+@media (hover: hover) {
+  #friends button:hover img {
+    scale: 1.05;
+  }
+}
+#friends .info {
+  display: grid;
+  grid-template-columns: auto auto;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em 0.6em;
+  padding: clamp(10px, 1.8dvh, 26px) 6% clamp(14px, 2.4dvh, 32px);
+  font-size: clamp(15px, min(1.6vw, 2.5dvh), 26px);
+}
+.name {
+  font: 1.7em/1 Titan;
+  letter-spacing: -0.03em;
+  justify-self: end;
+}
+.job {
+  background: var(--paint);
+  border-radius: 50px;
+  padding: 0.19em 0.62em 0.24em;
+  justify-self: start;
+}
+.line {
+  grid-column: 1/-1;
+  line-height: 1.14;
+  min-height: 2.3em;
+  max-width: 24ch;
+  align-self: start;
+  justify-self: center;
+  color: #344157;
+}
+.launch {
+  display: grid;
+  justify-items: center;
+  gap: clamp(9px, 1.9dvh, 24px);
+}
+#play {
+  background: linear-gradient(#ffdd72, #ffb735);
+  border: 4px solid var(--ink);
+  font: clamp(24px, 4.3dvh, 50px) / 1 Titan;
+  min-width: clamp(205px, 21vw, 375px);
+  padding: 0.3em 1.25em 0.43em;
+  border-radius: 50px;
+  box-shadow:
+    inset 0 -5px #e78228,
+    inset 0 3px #fff4bf,
+    0 5px #061d2f;
+  color: var(--ink);
+  gap: 0.52em;
+}
+#play svg {
+  width: 1em;
+}
+#brief {
+  font-size: clamp(15px, 2.2dvh, 25px);
+  max-width: 92vw;
+  color: #d4f2eb;
+}
+.replay {
+  display: flex;
+  gap: 10px;
+}
+#finish .replay button {
+  font-size: 17px;
+  padding: 8px 14px;
+  background: var(--panel);
+  color: var(--paper);
+  box-shadow: var(--trim);
+}
+@media (max-width: 930px) and (orientation: landscape) {
+  #lobby {
+    gap: 2.1dvh;
+  }
+  #friends {
+    width: min(86vw, 155dvh);
+    gap: 14px;
+  }
+  .banner h2 {
+    font-size: 4.8vw;
+  }
+  #friends .info {
+    font-size: clamp(12px, 1.65vw, 15px);
+    padding: 9px 4% 13px;
+    gap: 5px;
+  }
+  .name {
+    font-size: 1.45em;
+  }
+  .job {
+    font-size: 0.94em;
+  }
+  #friends .photo {
+    height: 31dvh;
+  }
+  .banner p {
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  #play {
+    font-size: 22px;
+  }
+}
+@media (orientation: portrait) {
+  #lobby {
+    padding-top: calc(var(--top) + 50px);
+    padding-bottom: var(--bottom);
+    gap: clamp(12px, 2.5dvh, 30px);
+  }
+  .banner h2 {
+    font-size: min(8vw, 6.4dvh);
+  }
+  .banner p {
+    font-size: clamp(15px, 4vw, 28px);
+    margin-top: 0.9em;
+  }
+  #friends {
+    width: min(87vw, 63dvh);
+    gap: clamp(10px, 1.9dvh, 24px);
+    grid-template-columns: 1fr;
+  }
+  #friends button {
+    flex-direction: row;
+    height: min(16dvh, 36vw);
+    border-radius: 21px;
+    border-width: 4px;
+  }
+  #friends button[aria-checked='true'] {
+    translate: 0 0;
+    box-shadow:
+      0 0 0 4px var(--honey),
+      0 6px #cd7233,
+      0 1dvh 2dvh #071d3375;
+  }
+  #friends button[aria-checked='true']:after {
+    width: 29px;
+    font-size: 19px;
+    border-width: 3px;
+    right: -10px;
+    top: -12px;
+  }
+  #friends .photo {
+    width: 38%;
+    height: 100%;
+    border-radius: 16px 0 0 16px;
+    border: 0;
+    border-right: 3px solid var(--ink);
+  }
+  #friends .info {
+    padding: 5px 4% 9px;
+    text-align: left;
+    align-content: center;
+    justify-content: start;
+    grid-template-columns: auto 1fr;
+    gap: 0.5em;
+    font-size: min(3.9vw, 2.1dvh);
+  }
+  .line {
+    min-height: 0;
+    justify-self: start;
+  }
+  .name {
+    font-size: 1.54em;
+  }
+  .job {
+    font-size: 0.89em;
+  }
+  #brief {
+    width: 86vw;
+    font-size: min(4vw, 2.2dvh);
+    min-height: 2.25em;
+  }
+  #play {
+    font-size: min(6.7vw, 4.2dvh);
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #lobby {
+    gap: 1.9dvh;
+  }
+  #friends {
+    width: 88vw;
+    gap: 2vw;
+  }
+  #friends .info {
+    font-size: clamp(11px, 3.7dvh, 17px);
+    padding: 1.6dvh 4% 2.3dvh;
+  }
+  #friends .photo {
+    height: 29dvh;
+  }
+  #friends button[aria-checked='true']:after {
+    width: 27px;
+    font-size: 18px;
+    border-width: 3px;
+  }
+  .banner h2 {
+    font-size: 7dvh;
+  }
+  .banner p {
+    font-size: 4.3dvh;
+    margin-top: 0.75em;
+  }
+  #play {
+    min-width: 154px;
+    font-size: 5dvh;
+  }
+  #brief {
+    font-size: 3.7dvh;
+  }
+}
+@media (max-width: 740px) and (orientation: landscape) {
+  .choosing #quality {
+    display: none;
+  }
+  .choosing h1 {
+    font-size: 16px;
+  }
+  #choose svg {
+    width: 21px;
+  }
+}
+#loading {
+  z-index: 10;
+}
+@media (max-width: 540px) {
+  main:not(.choosing) #quality {
+    width: 44px;
+    font-size: 12px;
+  }
+  main:not(.choosing) #callout {
+    max-width: calc(100vw - 228px);
+  }
+  main:not(.choosing) #callout i.pair svg {
+    height: 57%;
+  }
+  main:not(.choosing) #callout {
+    font-size: 14px;
+  }
+}
+#badge,
+#award,
+.best {
+  color: var(--honey);
+  background: var(--ink);
+  border-radius: 2em;
+  border: 2px solid var(--honey);
+  font: clamp(14px, 2.2dvh, 24px) Lilita;
+  padding: 0.22em 0.7em;
+}
+#badge {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--bottom);
+  rotate: -4deg;
+}
+.photo {
+  position: relative;
+}
+.best {
+  position: absolute;
+  bottom: 6%;
+  left: 5%;
+  border: none;
+  box-shadow: 0 2px 4px #10213366;
+  font-size: clamp(13px, min(1.6vw, 2.2dvh), 24px);
+}
+#finish {
+  width: min(92vw, 560px);
+  gap: clamp(7px, 1.45dvh, 14px);
+  color: var(--paper);
+  padding: 0 14px clamp(16px, 2.8dvh, 34px);
+}
+#finish strong {
+  font-size: clamp(25px, min(8.6vw, 5.9dvh), 54px);
+}
+#finish .portraits svg {
+  width: clamp(56px, 10dvh, 85px);
+}
+#stars {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+  color: #476076;
+  filter: drop-shadow(0 4px 0 #0b1629);
+}
+#stars svg {
+  width: clamp(32px, 6dvh, 60px);
+  rotate: -10deg;
+}
+#stars svg:nth-child(2) {
+  scale: 1.16;
+  translate: 0 -8%;
+  rotate: 0deg;
+}
+#stars svg:last-child {
+  rotate: 10deg;
+}
+#stars .won {
+  color: var(--honey);
+  filter: drop-shadow(0 3px 0 #e87733);
+  animation: pop 0.27s 0.09s ease-out backwards;
+}
+#stars .won:nth-child(2) {
+  animation-delay: 0.2s;
+}
+#stars .won:nth-child(3) {
+  animation-delay: 0.32s;
+}
+#best {
+  font-size: clamp(16px, 2.5dvh, 24px);
+  color: #9ae7d8;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 94%;
+  background: #0f243b;
+  border-radius: 16px;
+  padding: 12px 0;
+  color: #d7e4ef;
+  font-size: clamp(14px, 2.2dvh, 22px);
+}
+.stats > div + div {
+  border-left: 2px dashed #496579;
+}
+.stats b {
+  display: block;
+  font: clamp(16px, min(5vw, 3.3dvh), 32px) Titan;
+  color: var(--paper);
+  margin-top: 4px;
+}
+#comment {
+  font: clamp(15px, 2.4dvh, 22px) Lilita;
+}
+#finish button {
+  margin: 0;
+}
+#finish #again {
+  min-width: 58%;
+}
+#finish .replay button {
+  font-size: clamp(15px, 2dvh, 19px);
+  padding: 6px 12px;
+}
+@media (orientation: portrait) {
+  #badge {
+    top: var(--top);
+    left: 48%;
+    bottom: auto;
+    right: auto;
+    translate: -50% 30%;
+    font-size: 12px;
+    rotate: 0deg;
+  }
+  .best {
+    font-size: 12px;
+    left: 3%;
+    padding: 0.15em 0.38em;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  #finish {
+    top: 50%;
+    width: min(76vw, 540px);
+    gap: 1.8dvh;
+    padding: 3dvh 10px;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  #finish .portraits {
+    display: none;
+  }
+  #finish strong {
+    font-size: min(4vw, 7dvh);
+  }
+  #finish .stats,
+  #comment,
+  .replay,
+  #award {
+    grid-column: span 2;
+  }
+  #finish .stats {
+    padding: 4px 0;
+  }
+  #finish #again {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 4px 8px;
+  }
+  #stars {
+    margin: 0;
+  }
+  #stars svg {
+    width: 8.5dvh;
+  }
+  #finish .replay button {
+    font-size: 14px;
+  }
+  #badge {
+    top: var(--top);
+    bottom: auto;
+    right: calc(var(--edge) + 130px);
+    font-size: 12px;
+  }
+}

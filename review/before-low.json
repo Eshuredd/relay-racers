@@ -1,0 +1,661 @@
+{
+  "meta": {
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "initial": 805.8999996185303,
+    "renderer": {
+      "geometries": 136,
+      "textures": 29
+    },
+    "buffers": 36251920,
+    "tex": 11768490.666666666,
+    "heap": 77867321
+  },
+  "data": [
+    {
+      "name": "Auto idle",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 216,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 174.1,
+      "passes": {
+        "main": {
+          "frames": 216,
+          "calls": 135.2,
+          "triangles": 362886,
+          "cpuMs": 1.467
+        },
+        "mirror": {
+          "frames": 108,
+          "calls": 69.7,
+          "triangles": 229474,
+          "cpuMs": 1.476
+        },
+        "post": {
+          "frames": 216,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.056
+        }
+      },
+      "triangles": 362886,
+      "memory": {
+        "geometries": 136,
+        "textures": 29
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 69964506
+    },
+    {
+      "name": "Start and accelerate",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 216,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 173.2,
+      "passes": {
+        "main": {
+          "frames": 216,
+          "calls": 133.5,
+          "triangles": 361491,
+          "cpuMs": 1.276
+        },
+        "mirror": {
+          "frames": 108,
+          "calls": 71.1,
+          "triangles": 237369,
+          "cpuMs": 1.26
+        },
+        "shadow": {
+          "frames": 3,
+          "calls": 6,
+          "triangles": 157572,
+          "cpuMs": 0.467
+        },
+        "post": {
+          "frames": 216,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.057
+        }
+      },
+      "triangles": 361491,
+      "memory": {
+        "geometries": 137,
+        "textures": 30
+      },
+      "progress": [
+        20.0399263,
+        0,
+        0
+      ],
+      "heap": 59876214
+    },
+    {
+      "name": "Gate and gesture",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 102,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 162.7,
+      "passes": {
+        "main": {
+          "frames": 102,
+          "calls": 118.3,
+          "triangles": 360061,
+          "cpuMs": 1.747
+        },
+        "mirror": {
+          "frames": 51,
+          "calls": 80.2,
+          "triangles": 284173,
+          "cpuMs": 1.739
+        },
+        "shadow": {
+          "frames": 5,
+          "calls": 6,
+          "triangles": 157572,
+          "cpuMs": 0.42
+        },
+        "post": {
+          "frames": 102,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.062
+        }
+      },
+      "triangles": 360061,
+      "memory": {
+        "geometries": 138,
+        "textures": 30
+      },
+      "progress": [
+        42.35572586369648,
+        0,
+        0
+      ],
+      "heap": 53898241
+    },
+    {
+      "name": "Assisted turn",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 186,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 157,
+      "passes": {
+        "main": {
+          "frames": 186,
+          "calls": 109.3,
+          "triangles": 340934,
+          "cpuMs": 1.362
+        },
+        "mirror": {
+          "frames": 93,
+          "calls": 86.8,
+          "triangles": 291074,
+          "cpuMs": 1.613
+        },
+        "shadow": {
+          "frames": 7,
+          "calls": 7.3,
+          "triangles": 175185,
+          "cpuMs": 0.214
+        },
+        "post": {
+          "frames": 186,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.046
+        }
+      },
+      "triangles": 340934,
+      "memory": {
+        "geometries": 140,
+        "textures": 30
+      },
+      "progress": [
+        81.29868484638327,
+        0,
+        0
+      ],
+      "heap": 65864077
+    },
+    {
+      "name": "Change seat",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 78,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 195.1,
+      "passes": {
+        "main": {
+          "frames": 78,
+          "calls": 147.3,
+          "triangles": 369152,
+          "cpuMs": 1.297
+        },
+        "mirror": {
+          "frames": 39,
+          "calls": 86.8,
+          "triangles": 310703,
+          "cpuMs": 1.633
+        },
+        "shadow": {
+          "frames": 3,
+          "calls": 9,
+          "triangles": 170756,
+          "cpuMs": 0.3
+        },
+        "post": {
+          "frames": 78,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.042
+        }
+      },
+      "triangles": 369152,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        96.8977407500255,
+        0,
+        0
+      ],
+      "heap": 56624536
+    },
+    {
+      "name": "Two-hand sweep",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 72,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 194.7,
+      "passes": {
+        "main": {
+          "frames": 72,
+          "calls": 146.6,
+          "triangles": 357498,
+          "cpuMs": 1.285
+        },
+        "mirror": {
+          "frames": 36,
+          "calls": 86.8,
+          "triangles": 309027,
+          "cpuMs": 1.258
+        },
+        "shadow": {
+          "frames": 4,
+          "calls": 12.5,
+          "triangles": 198486,
+          "cpuMs": 0.35
+        },
+        "post": {
+          "frames": 72,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.044
+        }
+      },
+      "triangles": 357498,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        110.98871804506138,
+        1,
+        0
+      ],
+      "heap": 74444114
+    },
+    {
+      "name": "Impact and block",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 180,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 186.8,
+      "passes": {
+        "main": {
+          "frames": 180,
+          "calls": 142.3,
+          "triangles": 344200,
+          "cpuMs": 1.539
+        },
+        "mirror": {
+          "frames": 90,
+          "calls": 80.7,
+          "triangles": 304456,
+          "cpuMs": 1.786
+        },
+        "shadow": {
+          "frames": 1,
+          "calls": 13,
+          "triangles": 201196,
+          "cpuMs": 0.2
+        },
+        "post": {
+          "frames": 180,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.049
+        }
+      },
+      "triangles": 344200,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        111.78613537599571,
+        1,
+        -1
+      ],
+      "heap": 62683384
+    },
+    {
+      "name": "Switch to High",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 84,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 175.1,
+      "passes": {
+        "main": {
+          "frames": 84,
+          "calls": 136.1,
+          "triangles": 365047,
+          "cpuMs": 1.629
+        },
+        "mirror": {
+          "frames": 42,
+          "calls": 69.9,
+          "triangles": 231182,
+          "cpuMs": 2.224
+        },
+        "shadow": {
+          "frames": 1,
+          "calls": 6,
+          "triangles": 156372,
+          "cpuMs": 0.1
+        },
+        "post": {
+          "frames": 84,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.038
+        }
+      },
+      "triangles": 365047,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 68874580
+    },
+    {
+      "name": "High idle",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 180,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 175,
+      "passes": {
+        "main": {
+          "frames": 180,
+          "calls": 136.2,
+          "triangles": 365508,
+          "cpuMs": 1.732
+        },
+        "mirror": {
+          "frames": 90,
+          "calls": 69.6,
+          "triangles": 229415,
+          "cpuMs": 2.061
+        },
+        "post": {
+          "frames": 180,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.045
+        }
+      },
+      "triangles": 365508,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 76115196
+    },
+    {
+      "name": "Switch to Low",
+      "res": [
+        1025,
+        576
+      ],
+      "mode": 0,
+      "n": 77,
+      "fps": 55,
+      "low": 7.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 133.3,
+      "draws": 147.4,
+      "passes": {
+        "main": {
+          "frames": 77,
+          "calls": 136.5,
+          "triangles": 365875,
+          "cpuMs": 3.822
+        },
+        "mirror": {
+          "frames": 12,
+          "calls": 69,
+          "triangles": 228231,
+          "cpuMs": 2.158
+        },
+        "shadow": {
+          "frames": 1,
+          "calls": 6,
+          "triangles": 156372,
+          "cpuMs": 0.5
+        },
+        "post": {
+          "frames": 1,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0
+        }
+      },
+      "triangles": 365875,
+      "memory": {
+        "geometries": 144,
+        "textures": 28
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 70098846
+    },
+    {
+      "name": "Low idle",
+      "res": [
+        1025,
+        576
+      ],
+      "mode": 0,
+      "n": 180,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 146.3,
+      "passes": {
+        "main": {
+          "frames": 180,
+          "calls": 136.2,
+          "triangles": 365539,
+          "cpuMs": 2.159
+        },
+        "mirror": {
+          "frames": 26,
+          "calls": 69.7,
+          "triangles": 229438,
+          "cpuMs": 2.423
+        }
+      },
+      "triangles": 365539,
+      "memory": {
+        "geometries": 144,
+        "textures": 28
+      },
+      "progress": [
+        0,
+        0,
+        0
+      ],
+      "heap": 76070906
+    },
+    {
+      "name": "Low driving",
+      "res": [
+        1025,
+        576
+      ],
+      "mode": 0,
+      "n": 204,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.8,
+      "p99": 16.8,
+      "draws": 144.6,
+      "passes": {
+        "main": {
+          "frames": 204,
+          "calls": 134.4,
+          "triangles": 363732,
+          "cpuMs": 2.035
+        },
+        "mirror": {
+          "frames": 29,
+          "calls": 71,
+          "triangles": 237169,
+          "cpuMs": 2.2
+        },
+        "shadow": {
+          "frames": 3,
+          "calls": 6,
+          "triangles": 157572,
+          "cpuMs": 0.333
+        }
+      },
+      "triangles": 363732,
+      "memory": {
+        "geometries": 144,
+        "textures": 28
+      },
+      "progress": [
+        17.874126400000037,
+        0,
+        0
+      ],
+      "heap": 60062054
+    },
+    {
+      "name": "Back to Auto",
+      "res": [
+        1707,
+        960
+      ],
+      "mode": 2,
+      "n": 78,
+      "fps": 60,
+      "low": 59.5,
+      "p50": 16.7,
+      "p95": 16.7,
+      "p99": 16.8,
+      "draws": 160.9,
+      "passes": {
+        "main": {
+          "frames": 78,
+          "calls": 119.1,
+          "triangles": 357036,
+          "cpuMs": 1.527
+        },
+        "mirror": {
+          "frames": 38,
+          "calls": 77.1,
+          "triangles": 278476,
+          "cpuMs": 1.589
+        },
+        "shadow": {
+          "frames": 4,
+          "calls": 6,
+          "triangles": 157572,
+          "cpuMs": 0.275
+        },
+        "post": {
+          "frames": 77,
+          "calls": 4,
+          "triangles": 4,
+          "cpuMs": 0.034
+        }
+      },
+      "triangles": 357036,
+      "memory": {
+        "geometries": 144,
+        "textures": 32
+      },
+      "progress": [
+        34.98862640000003,
+        0,
+        0
+      ],
+      "heap": 75033406
+    }
+  ]
+}

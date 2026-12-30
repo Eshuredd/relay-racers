@@ -1,0 +1,561 @@
+#wheelControls {
+  position: absolute;
+  inset: auto max(var(--edge), env(safe-area-inset-right)) var(--bottom)
+    max(var(--edge), env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#wheelControls div {
+  display: flex;
+  gap: clamp(5px, 1vw, 14px);
+}
+#wheelControls button {
+  pointer-events: auto;
+  font-size: clamp(16px, 2vw, 28px);
+  width: clamp(56px, 18vw, 98px);
+  height: clamp(56px, 10vh, 88px);
+  border-radius: 23px;
+}
+#wheelControls button.hard {
+  background: var(--honey);
+  color: var(--ink);
+}
+[data-pedal='slow'] {
+  background: #ff836e;
+  color: var(--ink);
+}
+[data-pedal='faster'] {
+  background: #8ce2cf;
+  color: var(--ink);
+}
+body:not([data-role='pip']) #onboard {
+  justify-content: end;
+}
+body[data-role='skipper'] #onboard {
+  bottom: 115px;
+}
+
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#onboard,
+body[data-role='skipper'] #onboard {
+  top: calc(var(--top) + clamp(56px, 5vw, 90px));
+  bottom: auto;
+}
+#seat {
+  min-height: 44px;
+}
+#meter {
+  pointer-events: none;
+}
+#dock {
+  --rx: min(242px, 39vw, 47dvh);
+  --ry: min(200px, max(137px, 25dvh));
+  --width: clamp(51px, calc(0.407 * var(--rx)), 98px);
+  --height: clamp(50px, calc(0.365 * var(--ry)), 72px);
+  background: none;
+  box-shadow: none;
+  border: none;
+  padding: 0;
+  z-index: 3;
+}
+#signs {
+  min-height: 54px;
+  min-width: 120px;
+  gap: 6px;
+  border-radius: 28px;
+  font-size: 21px;
+  background: linear-gradient(#ffe390, #ffbb35);
+  box-shadow:
+    inset 0 -4px #e28a29,
+    0 4px #101f30;
+  color: var(--ink);
+  padding: 0 18px 4px;
+}
+#signs svg {
+  width: 27px;
+}
+#signs[aria-expanded='true'] {
+  background: var(--panel);
+  box-shadow: var(--trim);
+  color: var(--paper);
+}
+#signs[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+#controls {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  display: block;
+}
+#controls:before {
+  content: '';
+  position: absolute;
+  width: calc(var(--rx) * 2.55);
+  height: calc(var(--ry) * 1.4);
+  background: radial-gradient(ellipse at 50% 100%, #081526de 30%, #0a1c2ca8 57%, #0a192b00 75%);
+  translate: -50% -89%;
+  pointer-events: none;
+  z-index: -1;
+}
+#controls:after {
+  content: 'Hold for hard turns';
+  position: absolute;
+  text-align: center;
+  translate: -50% -50%;
+  top: calc(-0.445 * var(--ry));
+  left: 0;
+  width: calc(1.02 * var(--rx));
+  color: var(--paper);
+  font: clamp(13px, 1.3vw, 18px) / 1.12 Lilita;
+  pointer-events: none;
+  text-shadow: 0 2px 3px #051323;
+}
+#controls .sign {
+  position: absolute;
+  left: calc(var(--x) * var(--rx));
+  top: calc(-1 * var(--y) * var(--ry));
+  translate: -50% -50%;
+  width: var(--width);
+  height: var(--height);
+  font-size: clamp(11px, calc(0.18 * var(--width)), 18px);
+  outline-offset: 2px;
+  animation: unfold 0.155s ease-out backwards;
+}
+@keyframes unfold {
+  from {
+    opacity: 0.2;
+    scale: 0.83;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+.sign[data-id='left'] {
+  --x: -1;
+  --y: 0.16;
+}
+.sign[data-id='slow'] {
+  --x: -0.72;
+  --y: 0.64;
+}
+.sign[data-id='straight'] {
+  --x: -0.255;
+  --y: 0.97;
+}
+.sign[data-id='faster'] {
+  --x: 0.255;
+  --y: 0.97;
+}
+.sign[data-id='stop'] {
+  --x: 0.72;
+  --y: 0.64;
+}
+.sign[data-id='right'] {
+  --x: 1;
+  --y: 0.16;
+}
+#controls .hard {
+  rotate: 0deg;
+  transform: none;
+  background: var(--honey);
+}
+#controls .hard span {
+  font-size: 0.84em;
+}
+#controls .down {
+  outline: 4px solid #ffc13a;
+}
+#prompt {
+  bottom: calc(var(--bottom) + 125px);
+}
+main:has(#signs[aria-expanded='true']) #prompt {
+  visibility: hidden;
+}
+#hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  translate: -50% 0;
+  width: max-content;
+  max-width: 92vw;
+  padding: 8px 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  background: var(--panel);
+  border-radius: 20px;
+  box-shadow: var(--trim);
+  line-height: 1.2;
+}
+#hint kbd {
+  display: grid;
+  margin-left: 4px;
+}
+#hint small {
+  color: var(--honey);
+  font-size: 0.96em;
+  margin-left: 5px;
+}
+#callout {
+  position: absolute;
+  left: var(--edge);
+  top: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: clamp(46px, 4.2vw, 76px);
+  gap: 6px;
+  width: max-content;
+  max-width: 28vw;
+  padding: 3px 12px 3px 3px;
+  color: var(--paper);
+  font-size: clamp(16px, 1.8vw, 32px);
+  line-height: 1.03;
+  background: var(--panel);
+  box-shadow: var(--trim);
+  border-radius: 50px 22px 22px 50px;
+  border: 2px solid var(--ink);
+  pointer-events: none;
+}
+#callout > svg {
+  height: 100%;
+  min-width: 30px;
+  background: var(--color);
+  border-radius: 50%;
+  scale: 1.12;
+}
+#callout i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 2px 6px;
+  min-width: 40px;
+  background: #fff1d9;
+  border-radius: 11px;
+  color: var(--ink);
+}
+#callout i svg {
+  height: 100%;
+  width: auto;
+  overflow: visible;
+  fill: var(--color);
+}
+#callout i.pair svg {
+  height: 80%;
+}
+#callout i.pair svg + svg {
+  margin-left: -3px;
+  translate: 0 13%;
+}
+#callout i.pair svg:first-child {
+  translate: 0 -13%;
+}
+main:has(#callout:not([hidden])) h1 {
+  visibility: hidden;
+}
+@media (max-width: 920px), (pointer: coarse) {
+  #controls .sign svg {
+    margin: 0;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 860px) and (orientation: portrait) {
+  #relay {
+    top: calc(100% + 7px);
+  }
+  #onboard,
+  body[data-role='skipper'] #onboard {
+    top: calc(var(--top) + 102px);
+  }
+  #meter {
+    width: clamp(54px, 20vw, 144px);
+    margin-left: -22px;
+  }
+  #distance {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  #seat {
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 3px;
+  }
+  #seat svg {
+    width: 20px;
+  }
+  #speed {
+    padding: 5px 10px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  #speed b {
+    font-size: 20px;
+  }
+  #callout {
+    max-width: calc(100vw - 198px);
+    height: 46px;
+    font-size: 16px;
+    gap: 4px;
+    padding-right: 6px;
+  }
+  #callout i {
+    padding: 3px;
+    min-width: 31px;
+  }
+  #callout i.pair svg {
+    height: 61%;
+  }
+}
+@media (max-width: 420px) {
+  #quality svg {
+    display: none;
+  }
+  #callout {
+    max-width: calc(100vw - 181px);
+  }
+  #seat span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #seat {
+    width: 44px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #dock {
+    --ry: clamp(119px, 35dvh, 156px);
+  }
+  #signs {
+    min-height: 46px;
+    min-width: 104px;
+    font-size: 17px;
+  }
+  #onboard,
+  body[data-role='skipper'] #onboard {
+    top: calc(var(--top) + 50px);
+  }
+  #prompt {
+    bottom: calc(var(--bottom) + 61px);
+  }
+  body[data-role='skipper'] #prompt {
+    bottom: calc(var(--bottom) + 82px);
+  }
+  #callout {
+    font-size: 14px;
+    gap: 4px;
+    padding-right: 6px;
+    height: 44px;
+  }
+}
+#signs:active,
+#signs:hover {
+  transform: none;
+}
+#controls:before {
+  height: calc(var(--ry) * 2.6);
+  translate: -50% -50%;
+  background: radial-gradient(ellipse at center, #081526e6 12%, #081526c2 50%, #08152600 71%);
+}
+#controls:after {
+  width: calc(0.91 * var(--rx));
+}
+#signs svg {
+  rotate: 180deg;
+}
+#signs[aria-expanded='true'] svg {
+  rotate: 0deg;
+}
+
+/* The wheel and pedals remain targetable even when the player is steering. */
+#wheelControls button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 3px 7px;
+  min-height: 53px;
+  box-shadow:
+    inset 0 2px #ffffff59,
+    inset 0 -5px #051c3540,
+    0 4px #091727;
+}
+#wheelControls button svg {
+  width: clamp(27px, 3vw, 45px);
+  height: clamp(20px, 2.2vw, 32px);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5px;
+}
+#wheelControls button small {
+  font-size: clamp(11px, 1.02vw, 17px);
+  font-weight: 400;
+}
+#wheelControls kbd {
+  font-size: 15px;
+}
+#wheelControls [data-pedal='faster'] svg {
+  height: 16px;
+}
+#wheelControls button.down {
+  background: #ffcd4b;
+  color: #102237;
+  transform: translateY(3px);
+}
+#wheelControls button.hard {
+  outline: 3px solid #ffffe8;
+  outline-offset: 2px;
+}
+#wheelControls button.hard svg {
+  filter: drop-shadow(6px 0 #071c326e);
+}
+body[data-role='dot'] #callout {
+  padding: 4px 7px;
+  height: clamp(60px, 6.6vw, 98px);
+}
+body[data-role='dot'] #callout i {
+  background: var(--paper);
+  margin-left: 4px;
+}
+body[data-role='dot'] #callout > svg {
+  height: 78%;
+}
+body[data-role='dot'] #callout i.pair svg {
+  height: 76%;
+}
+body[data-role='skipper'] #callout {
+  left: 50%;
+  translate: -50% 0;
+  top: calc(var(--top) + clamp(84px, 6.8vw, 146px));
+  gap: 10px;
+  max-width: 90vw;
+  background: #fff4d8;
+  color: var(--ink);
+  font: clamp(20px, 2.3vw, 42px) Titan;
+  padding-right: 20px;
+  box-shadow: 0 5px #081829;
+}
+body[data-role='skipper'] #callout i {
+  background: #f0dbb7;
+}
+body[data-role='skipper'] #callout > svg {
+  background: #82d8c8;
+}
+body[data-role='skipper'] #callout:after {
+  content: '';
+  position: absolute;
+  bottom: -12px;
+  left: 64%;
+  height: 16px;
+  width: 18px;
+  background: #fff4d8;
+  clip-path: polygon(0 0, 100% 0, 82% 100%);
+}
+body[data-role='skipper'] main:has(#callout:not([hidden])) h1 {
+  visibility: visible;
+}
+@media (max-aspect-ratio: 1/1) {
+  body[data-role='skipper'] #callout {
+    top: calc(var(--top) + 163px);
+  }
+  body[data-role='dot'] #callout {
+    height: 47px;
+    gap: 5px;
+  }
+  body[data-role='dot'] #callout i.pair svg {
+    height: 63%;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  body[data-role='skipper'] #callout {
+    top: calc(var(--top) + 68px);
+    height: 39px;
+  }
+  body[data-role='dot'] #callout {
+    height: 46px;
+  }
+  #wheelControls button {
+    height: 53px;
+    border-radius: 18px;
+    gap: 1px;
+  }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  #relay .role span {
+    display: none;
+  }
+  #relay {
+    left: 46%;
+  }
+}
+@media (max-width: 490px) {
+  #callout i.pair {
+    padding-inline: 2px;
+  }
+  #callout i.pair svg {
+    height: 62%;
+  }
+  #callout {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  body[data-role='pip'] #callout,
+  body[data-role='dot'] #callout {
+    gap: 2px;
+    font-size: 12px;
+    padding: 2px;
+  }
+  body[data-role='pip'] #callout > svg,
+  body[data-role='dot'] #callout > svg {
+    height: 26px;
+    min-width: 22px;
+  }
+  body[data-role='pip'] #callout i {
+    min-width: 24px;
+  }
+  body[data-role='pip'] #callout i svg {
+    width: 23px;
+  }
+  body[data-role='pip'] #callout i.pair svg {
+    width: 16px;
+  }
+  #wheelControls button small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 920px) {
+  #hint {
+    gap: 3px;
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  body[data-role='skipper'] main:not(.choosing) #callout {
+    font-size: 19px;
+    max-width: 90vw;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #hint small {
+    display: none;
+  }
+}
