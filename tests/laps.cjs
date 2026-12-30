@@ -49,7 +49,8 @@ async function pip(p) {
 async function follow(p, role, tapsOnly) {
   const dot = role === 'dot'
   let held,
-    turns = 0
+    turns = 0,
+    accelerations = 0
   const card = p.locator('#callout')
   for (let i = 0; i < (tapsOnly ? 60 : 30); i++) {
     await p.waitForFunction(
@@ -64,6 +65,7 @@ async function follow(p, role, tapsOnly) {
     assert(move, 'unexpected message ' + caption)
     assert.equal(await card.locator('.sr').count(), Number(dot))
     if (/left|right/i.test(move)) turns++
+    if (move === 'faster') accelerations++
     if (tapsOnly && move.startsWith('hard')) {
       const key = move === 'hardLeft' ? 'q' : 'e'
       await p.keyboard.press(key)
@@ -85,6 +87,7 @@ async function follow(p, role, tapsOnly) {
     )
   }
   if (held) await p.keyboard.up(held)
+  assert.equal(accelerations, tapsOnly ? 1 : 3)
   if (tapsOnly) assert(turns > 8)
   else assert.equal(turns, 8)
 }
@@ -94,6 +97,11 @@ async function run(role, tapsOnly = false) {
     const p = await browser.newPage({ viewport: { width: 1280, height: 720 } })
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
+    // Keep the 900 ms runs on the faster route, with both speed requests.
+    if (!tapsOnly && role !== 'pip')
+      await p.addInitScript((seat) => {
+        localStorage.setItem('van03.best.' + seat, JSON.stringify({ stars: 1, time: 125 }))
+      }, role)
     await p.goto(url)
     await p.locator('#loading').waitFor({ state: 'hidden' })
     await p.locator('#friends [data-role=' + role + ']').click()

@@ -5,8 +5,8 @@ export const callWindow = 2.6
 export const direction = (n) => (n < 0 ? (n < -1 ? 'hardLeft' : 'left') : n > 1 ? 'hardRight' : 'right')
 
 // Only the Spotter reads the route. This returns gestures, never steering inputs.
-export function makeSpotter(role, start) {
-  const boosts = [1, 4]
+export function makeSpotter(role, start, passed = false) {
+  const boosts = passed ? [1, 4] : []
   let index = 0,
     turning = false,
     next = start + 0.64,
@@ -59,7 +59,7 @@ export function makeSpotter(role, start) {
       return sign('straight', time)
     }
     // Ask for speed only in long, settled sections, away from the next sign.
-    if (boost < 2 && index === boosts[boost] && turning && r.s >= bend.start + 25 && time >= next) {
+    if (index === boosts[boost] && turning && r.s >= bend.start + 25 && time >= next) {
       boost++
       if (r.cruise < 21) return sign('faster', time)
     }

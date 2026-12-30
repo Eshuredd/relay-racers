@@ -5,15 +5,16 @@ import { advance, drive, collide, newRun, coneField, finish } from '../dist/cour
 
 // The human script consumes the gesture / spoken word only. Never read bends
 // or adjust position. Driver holds a direction until the next Straight call.
-function lap(role, reaction, ignore = false) {
+function lap(role, reaction, ignore = false, passed = true) {
   const r = newRun(),
     cones = coneField(),
-    sign = makeSpotter(role, 0)
+    sign = makeSpotter(role, 0, passed)
   const pending = [],
     events = []
   let held
-  for (let frame = 0; frame < 60 * 130 && !r.ended; frame++) {
-    const t = frame / 60,
+  let frames = 0
+  for (; frames < 60 * 130 && !r.ended; frames++) {
+    const t = frames / 60,
       move = sign(r, t)
     if (move) {
       events.push([Math.round(r.s), move])
@@ -46,9 +47,17 @@ function lap(role, reaction, ignore = false) {
     collide(r, cones, t)
     if (!ignore) assert.equal(r.blocked, 0, JSON.stringify(events))
   }
-  return { r, events }
+  return { r, events, elapsed: frames / 60 }
 }
 for (const role of ['dot', 'skipper']) {
+  test(role + ' first lap is clean with 1.3 s reaction', () => {
+    const { r, events, elapsed } = lap(role, 1.3, false, false)
+    assert(r.ended)
+    assert.equal(r.hits, 0)
+    assert(elapsed < 90)
+    assert.equal(events.filter((e) => e[1] === 'faster').length, 1)
+    assert.equal(events.filter((e) => e[1] === 'straight').length, 8)
+  })
   for (const sec of [0.3, 0.9, 1.12])
     test(role + ' can finish on cues with ' + sec + ' s reaction', () => {
       const { r, events } = lap(role, sec)

@@ -34,7 +34,7 @@ const cones = coneField(),
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
-const recordLap = records()
+const { recordLap, hasPassed } = records()
 let started, wrong, blocks, softAttempts
 let choosing = true
 let role = 'pip',
@@ -154,7 +154,7 @@ function reset() {
   releaseAll()
   fan.reset(role)
   if (role === 'skipper') window.speechSynthesis?.getVoices()
-  spotter = role === 'pip' ? null : makeSpotter(role, now)
+  spotter = role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
   outside.visible = role === 'pip'
   document.body.dataset.role = role
   $('wheelControls').hidden = role !== 'skipper'

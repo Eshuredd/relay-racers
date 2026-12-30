@@ -48,7 +48,7 @@ export function records() {
     byId('badge').hidden = !badge()
   }
   update()
-  return (role, result) => {
+  function recordLap(role, result) {
     const record = better(result, best[role])
     const earned = !badge()
     if (record) {
@@ -69,4 +69,5 @@ export function records() {
     byId('stars').setAttribute('aria-label', result.stars + ' out of 3 stars')
     ;[...byId('stars').children].forEach((s, i) => s.classList.toggle('won', i < result.stars))
   }
+  return { recordLap, hasPassed: (role) => Boolean(best[role]) }
 }
