@@ -122,7 +122,7 @@ export function buildCar(scene, camera) {
     // the Spotter’s arms, hide a call, or steer the van.
     controls.update(driver, r, dt, reduced, back)
     camera.rotation.y += look.yaw
-    camera.rotation.x += look.pitch
+    camera.rotation.x = clamp(camera.rotation.x + look.pitch, -1.49, 1.49)
     updateDaylight()
     reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver)
   }

@@ -148,7 +148,7 @@ function show(text, seconds = 1.25) {
   }
 }
 function tip() {
-  return touch ? '<small>Drag to look · Tap a friend to bonk</small>' : '<small>Click a friend or press Z / X to bonk</small>'
+  return touch ? '<small>Drag to look · Tap a friend to bonk</small>' : '<small>Aim and click to bonk · M for cursor</small>'
 }
 function idle() {
   if (run.ended) return ''
@@ -468,6 +468,7 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', releaseAll)
 function startSeat(selected) {
+  if (!room.active) look.capture()
   choosing = false
   role = selected
   unlock()
@@ -478,6 +479,7 @@ function startSeat(selected) {
 const picker = seatPicker(startSeat)
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
 function choose() {
+  look.release()
   choosing = true
   voice.cancel()
   releaseAll()
@@ -496,12 +498,12 @@ const room = roomUI({
     $('reset').hidden = false
     choose()
   },
-  unlock, clear: releaseAll, receive, outfit: showRewards.outfit
+  unlock, clear() { look.release(); releaseAll() }, receive, outfit: showRewards.outfit
 })
 $('choose').onclick = $('change').onclick = () => room.active ? room.menu() : choose()
 $('next').onclick = picker.next
 $('seat').onclick = switchSeat
-$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : reset()
+$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : (look.capture(), reset())
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -560,6 +562,7 @@ function frame(t) {
       room.publish({ ...run, elapsed, blocks, wrong }, run.ended)
     }
     if (run.ended && !ended) {
+      look.release()
       show('', 0)
       queue = []
       releaseAll()
