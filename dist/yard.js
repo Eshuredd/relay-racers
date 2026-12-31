@@ -92,6 +92,9 @@ function trainee(parent, tint) {
       if (!weight) continue
       let lift = 0, reach = 0
       switch (choice) {
+        case 'carry':
+          if (k === -1) reach = action.raised ? -2.06 : -0.85
+          break
         case 'shoot':
           lift = -0.26
           reach = -2.29

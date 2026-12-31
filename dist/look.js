@@ -65,7 +65,7 @@ export function freeLook(canvas, centre, enabled, tap, grab, orbit = () => null)
     const pos = locked() ? aim() : e
     const control = grab(pos)
     if (control) drag = { control, x: pos.clientX, y: pos.clientY }
-    else tap(pos.clientX, pos.clientY)
+    else tap(pos.clientX, pos.clientY, 'mouse')
   })
   window.addEventListener('mouseup', () => {
     if (drag?.control && drag.id == null) {
@@ -137,7 +137,7 @@ export function freeLook(canvas, centre, enabled, tap, grab, orbit = () => null)
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   return {
-    view, reset, cancel, capture, release,
+    view, reset, cancel, capture, release, turn,
     tick(dt) {
       if (lastOrbit !== orbit()) {
         lastOrbit = orbit()

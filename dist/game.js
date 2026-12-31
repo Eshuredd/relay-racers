@@ -64,7 +64,7 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
 })
 const look = freeLook(canvas, $('centre'),
   () => !emotes.open && (playing() || (walk.active && !$('room').open)),
-  (x, y) => emotes.self ? emotes.dismiss() : walk.active ? walk.interact() : bonk.tap(x, y),
+  (x, y, input) => emotes.self ? emotes.dismiss() : walk.active ? walk.interact(input) : bonk.tap(x, y),
   (e) => !emotes.self && playing() && role === 'skipper' && car.grab(e, wheel),
   () => emotes.self)
 let message = null
