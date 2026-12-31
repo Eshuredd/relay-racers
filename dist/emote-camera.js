@@ -1,4 +1,5 @@
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
+import { blocked } from './venues.js'
 
 // The lot and the parked van share an origin. When the player stands right
 // beside a door, find a clear angle along the van instead of filming through it.
@@ -7,7 +8,7 @@ export function lotAngle(action, x, z, yaw) {
     const dx = Math.sin(angle), dz = Math.cos(angle)
     for (let i = 1; i <= 16; i++) {
       const px = x + dx * i * 0.22, pz = z + dz * i * 0.22
-      if (Math.abs(px) < 1.77 && pz > -2.71 && pz < 2.55) return false
+      if (blocked(px, pz)) return false
     }
     return true
   }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { bake, ball, box, group, navy, gold, cream, red, print, put, ring, shadow, stick,
+import { bake, ball, box, group, navy, gold, cream, print, put, ring, shadow, stick,
   surface, tube, rng, signageAtlas, satin } from './models.js'
 import { courtX, centreZ, deck, hoopX, rimY } from './venues.js'
 

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { clamp, newRun } from './course.js'
 import { lotAngle } from './emote-camera.js'
+import { club } from './club.js'
+import { blocked, lobbyFloor } from './venues.js'
 import { yard } from './yard.js'
 
 const $ = byId
@@ -13,10 +15,13 @@ const places = [
     yaw: -Math.PI / 2, step: [-2.55, -0.26], color: 0xff937d }
 ]
 const codes = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
-  'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR']
+  'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR','KeyQ']
 
 export function practiceLot({ scene, camera, look, emotes, board, stand, menu, copy, publish, dress }) {
   const lot = yard(scene, places)
+  const activities = club(scene, notice)
+  const actionFor = (id) => emotes.walker(id) || activities.gesture(id)
+  const pose = [0, 0, 0, 0, 0]
   const main = document.querySelector('main')
   const keys = new Set()
   const stick = $('stick')
@@ -67,7 +72,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       main.classList.add('walking')
       document.activeElement?.blur()
       parked = { ...newRun(), gear: 0 }
-      $('race').setAttribute('aria-label', 'Walk around Van 03. Approach a marked door and press E to take that seat.')
+      $('race').setAttribute('aria-label', 'Walk to a marked door to get in, or follow the arrows to Bay Hoops or the Lucky Gull. Press E to interact.')
       $('yardNotice').hidden = true
       $('yardCode').hidden = !next
       $('yardMenu').textContent = next ? 'Room' : 'Back'
@@ -116,6 +121,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     active = false
     clear()
     lot.close()
+    activities.close()
     view.seat = room = player = target = layout = null
     view.taken.clear()
     main.classList.remove('walking')
@@ -124,6 +130,8 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     if (!enabled()) return
     if (view.seat) {
       if (!player.ready) board(view.seat)
+    } else if (activities.nearby) {
+      if (!emotes.self && !emotes.open) activities.play()
     } else if (target && !view.taken.has(target.id)) board(target.id)
   }
   function jump() {
@@ -157,6 +165,14 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = (e) => {
     if (finger === e.pointerId) neutral()
   }
+  let nextScroll = 0
+  $('race').addEventListener('wheel', (e) => {
+    if (!enabled() || !activities.atTable || emotes.open || emotes.self || !e.deltaY || e.ctrlKey) return
+    e.preventDefault()
+    if (performance.now() < nextScroll) return
+    nextScroll = performance.now() + 210
+    activities.cycle(Math.sign(e.deltaY))
+  }, { passive: false })
   // Mouse-only travel uses the secondary button. Looking is always free.
   $('race').addEventListener('mousedown', (e) => {
     if (e.button === 2 && enabled() && !view.seat) keys.add('MouseRight')
@@ -174,6 +190,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     if (e.code === 'KeyP') openMenu()
     if (e.code === 'KeyR' && room) copy()
     if (e.code === 'KeyE') interact()
+    if (e.code === 'KeyQ' && !view.seat && !emotes.open && !emotes.self) activities.cycle()
     if (e.code === 'KeyG' && view.seat) stand()
     if (e.code === 'Space') jump()
   })
@@ -192,18 +209,18 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     vx += ((side * cos - forward * sin) * scale - vx) * blend
     vz += ((-side * sin - forward * cos) * scale - vz) * blend
     // Slide along the van instead of getting stuck on its corners.
-    const nextX = clamp(x + vx * dt, -6.8, 6.8)
-    const nextZ = clamp(z + vz * dt, -7.4, 7.4)
-    const solid = (a, b) => Math.abs(a) < 1.93 && b > -2.88 && b < 2.71
-    if (!solid(nextX, z)) x = nextX
+    const nextX = x + vx * dt, nextZ = z + vz * dt
+    if (!blocked(nextX, z)) x = nextX
     else vx = 0
-    if (!solid(x, nextZ)) z = nextZ
+    if (!blocked(x, nextZ)) z = nextZ
     else vz = 0
     for (const cx of [-5.62, 5.62]) {
-      const d = Math.hypot(x - cx, z)
-      if (d < 0.61 && d > 0) {
-        x = cx + (x - cx) * 0.61 / d
-        z *= 0.61 / d
+      for (const cz of [-8, 0, 8]) {
+        const d = Math.hypot(x - cx, z - cz)
+        if (d < 0.61 && d > 0) {
+          x = cx + (x - cx) * 0.61 / d
+          z = cz + (z - cz) * 0.61 / d
+        }
       }
     }
     vy -= 14.6 * dt
@@ -213,7 +230,13 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     const sway = reduced || y ? 0 : Math.min(1, moving / 3.55)
     phase += moving * 2.55 * dt
     boost += ((reduced ? 0 : clamp((moving - 3.55) / 2.3, 0, 1)) - boost) * (1 - Math.exp(-dt * 8))
-    view.eye.set(x, 1.58 + y + 0.024 * sway * Math.sin(phase * 2), z)
+    const height = y + lobbyFloor(x)
+    pose[0] = x
+    pose[1] = z
+    pose[2] = height
+    pose[3] = look.view.yaw
+    pose[4] = look.view.pitch
+    view.eye.set(x, 1.58 + height + 0.024 * sway * Math.sin(phase * 2), z)
     view.roll = Math.sin(phase) * 0.008 * sway
     view.fov = 71 + clamp(1.3 - camera.aspect, 0, 1) * 29 + boost * 5
     const action = emotes.self
@@ -222,14 +245,13 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       const angle = lotAngle(action, x, z, look.view.yaw)
       // Turn the helmet towards the camera without changing movement axes.
       const yaw = (angle - Math.PI - 0.15) % (Math.PI * 2)
-      view.self = [x, z, y, yaw, 0]
-      if (room) publish(...view.self)
-    } else if (room) publish(x, z, y, look.view.yaw, look.view.pitch)
+      view.self = [x, z, height, yaw, 0]
+    }
   }
   function markers(display) {
     display.updateWorldMatrix(true, false)
     lot.labels(room, view.seat ? null : display, emotes.walker)
-    if (view.seat) return
+    if (view.seat || activities.nearby) { target = null; return }
     let nearest, best = Infinity
     const shown = []
     for (const [i, door] of places.entries()) {
@@ -240,7 +262,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       if (side && distance < best) { best = distance; nearest = door }
       if (emotes.self) continue
       point.set(door.x, 1.76, door.z).project(display)
-      tag.hidden = point.z > 1 || point.z < -1 || Math.abs(point.x) > 1.13 || Math.abs(point.y) > 1.12
+      tag.hidden = distance > 10 || point.z > 1 || point.z < -1 || Math.abs(point.x) > 1.13 || Math.abs(point.y) > 1.12
       if (tag.hidden) continue
       shown.push({ tag, door, side, distance, left: (point.x + 1) * innerWidth / 2, top: (1 - point.y) * innerHeight / 2 })
     }
@@ -274,10 +296,16 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   return {
     get active() { return active },
     get parked() { return parked },
-    view, update, leave, markers, interact, notice, position: lot.position,
+    view, update, leave, markers, interact, notice,
+    position(id, remotePose, record) {
+      lot.position(id, remotePose)
+      activities.receive(id, remotePose, record)
+    },
     tick(dt, reduced) {
       if (!view.seat) move(Math.min(dt, 0.06), reduced)
-      lot.draw(room, dt, reduced, emotes.walker, !view.seat && view.self)
+      activities.tick(room, view, pose, reduced, !!emotes.self)
+      if (room && !view.seat) publish(...(view.self || pose), activities.packet())
+      lot.draw(room, dt, reduced, actionFor, !view.seat && view.self)
       if (performance.now() > warningUntil) $('yardNotice').hidden = true
     }
   }

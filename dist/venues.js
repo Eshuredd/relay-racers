@@ -17,6 +17,7 @@ export const lobbyPoint = (x, z) => x >= -27.65 && x <= 19.6 && z >= -7.41 && z 
 
 export function blocked(x, z) {
   if (!lobbyPoint(x, z)) return true
+  if (Math.hypot(Math.abs(x) - 6.79, z - 4) < 0.38) return true
   if (Math.abs(x) < 1.93 && z > -2.88 && z < 2.71) return true
   if (x < -8.95) {
     if (x < -27.05 || z < 0.64 || z > 11.36) return true

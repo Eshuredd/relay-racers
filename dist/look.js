@@ -82,7 +82,7 @@ export function freeLook(canvas, centre, enabled, tap, grab, orbit = () => null)
       drag.control.move({ clientX: drag.x, clientY: drag.y })
       return
     }
-    if (!locked() && (cursor || e.target !== canvas)) {
+    if (!locked() && ((cursor && !orbit()) || e.target !== canvas)) {
       edge = 0
       return
     }

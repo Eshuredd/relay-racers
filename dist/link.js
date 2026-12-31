@@ -113,10 +113,10 @@ export function connection(initial, render, receive, lost, status, position, onE
       const pose = update.pose
       if (!Array.isArray(pose) || pose.length !== 5 || !pose.every(Number.isFinite)) return
       const [x, z, y, yaw, pitch] = pose
-      if (Math.abs(x) > 8 || Math.abs(z) > 10 || y < 0 || y > 2 ||
+      if (x < -27.66 || x > 19.61 || z < -7.42 || z > 12.62 || y < 0 || y > 2 ||
           Math.abs(yaw) > 7 || Math.abs(pitch) > 1.6) return
       seen.set(id, update.tick)
-      position?.(id, pose)
+      position?.(id, pose, update.activity)
       return
     }
     if (!member?.seat || !Array.isArray(update.events)) return
@@ -231,11 +231,12 @@ export function connection(initial, render, receive, lost, status, position, onE
       broadcast()
       if (!linked()) wake()
     },
-    walk(x, z, y, yaw, pitch) {
+    walk(x, z, y, yaw, pitch, activity) {
       if (closed || state.playing) return
       const time = performance.now()
       if (time - lastBroadcast < 66) return
       lastBroadcast = time
+      frame.activity = activity
       frame.pose = [x, z, y, yaw, pitch].map((n) => Math.round(n * 1000) / 1000)
       frame.tick++
       broadcast()

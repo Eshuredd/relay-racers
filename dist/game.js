@@ -475,6 +475,7 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', releaseAll)
 function startSeat(selected) {
+  if (walk.active) renderer.shadowMap.needsUpdate = true
   walk.leave()
   if (!room.active) look.capture()
   choosing = false
@@ -512,6 +513,7 @@ const walk = practiceLot({
   dress: showRewards.crew
 })
 function arrive() {
+  renderer.shadowMap.needsUpdate = true
   choosing = true
   voice.cancel()
   releaseAll()

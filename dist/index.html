@@ -63,16 +63,21 @@
     <span id="yardCount" role="status"></span>
     <button id="yardMenu" aria-keyshortcuts="P">Room</button>
   </div>
+  <nav id="directions" aria-label="Practice lot destinations">
+    <span id="west"><i aria-hidden="true"></i><span>Hoops</span></span>
+    <span id="east"><i aria-hidden="true"></i><span>Lucky Gull</span></span>
+  </nav>
   <div id="doors" aria-hidden="true"></div>
   <div id="yardNotice" hidden role="alert"></div>
   <div id="yardBottom">
     <div class="yardText"><strong id="yardHint"></strong><span id="yardHelp"></span></div>
+    <button id="diceCall" aria-keyshortcuts="Q" title="Change your prediction with Q, the scroll wheel or a tap" hidden>Low</button>
     <button id="enterSeat" aria-keyshortcuts="E" hidden>Get in</button>
     <button id="stepOut" aria-keyshortcuts="G" hidden>Step out</button>
   </div>
   <div id="stick" role="group" aria-label="Move. Push all the way to sprint."><i></i></div>
   <button id="hop" aria-keyshortcuts="Space">Jump</button>
-  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E board</span><span>B emotes · M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
+  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E interact</span><span>B emotes · M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
 </section>
 <div id="wheelControls" hidden>
 <div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M39 16H5M17 4 5 16l12 12"/></svg><kbd>A</kbd></button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M5 16h34M27 4l12 12-12 12"/></svg><kbd>D</kbd></button></div>

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { group, box, ball, shadow, bake, cream, navy, satin, ring } from './models.js'
+import { lobbyFloor } from './venues.js'
 import { clamp } from './course.js'
 
 // Until a seat assigns a character, each visitor wears a different driving
@@ -51,7 +52,9 @@ function trainee(parent, tint) {
     const distance = fresh ? 0 : Math.hypot(dx, dz)
     root.position.x += dx * blend
     root.position.z += dz * blend
-    suit.position.y += (y - suit.position.y) * blend
+    const floor = lobbyFloor(root.position.x)
+    root.position.y = floor
+    suit.position.y += (Math.max(0, y - lobbyFloor(x)) - suit.position.y) * blend
     shade.visible = suit.position.y < 0.55
     const angle = yaw + Math.PI - root.rotation.y
     root.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend
@@ -89,6 +92,13 @@ function trainee(parent, tint) {
       if (!weight) continue
       let lift = 0, reach = 0
       switch (choice) {
+        case 'shoot':
+          lift = -0.26
+          reach = -2.29
+          break
+        case 'roll':
+          if (k === -1) { lift = -0.24; reach = -1.43 }
+          break
         case 0:
           if (k === -1) { lift = 2.48 + 0.42 * bounce; reach = 0.31 }
           break

@@ -174,3 +174,98 @@ main:not(.walking) #yard,
   .door { font-size: 12px; width: 86px; padding: 4px }
   .door strong { font-size: 14px }
 }
+/* Venue directions follow the player's view, including on a narrow phone. */
+#directions {
+  position: absolute;
+  top: calc(var(--top) + 54px);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: clamp(14px,1.1vw,17px);
+}
+#directions > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 18px;
+  padding: 7px 12px;
+  background: #112237e8;
+  box-shadow: var(--trim);
+}
+#directions i {
+  width: 15px;
+  height: 16px;
+  background: #82ecda;
+  clip-path: polygon(50% 0,100% 100%,50% 76%,0 100%);
+}
+#directions #east i { background: #ffb2a4 }
+#yard.atClub #doors, body.emoting #yard.atClub #yardBottom, body.emoting #directions { display: none }
+#yard #diceCall {
+  min-height: 48px;
+  font-size: 1.1em;
+  border-radius: 26px;
+  background: linear-gradient(#abf6db,#67d8c6);
+  color: var(--ink);
+  box-shadow: inset 0 -4px #288c87, 0 3px #091828;
+}
+#diceCall::before {
+  content: 'Q';
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 6px;
+  padding: 3px 7px;
+  margin-right: 8px;
+}
+#yard.atClub button:disabled { opacity: .76; transform: none }
+#yard.atClub #yardBottom { bottom: calc(var(--bottom) + 38px) }
+main.walking:has(.onCourt) #aim {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 3px solid #fff8dc;
+  background: #10223735;
+}
+main.walking #aim.onTarget {
+  width: 18px;
+  height: 18px;
+  background: #87ffcfb0;
+  border-color: #87ffcf;
+  box-shadow: 0 0 0 2px #113a37, 0 0 15px #7fffcb;
+}
+body.emoting main.walking #aim, body:has(#emotePanel:not([hidden])) main.walking #aim { display: none }
+#yardNotice { z-index: 4; max-width: 90vw; width: max-content; top: 25% }
+@media (any-pointer:coarse), (max-width:740px) {
+  #yard.atClub #yardBottom { display: grid; grid-template-columns: auto auto; justify-content: center }
+  #yard.atClub .yardText { grid-column: 1 / -1 }
+  #yard.onCourt #enterSeat { grid-column: 1 / -1; justify-self: center; min-width: 120px }
+  #yard #diceCall { font-size: 16px; padding-inline: 11px }
+  #directions { font-size: 13px }
+  #directions > span { padding: 6px 9px; gap: 5px }
+}
+@media (any-pointer:coarse) {
+  #diceCall::before { display: none }
+  #yard.atClub:not(.inside) #yardBottom { bottom: var(--bottom) }
+}
+@media (max-width:540px) {
+  #directions { top: calc(var(--top) + 56px); max-width: calc(100vw - 128px) }
+  #directions > span { padding-inline: 7px }
+  #directions i { width: 12px; height: 13px }
+  #yard.atClub #yardBottom { max-width: 90vw; width: max-content }
+  #yard.atClub:not(.inside) #yardBottom { bottom: calc(var(--bottom) + 115px) }
+  #yardNotice { top: 21% }
+}
+@media (max-width:375px) {
+  #directions { left: var(--edge); translate: none; max-width: none }
+}
+@media (max-height:540px) and (orientation:landscape) {
+  #directions { top: var(--top) }
+  #yardCount { display: none }
+  #yardNotice { top: 22% }
+  #yard.atClub #yardBottom { padding: 5px; gap: 4px }
+}
+@media (max-height:540px) and (max-width:650px) and (orientation:landscape) {
+  #directions { top: calc(var(--top) + 50px) }
+  #yardNotice { top: 30% }
+}
