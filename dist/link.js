@@ -73,7 +73,7 @@ export async function request(body) {
   } finally { clearTimeout(timer) }
 }
 
-export function connection(initial, render, receive, lost, status) {
+export function connection(initial, render, receive, lost, status, position) {
   const { token, me, code } = initial
   let state, timer, busy = false, closed = false, urgent = false
   let serial = 0, seq = 0, acknowledged = 0, lastSync = performance.now()
@@ -92,8 +92,20 @@ export function connection(initial, render, receive, lost, status) {
     }
   }
   function incoming(id, update) {
-    if (closed || !state.playing || !update || update.round !== state.round) return
+    if (closed || !update || update.round !== state.round) return
     const member = state.players.find((p) => p.id === id)
+    if (!state.playing) {
+      // A relay copy may arrive after a newer direct packet.
+      if (!member || !Number.isSafeInteger(update.tick) || update.tick <= (seen.get(id) || 0)) return
+      const pose = update.pose
+      if (!Array.isArray(pose) || pose.length !== 5 || !pose.every(Number.isFinite)) return
+      const [x, z, y, yaw, pitch] = pose
+      if (Math.abs(x) > 8 || Math.abs(z) > 10 || y < 0 || y > 2 ||
+          Math.abs(yaw) > 7 || Math.abs(pitch) > 1.6) return
+      seen.set(id, update.tick)
+      position?.(id, pose)
+      return
+    }
     if (!member?.seat || !Array.isArray(update.events)) return
     let n = seen.get(id) || 0
     for (const event of update.events.slice(-16)) {
@@ -172,7 +184,7 @@ export function connection(initial, render, receive, lost, status) {
     } finally {
       busy = false
       if (!closed) {
-        const delay = jobs.length || urgent ? 0 : !state.playing ? 480 : linked() && performance.now() > recent ? 1750 : 90
+        const delay = jobs.length || urgent ? 0 : !state.playing ? (peers.size && !linked() ? 140 : 480) : linked() && performance.now() > recent ? 1750 : 90
         timer = setTimeout(sync, delay)
       }
     }
@@ -197,6 +209,15 @@ export function connection(initial, render, receive, lost, status) {
       if (frame.events.length > 16) frame.events.shift()
       broadcast()
       if (!linked()) wake()
+    },
+    walk(x, z, y, yaw, pitch) {
+      if (closed || state.playing) return
+      const time = performance.now()
+      if (time - lastBroadcast < 66) return
+      lastBroadcast = time
+      frame.pose = [x, z, y, yaw, pitch].map((n) => Math.round(n * 1000) / 1000)
+      frame.tick++
+      broadcast()
     },
     publish(van, finish) {
       if (!this.active) return

@@ -1,45 +1,101 @@
 import { clamp } from './course.js'
 
-// Drag to look around, or use I/J/K/L. Hold the view on release so a player can
-// look at a friend, then tap them without also holding the mouse button.
+// Relative mouse motion while captured, with hover look for embedded browsers
+// that deny pointer lock. Touch keeps a separate finger free for the joystick.
 export function freeLook(canvas, centre, enabled, tap, grab) {
   const view = { yaw: 0, pitch: 0 }
-  let drag
   const keys = new Set()
+  let touchInput = false
+  window.addEventListener('pointerdown', (e) => { touchInput = e.pointerType !== 'mouse' }, true)
+  window.addEventListener('keydown', () => { touchInput = false }, true)
+  const fine = matchMedia('(any-pointer:fine)')
+  const locked = () => document.pointerLockElement === canvas
+  let drag, cursor = false, edge = 0, home = 0, sensitivity = 1
+  try { sensitivity = clamp(Number(localStorage.getItem('van03.mouse')) || 1, 0.35, 2.5) } catch {}
   function turn(dx, dy) {
     view.yaw = (view.yaw - dx) % (Math.PI * 2)
-    view.pitch = clamp(view.pitch - dy, -0.91, 1.1)
-    centre.classList.toggle('turned', !!(view.yaw || view.pitch))
+    view.pitch = clamp(view.pitch - dy, -1.34, 1.36)
+    centre.classList.toggle('turned', view.yaw !== home || !!view.pitch)
   }
   function cancel() {
     keys.clear()
+    edge = 0
     drag?.control?.release()
-    if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
+    if (drag?.id != null && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
     drag = null
-    canvas.classList.remove('looking')
   }
-  function reset() {
+  function reset(yaw = 0) {
     cancel()
-    view.yaw = view.pitch = 0
+    home = view.yaw = yaw
+    view.pitch = 0
     centre.classList.remove('turned')
   }
-  centre.onclick = reset
+  function capture() {
+    cursor = false
+    edge = 0
+    if (!fine.matches || touchInput || locked()) return
+    try { canvas.requestPointerLock?.()?.catch(() => {}) } catch {}
+  }
+  function release() {
+    cursor = true
+    cancel()
+    if (locked()) document.exitPointerLock()
+  }
+  document.addEventListener('pointerlockchange', () => {
+    cancel()
+    if (locked() && cursor) return document.exitPointerLock()
+    cursor = !locked()
+    document.body.classList.toggle('captured', locked())
+  })
+  if (matchMedia('(pointer:coarse)').matches) {
+    centre.querySelector('.lookTip').textContent = 'Swipe to look'
+  }
+  centre.onclick = () => reset(home)
   canvas.oncontextmenu = (e) => e.preventDefault()
+  const aim = () => ({ clientX: innerWidth / 2, clientY: innerHeight / 2 })
+  canvas.addEventListener('mousedown', (e) => {
+    if (!enabled() || e.button !== 0 || drag || e.sourceCapabilities?.firesTouchEvents) return
+    e.preventDefault()
+    const pos = locked() ? aim() : e
+    const control = grab(pos)
+    if (control) drag = { control, x: pos.clientX, y: pos.clientY }
+    else tap(pos.clientX, pos.clientY)
+  })
+  window.addEventListener('mouseup', () => {
+    if (drag?.control && drag.id == null) {
+      drag.control.release()
+      drag = null
+    }
+  })
+  canvas.onmouseleave = () => { edge = 0 }
+  window.addEventListener('mousemove', (e) => {
+    if (!enabled() || drag?.id != null) return
+    if (drag?.control) {
+      drag.x = locked() ? clamp(drag.x + e.movementX, 0, innerWidth) : e.clientX
+      drag.y = locked() ? clamp(drag.y + e.movementY, 0, innerHeight) : e.clientY
+      drag.control.move({ clientX: drag.x, clientY: drag.y })
+      return
+    }
+    if (!locked() && (cursor || e.target !== canvas)) {
+      edge = 0
+      return
+    }
+    const scale = sensitivity * 0.00255
+    turn(e.movementX * scale, e.movementY * scale)
+    edge = locked() ? 0 : clamp((e.clientX - innerWidth + 36) / 36, 0, 1) - clamp((36 - e.clientX) / 36, 0, 1)
+  })
   canvas.onpointerdown = (e) => {
-    if (drag || !enabled() || ![0, 2].includes(e.button)) return
+    if (e.pointerType === 'mouse' || drag || !enabled()) return
     e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
-    const control = e.button === 0 ? grab(e) || null : null
-    drag = { id: e.pointerId, control, button: e.button, x: e.clientX, y: e.clientY, moved: false }
+    drag = { id: e.pointerId, control: grab(e), x: e.clientX, y: e.clientY, moved: false }
   }
   canvas.onpointermove = (e) => {
-    if (!drag || e.pointerId !== drag.id) return
+    if (drag?.id !== e.pointerId) return
     if (drag.control) return drag.control.move(e)
-    const dx = e.clientX - drag.x
-    const dy = e.clientY - drag.y
-    if (!drag.moved && Math.hypot(dx, dy) < 6) return
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return
     drag.moved = true
-    canvas.classList.add('looking')
     const scale = 3.8 / Math.min(canvas.clientWidth, canvas.clientHeight * 1.24)
     turn(dx * scale, dy * scale * 0.72)
     drag.x = e.clientX
@@ -48,25 +104,36 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
   canvas.onpointerup = (e) => {
     if (drag?.id !== e.pointerId) return
     canvas.onpointermove(e)
-    if (drag.control) drag.control.release()
-    else if (!drag.moved && drag.button === 0 && enabled()) tap(e.clientX, e.clientY)
+    const hit = !drag.control && !drag.moved && enabled()
+    drag.control?.release()
     drag = null
-    canvas.classList.remove('looking')
+    if (hit) tap(e.clientX, e.clientY)
   }
   canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
     if (drag?.id === e.pointerId) cancel()
   }
   window.addEventListener('keydown', (e) => {
     if (!enabled() || e.metaKey || e.altKey || e.ctrlKey) return
-    if (e.code === 'KeyC') reset()
+    if (e.code === 'KeyM' && !e.repeat) locked() || !cursor ? release() : capture()
+    if (e.code === 'Escape') release()
+    if (e.code === 'KeyC') reset(home)
+    if (e.code === 'Minus' || e.code === 'Equal') {
+      sensitivity = clamp(sensitivity + (e.code === 'Minus' ? -0.1 : 0.1), 0.35, 2.5)
+      try { localStorage.setItem('van03.mouse', sensitivity) } catch {}
+      const info = byId('sensitivity')
+      info.textContent = 'Mouse speed  ' + Math.round(sensitivity * 100) + '%'
+      info.hidden = false
+      clearTimeout(info.timer)
+      info.timer = setTimeout(() => { info.hidden = true }, 1200)
+    }
     if (['KeyI', 'KeyJ', 'KeyK', 'KeyL'].includes(e.code)) keys.add(e.code)
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   return {
-    view, reset, cancel,
+    view, reset, cancel, capture, release,
     tick(dt) {
-      if (!keys.size) return
-      turn((keys.has('KeyL') - keys.has('KeyJ')) * dt * 2.65,
+      if (!enabled() || (!keys.size && !edge)) return
+      turn((keys.has('KeyL') - keys.has('KeyJ') + (drag ? 0 : edge)) * dt * 2.65,
         (keys.has('KeyK') - keys.has('KeyI')) * dt * 1.85)
     }
   }

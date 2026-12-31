@@ -13,11 +13,14 @@
 <link rel="stylesheet" href="wardrobe.css">
 <link rel="stylesheet" href="cabin.css">
 <link rel="stylesheet" href="room.css">
+<link rel="stylesheet" href="walk.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <main class="choosing">
 <canvas id="race" aria-label="Practice Lot, from the Spotter’s seat"></canvas>
+<div id="aim" aria-hidden="true"></div>
+<div id="sensitivity" role="status" hidden></div>
 <div id="haze" aria-hidden="true"></div>
 <div class="sr" id="bonkStatus" role="status"></div>
 <header>
@@ -30,7 +33,7 @@
 </div></header>
 <section id="lobby" aria-labelledby="chooseTitle">
  <div id="badge" hidden>★ Van 03 crew</div><div class="banner"><h2 id="chooseTitle">Choose your seat</h2>
- <p>Get Van 03 through the driving test.</p></div>
+ <p>Walk to the van and take a seat to start.</p></div>
  <div id="friends" role="radiogroup" aria-label="Choose your seat">
  <button role="radio" data-role="pip">
  <span class="photo"><span id="startHere" hidden>Start here</span><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
@@ -53,6 +56,23 @@
  </div>
  <p id="brief" aria-live="polite"></p></div>
 </section>
+<section id="yard" aria-label="Driving school lobby">
+  <div id="yardTop">
+    <button id="yardCode" title="Copy room code" aria-keyshortcuts="R"><strong></strong><span>Copy</span></button>
+    <span id="yardCount" role="status"></span>
+    <button id="yardMenu" aria-keyshortcuts="P">Room</button>
+  </div>
+  <div id="doors" aria-hidden="true"></div>
+  <div id="yardNotice" hidden role="alert"></div>
+  <div id="yardBottom">
+    <div class="yardText"><strong id="yardHint"></strong><span id="yardHelp"></span></div>
+    <button id="enterSeat" aria-keyshortcuts="E" hidden>Get in</button>
+    <button id="stepOut" aria-keyshortcuts="G" hidden>Step out</button>
+  </div>
+  <div id="stick" role="group" aria-label="Move. Push all the way to sprint."><i></i></div>
+  <button id="hop" aria-keyshortcuts="Space">Jump</button>
+  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E board</span><span>M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
+</section>
 <div id="wheelControls" hidden>
 <div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M39 16H5M17 4 5 16l12 12"/></svg><kbd>A</kbd></button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M5 16h34M27 4l12 12-12 12"/></svg><kbd>D</kbd></button></div>
 <section id="gearbox" role="group" aria-label="Manual gears">
@@ -69,7 +89,7 @@
 <div id="prompt" role="status" aria-live="polite"></div>
 <div id="onboard">
 <button id="seat"><svg viewBox="0 0 32 32"><path d="M6 13H11L14 22H26V27H11ZM6 4H11V10H6Z" fill="currentColor"/><path d="M17 9H28L24 5M28 15H17L21 19"/></svg><span>Back seat</span><kbd>V</kbd></button>
-<button id="centre" aria-label="Centre view" aria-keyshortcuts="C" title="Drag to look around or use I J K L. Press C to centre."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg><span class="lookTip">Drag to look</span><span class="homeTip">Centre view</span><kbd>C</kbd></button>
+<button id="centre" aria-label="Centre view" aria-keyshortcuts="C" title="Move the mouse or use I J K L. C centres, M toggles the cursor, − and + adjust mouse speed."><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></svg><span class="lookTip">Mouse look</span><span class="homeTip">Centre view</span><kbd>C</kbd></button>
 <div id="speed"><b>0</b> km/h</div>
 </div>
 <div id="dock">
@@ -103,7 +123,7 @@
   <section id="entry">
     <div class="portraits" aria-hidden="true"></div>
     <h2 id="roomTitle">Play together</h2>
-    <p>Three friends, three devices, one van.</p>
+    <p>Walk to a door and get in. The lap starts when all three friends are seated.</p>
     <button id="createRoom" class="primary">Create room</button>
     <form id="joinRoom">
       <label for="invite">Have a room code?</label>
@@ -113,18 +133,17 @@
     <button id="roomBack">Back</button>
   </section>
   <section id="waiting" hidden>
-    <h2>Pick your seat</h2>
+    <h2>Practice lot</h2>
     <div class="codeRow"><strong id="roomCode"></strong><button id="copyCode">Copy code</button></div>
     <p id="roomCount" aria-live="polite"></p>
-    <div id="places" role="group" aria-label="Available seats"></div>
-    <p id="seatTip"></p>
-    <button id="ready" class="primary" disabled>Ready</button>
+    <p id="seatTip">Walk to a door and press E to board. The driver sits on the left, the spotter on the right and the caller in back.</p>
+    <button id="resumeWalk" class="primary">Back to the van</button>
   </section>
   <section id="roomMenu" hidden>
     <h2>Room <span id="currentCode"></span></h2>
     <p id="connectionType"></p>
     <button id="resumeLap" class="primary">Keep playing</button>
-    <button id="returnLobby">Return everyone to seats</button>
+    <button id="returnLobby">Return everyone to the lot</button>
   </section>
   <p id="roomError" role="alert"></p>
   <button id="leaveRoom" hidden>Leave room</button>

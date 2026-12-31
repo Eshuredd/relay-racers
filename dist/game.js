@@ -1,3 +1,4 @@
+import { practiceLot } from './walk.js'
 import { roomUI } from './room.js'
 import { bonks } from './bonk.js'
 import { freeLook } from './look.js'
@@ -60,8 +61,10 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   room.event('bonk', target)
   return true
 })
-const look = freeLook(canvas, $('centre'), playing, bonk.tap,
-  (e) => role === 'skipper' && car.grab(e, wheel))
+const look = freeLook(canvas, $('centre'),
+  () => playing() || (walk.active && !$('room').open),
+  (x, y) => walk.active ? walk.interact() : bonk.tap(x, y),
+  (e) => playing() && role === 'skipper' && car.grab(e, wheel))
 let message = null
 let run,
   now = 0,
@@ -148,7 +151,7 @@ function show(text, seconds = 1.25) {
   }
 }
 function tip() {
-  return touch ? '<small>Drag to look · Tap a friend to bonk</small>' : '<small>Click a friend or press Z / X to bonk</small>'
+  return touch ? '<small>Drag to look · Tap a friend to bonk</small>' : '<small>Aim and click to bonk · M for cursor</small>'
 }
 function idle() {
   if (run.ended) return ''
@@ -468,6 +471,8 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', releaseAll)
 function startSeat(selected) {
+  walk.leave()
+  if (!room.active) look.capture()
   choosing = false
   role = selected
   unlock()
@@ -475,9 +480,38 @@ function startSeat(selected) {
   last = performance.now()
   document.activeElement.blur()
 }
-const picker = seatPicker(startSeat)
+const picker = seatPicker((seat, quick) => {
+  if (quick) return startSeat(seat)
+  unlock()
+  look.capture()
+  arrive()
+  walk.update(null, seat)
+})
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
+const walk = practiceLot({
+  scene, camera, look,
+  board(seat) {
+    if (room.joined) return room.board(seat)
+    picker.boarded(seat)
+    startSeat(seat)
+  },
+  stand: () => room.stand(),
+  menu: () => room.joined ? room.menu() : choose(),
+  copy: () => room.copy(),
+  publish: (...pose) => room.walk(...pose),
+  dress: showRewards.crew
+})
+function arrive() {
+  choosing = true
+  voice.cancel()
+  releaseAll()
+  $('finish').hidden = $('callout').hidden = true
+  for (const cone of cones) cone.hit = false
+  last = performance.now()
+}
 function choose() {
+  walk.leave()
+  look.release()
   choosing = true
   voice.cancel()
   releaseAll()
@@ -485,6 +519,7 @@ function choose() {
   picker.show()
 }
 const room = roomUI({
+  walk, arrive, capture: look.capture,
   start(seat, players) {
     document.querySelector('main').classList.remove('choosing')
     showRewards.crew(players)
@@ -496,12 +531,19 @@ const room = roomUI({
     $('reset').hidden = false
     choose()
   },
-  unlock, clear: releaseAll, receive, outfit: showRewards.outfit
+  unlock, clear() { look.release(); releaseAll() }, receive, outfit: showRewards.outfit
 })
 $('choose').onclick = $('change').onclick = () => room.active ? room.menu() : choose()
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyP' && playing() && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) $('choose').click()
+})
 $('next').onclick = picker.next
 $('seat').onclick = switchSeat
-$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : reset()
+$('reset').onclick = $('again').onclick = () => {
+  if (room.active) return room.lobby()
+  look.capture()
+  reset()
+}
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -523,6 +565,21 @@ function frame(t) {
   const dt = clamp((t - last) / 1000, 0, 0.15)
   last = t
   if (choosing) {
+    if (walk.active && !document.hidden && !renderer.getContext().isContextLost()) {
+      const parked = walk.parked, view = walk.view
+      const reduced = preference.matches, tier = quality.level
+      now += dt
+      look.tick(dt)
+      walk.tick(dt, reduced)
+      outside.visible = !view.seat || view.seat === 'pip'
+      if (outside.visible) lot(parked, now, reduced, tier)
+      lighting(parked, false, tier)
+      car(parked, dt, now, false, null, null, false, reduced, renderer, tier, view.seat || 'pip', look.view, view)
+      walk.markers()
+      if (outside.visible) particles(parked, dt, false, reduced, camera, tier)
+      finishFrame.render(scene, camera, tier)
+      quality.frame(dt)
+    }
     requestAnimationFrame(frame)
     return
   }
@@ -560,6 +617,7 @@ function frame(t) {
       room.publish({ ...run, elapsed, blocks, wrong }, run.ended)
     }
     if (run.ended && !ended) {
+      look.release()
       show('', 0)
       queue = []
       releaseAll()

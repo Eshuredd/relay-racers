@@ -103,30 +103,6 @@
 }
 #invite:focus { outline: 3px solid #ffd45c }
 #room .codeRow button { white-space: nowrap; border-radius: 15px; padding-inline: 11px; min-height: 48px }
-#places { display: grid; gap: clamp(7px, 1.3dvh, 13px) }
-#places button {
-  color: var(--ink);
-  background: var(--cream);
-  border: 3px solid var(--ink);
-  padding: 0 10px 0 0;
-  display: grid;
-  gap: 9px;
-  grid-template-columns: auto 1fr auto;
-  text-align: left;
-  box-shadow: inset 0 -4px #d9ba8e, 0 3px #081a28;
-}
-#places button[aria-pressed=true] { border-color: var(--honey); background: #ffe69d }
-#places canvas {
-  height: clamp(48px, 9dvh, 76px);
-  width: clamp(51px, 20vw, 86px);
-  object-fit: cover;
-  border-radius: 18px 0 0 18px;
-}
-#places strong { font: 19px Titan; display: block }
-#places span { font-size: 14px }
-#places b { font-weight: 400; font-size: 15px; background: #95e6d5; border-radius: 20px; padding: 5px 9px }
-#places [disabled] b { color: var(--cream); background: #384f63 }
-#places [aria-pressed=true] b { color: var(--cream); background: #166862 }
 #room #roomError { color: #ffd39f; margin-top: 12px }
 #roomError:empty { display: none }
 #room #leaveRoom, #room #roomBack { margin: 8px auto 0; background: none; box-shadow: none; border: none; text-decoration: underline }
@@ -136,7 +112,7 @@
 @media (max-height: 540px) and (orientation: landscape) {
   #room { width: min(94vw, 660px); padding: 12px 18px }
   #waiting, #entry { grid-template-columns: 1fr 1.25fr; align-items: center; gap: 9px 16px !important }
-  #places { grid-row: 1 / 5; grid-column: 2 }
+  #waiting .codeRow { grid-column: 2 }
   #entry .portraits { display: none }
   #joinRoom { grid-column: 2; grid-row: 1 / 3; border: none; margin: 0; padding: 0 }
   #entry .fine { grid-column: 2; grid-row: 3 / 5 }

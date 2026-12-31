@@ -23,6 +23,10 @@ await mkdir('dist/server', { recursive: true })
 await mkdir('dist/.openai', { recursive: true })
 await copyFile('.openai/hosting.json', 'dist/.openai/hosting.json')
 await writeFile('dist/server/index.js', output)
+if (process.argv.includes('--build-only')) {
+  console.log('Packaged', Object.keys(assets).length, 'game assets')
+  process.exit(0)
+}
 const worker = (await import('../dist/server/index.js')).default
 for (const path of ['/', '/game.js', '/vendor/three.module.min.js', '/titan.ttf']) {
   const request = new Request('https://localhost' + path)

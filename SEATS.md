@@ -2,15 +2,27 @@
 
 [Open the gallery](review/index.html#seats) · [Art direction](ART_DIRECTION.md) · [Credits and licences](ASSETS.md)
 
-**Get Van 03 through the driving test.** Choose a friend with the arrow keys and Enter, or tap a portrait and Play solo. In solo play the computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
+**Get Van 03 through the driving test.** Choose a portrait and select **Play solo** to start on foot near that friend’s door. You can still walk to a different door. Getting in sets your role, and the computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
+
+## At the van
+
+Move the mouse to look around. Walk with **WASD** or the arrow keys. Hold **Shift** to run and press **Space** to jump. On a mouse alone, hold the right button to walk forward and left-click to get in when the door prompt appears. On a touchscreen, move with the left stick, swipe elsewhere to look, and tap **Get in**. Push the stick to its rim to run.
+
+| Approach | Press E to become | Your job |
+|---|---|---|
+| Left front door | Skipper | Drive |
+| Right front door | Pip | Spot the route |
+| Back door | Dot | Call out Pip’s signs |
+
+Left and right are from the driver’s point of view. The [control reference](https://progameguides.com/rv-there-yet/rv-there-yet-beginners-guide-tips/) informed the mouse, movement, jump and interaction bindings.
 
 ## Play together
 
-One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Each player picks a different seat and presses **Ready**. The lap starts when everyone is ready.
+One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Press **R** in the lot to copy the code. You’ll see the other players walking around in driving-school helmets. Each player boards through a different door. Getting in reserves that seat and marks you ready. Press **G** or tap **Step out** to change your mind before the third player boards. The last player getting in starts the lap.
 
 Pip signs Faster, Dot matches the gesture, and Skipper selects first gear and gives it gas. Skipper controls the shared van. The crew sees the same time, bumps and wrong calls. Hit a friend by clicking their head or portrait, or press Z or X. In rooms only a human can hit back. Each player brings their own gloves and hat. Skipper supplies the van charm.
 
-The crew button opens room options. Returning to seats regroups everyone. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. Inactive seats expire after 30 seconds. Room codes expire after two hours.
+Press **P** or use the Room or crew button for room options. Returning to the lot puts everyone back on foot. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. If someone leaves or reconnects, press **E** in your seat to confirm you’re ready again. Inactive seats expire after 30 seconds. Room codes expire after two hours.
 
 The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
 
@@ -36,7 +48,7 @@ A new item is available to the whole crew. **Wear it** equips the friend who jus
 
 [Watch the silent gameplay clip](review/cabin/relay-cabin.mp4) · [Glove hit](review/cabin/demo-bonk.jpg) · [Driver controls](review/cabin/demo-turn.jpg) · [Looking back](review/cabin/demo-glow.jpg) · [Phone](review/cabin/phone.jpg)
 
-Drag across the scene to look around. Right-drag works over the steering wheel and gear lever too. Release to hold that view. Use **I / J / K / L** to look up, left, down or right. Tap the crosshair or press **C** to centre the view. Pip can switch between **Passenger seat** and **Back seat** with the seat button or **V**. Changing seats centres the view.
+Move the mouse freely in every seat. Press **M** to switch between the aiming dot and the menu cursor. **Esc** releases the cursor. Adjust mouse sensitivity with **−** and **+**. If a browser blocks pointer lock, mouse movement over the game still turns the view, and holding the pointer near either edge keeps turning. Use **I / J / K / L** to look up, left, down or right. Tap the crosshair or press **C** to centre the view. Pip can switch between **Passenger seat** and **Back seat** with the seat button or **V**. Changing seats centres the view.
 
 Tap a friend’s head, including their hat, or select their portrait in the top row. **Z** and **X** target the other two friends in left-to-right portrait order. In solo play the computer friend wobbles, then swings back. A short white haze fades away. Reduced motion keeps the portrait feedback and a faint tint, skipping the swing, head wobble and camera movement. The exchange has its own cooldown and never changes faults, steering, signs or relay timing.
 
@@ -48,7 +60,7 @@ Tap a friend’s head, including their hat, or select their portrait in the top 
 | Dot, Caller | Pip’s hands and a silent picture of the pose | Match the gesture. Two gloves mean a hard turn. You have 2.6 seconds, or until a newer sign arrives. When blocked on a hard turn, hold the indicated key or rest on the corresponding glove. A third correct tap while stuck also makes the hard turn. A wrong call goes straight to Skipper. If you miss one, the current input continues. |
 | Skipper, Driver | Dot’s voice and caption, including her corrections | Start in neutral. Choose 1, then use W or Gas when Dot calls Faster. Hold the wheel rim, arrow pads, A/D or the left/right keys to steer. Release to straighten. S slows and Space stops. Tap Brake to slow or hold it to stop. |
 
-**Skipper’s manual gearbox** starts in neutral every lap. Drag the yellow lever, tap the numbered gear on the gate or bottom row, or use the number keys. E shifts up, Q shifts down and N or 0 selects neutral. First, second and third cap the van at about 47, 61 and 79 km/h. The throttle holds its setting. At the current gear’s limit, shift up on Dot’s next Faster call. Shifting down lowers the speed cap. Neutral cuts power. There is no automatic upshift. The other two seats still have a computer driver.
+**Skipper’s manual gearbox** starts in neutral every lap. Drag the yellow lever, tap the numbered gear on the gate or bottom row, or use the number keys. E shifts up, Q shifts down and N or 0 selects neutral. First, second and third cap the van at about 47, 61 and 79 km/h. The throttle holds its setting. At the current gear’s limit, shift up on Dot’s next Faster call. Shifting down lowers the speed cap. Neutral cuts power. There is no automatic upshift. In solo runs as Pip or Dot, the computer drives.
 
 **Pip and Dot** use Q and E for left and right, F for straight, W for faster, S for slow and Space for stop. Hold a turn for 380 ms for a hard turn. The first four signs have key hints on desktop. Hold Tab to see them again.
 

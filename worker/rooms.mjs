@@ -60,7 +60,7 @@ export async function rooms(request, db) {
     return fail('Try creating another room', 503)
   }
   if (typeof code !== 'string' || !codePattern.test(code)) return fail('Enter the six-character room code')
-  if (!['join', 'resume', 'seat', 'ready', 'sync', 'lobby', 'leave'].includes(action)) return fail('Unknown action')
+  if (!['join', 'resume', 'board', 'stand', 'seat', 'ready', 'sync', 'lobby', 'leave'].includes(action)) return fail('Unknown action')
   if (action !== 'join' && typeof token !== 'string') return fail('Join this room again', 403)
 
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -97,19 +97,25 @@ export async function rooms(request, db) {
       reset(room)
     } else if (action === 'lobby') {
       reset(room)
-    } else if (action === 'seat') {
+      for (const p of room.players) p.seat = null
+    } else if (action === 'stand') {
+      if (room.playing) return fail('The lap has started', 409)
+      self.seat = null
+      self.ready = false
+    } else if (action === 'seat' || action === 'board') {
+      if (action === 'board' && self.seat && self.seat !== seat) return fail('Step out first', 409)
       if (room.playing || !seats.includes(seat)) return fail('Pick an available seat', 409)
       if (room.players.some((p) => p !== self && p.seat === seat)) return fail('That seat is taken', 409)
       self.seat = seat
-      self.ready = false
+      self.ready = action === 'board'
       self.look = [4, 4, 3].map((max, i) => Number.isInteger(look?.[i]) && look[i] >= 0 && look[i] <= max ? look[i] : 0)
     } else if (action === 'ready') {
       if (room.playing || !self.seat || typeof ready !== 'boolean') return fail('Choose a seat first', 409)
       self.ready = ready
-      if (room.players.length === 3 && room.players.every((p) => p.ready)) {
-        room.playing = true
-        room.round++
-      }
+    }
+    if (!room.playing && room.players.length === 3 && room.players.every((p) => p.ready && p.seat)) {
+      room.playing = true
+      room.round++
     }
     const current = JSON.stringify(room)
     if (current !== row.roster) {

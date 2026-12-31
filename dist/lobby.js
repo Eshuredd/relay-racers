@@ -29,12 +29,12 @@ export function seatPicker(start) {
     $('brief').textContent = prompts[selected]
     if (focus) buttons[selected].focus({ preventScroll: true })
   }
-  function play() {
+  function play(quick = false) {
     try {
       localStorage.setItem('van03.seat', lineup[selected])
     } catch {}
     main.classList.remove('choosing')
-    start(lineup[selected])
+    start(lineup[selected], quick)
   }
   buttons.forEach((button, i) => (button.onclick = () => pick(i)))
   window.addEventListener('keydown', (e) => {
@@ -58,7 +58,7 @@ export function seatPicker(start) {
       if (!e.repeat) play()
     }
   })
-  $('play').onclick = play
+  $('play').onclick = () => play()
   $('surprise').onclick = async () => {
     if (shuffling) return
     const target = Math.floor(Math.random() * lineup.length)
@@ -74,15 +74,19 @@ export function seatPicker(start) {
       shuffling = false
     }
     pick(target, false)
-    play()
+    play(true)
   }
   return {
     get selected() {
       return lineup[selected]
     },
+    boarded(seat) {
+      pick(lineup.indexOf(seat), false)
+      try { localStorage.setItem('van03.seat', seat) } catch {}
+    },
     next() {
       pick(selected + 1, false)
-      play()
+      play(true)
     },
     show(focus = true) {
       main.classList.add('choosing')
