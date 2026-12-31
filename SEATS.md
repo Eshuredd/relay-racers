@@ -85,12 +85,6 @@ The computer Spotter allows for speed, 900 ms of human reaction and the addition
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
 
-## Crew emotes
-
-Press **B** or tap the smiley button while walking, waiting in a seat or racing. Choose **Wave**, **Laugh**, **Love**, **Oops**, **Dance** or **Sleep**. Hold B and flick the mouse toward an emote, then release to send. You can also tap a wedge or use the arrow keys and Enter. Press Esc or choose the centre to cancel.
-
-Friends see a short animation and a labelled reaction. In the van, head movements leave the crew’s hands free to sign and steer. Reduced motion keeps the reaction visible without the animation. The lap keeps running while the wheel is open.
-
 ## Wardrobe release checks
 
 The [release gallery](review/index.html#wardrobe) includes two outfits for every friend, all three seats, the phone picker and the new finish card. The [pose sheet](review/wardrobe/poses.jpg) shows the eight gestures across all five glove tints from Dot’s view. The pose sheet uses a scripted gesture sequence.
