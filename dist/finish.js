@@ -46,7 +46,8 @@ const finish = `
  uniform vec2 stepUV;
  uniform float bloom, ao;
  uniform sampler2D depth;
- float Z(vec2 uv){return .035/(1.000125-texture2D(depth,uv).x);}
+ uniform float nearPlane;
+ float Z(vec2 uv){return nearPlane/(1.-(1.-nearPlane/280.)*texture2D(depth,uv).x);}
  float ambient(vec2 uv){
    float z=Z(uv),occ=0.;
    vec2 radius=stepUV*clamp(24./z,3.,13.);
@@ -120,6 +121,7 @@ export function createFinish(renderer) {
       stepUV,
       glow: { value: a.texture },
       depth: { value: main.depthTexture },
+      nearPlane: { value: 0.035 },
       ao: { value: 1 },
       bloom: { value: 0.28 }
     },
@@ -146,6 +148,7 @@ export function createFinish(renderer) {
       vertical.uniforms.axis.value.set(0, 1 / y)
     },
     render(scene, camera, tier) {
+      final.uniforms.nearPlane.value = camera.near
       final.uniforms.ao.value = tier === 2 ? 1 : 0
       final.uniforms.bloom.value = tier && hdr ? 0.16 : 0
       renderer.setRenderTarget(main)
