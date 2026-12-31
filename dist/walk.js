@@ -1,0 +1,262 @@
+import * as T from 'three'
+import { clamp, newRun } from './course.js'
+import { yard } from './yard.js'
+
+const $ = byId
+const places = [
+  { id: 'pip', name: 'Pip', job: 'Spotter', where: 'Passenger door', x: 1.42, z: -0.26,
+    yaw: Math.PI / 2, step: [2.55, -0.26], color: 0xffbe49 },
+  { id: 'dot', name: 'Dot', job: 'Caller', where: 'Back door', x: 0, z: 2.36,
+    yaw: 0, step: [0, 3.42], color: 0x67e6cf },
+  { id: 'skipper', name: 'Skipper', job: 'Driver', where: 'Driver’s door', x: -1.42, z: -0.26,
+    yaw: -Math.PI / 2, step: [-2.55, -0.26], color: 0xff937d }
+]
+const codes = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
+  'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR']
+
+export function practiceLot({ scene, camera, look, board, stand, menu, copy, publish, dress }) {
+  const lot = yard(scene, places)
+  const main = document.querySelector('main')
+  const keys = new Set()
+  const stick = $('stick')
+  const point = new T.Vector3()
+  const view = { seat: null, taken: new Set(), eye: new T.Vector3(), roll: 0, fov: 73 }
+  const labels = places.map(({ id, name, job }) => {
+    const tag = document.createElement('div')
+    tag.className = 'door ' + id
+    tag.innerHTML = '<strong>' + job + '</strong><span>' + name + '</span>'
+    $('doors').append(tag)
+    return tag
+  })
+  let room, player, active = false, target, layout, parked
+  let x, z, vx, vz, y, vy, phase, boost, finger, stickX, stickY
+  let warningUntil = 0
+  const enabled = () => active && !$('room').open
+  function neutral() {
+    stickX = stickY = 0
+    finger = null
+    stick.firstElementChild.style.transform = ''
+  }
+  function clear() {
+    neutral()
+    keys.clear()
+    vx = vz = 0
+  }
+  function spawn(door, close) {
+    clear()
+    const distance = close ? 1.22 : 3.95
+    x = door.x + Math.sin(door.yaw) * distance
+    z = door.z + Math.cos(door.yaw) * distance
+    if (!close && door.x) z += 1.78
+    y = vy = phase = boost = 0
+    look.reset(Math.atan2(x - door.x, z - door.z))
+    look.view.pitch = -0.084
+    target = null
+  }
+  function notice(text) {
+    $('yardNotice').textContent = text
+    $('yardNotice').hidden = false
+    warningUntil = performance.now() + 2600
+  }
+  function update(next, preferred) {
+    const first = !active
+    if (first) {
+      active = true
+      main.classList.remove('choosing')
+      main.classList.add('walking')
+      document.activeElement?.blur()
+      parked = { ...newRun(), gear: 0 }
+      $('race').setAttribute('aria-label', 'Walk around Van 03. Approach a marked door and press E to take that seat.')
+      $('yardNotice').hidden = true
+      $('yardCode').hidden = !next
+      $('yardMenu').textContent = next ? 'Room' : 'Back'
+      $('yardCode').firstElementChild.textContent = next?.code || ''
+      const index = next ? next.players.findIndex((p) => p.id === next.me) : places.findIndex((p) => p.id === preferred)
+      spawn(places[Math.max(0, index)], false)
+    }
+    room = next
+    player = room?.players.find((p) => p.id === room.me)
+    const seat = player?.seat || null
+    const previous = view.seat
+    if (previous !== seat) {
+      clear()
+      if (seat) look.reset()
+      else spawn(places.find((door) => door.id === previous), true)
+      view.seat = seat
+      target = null
+    }
+    const signature = JSON.stringify(room?.players.map((p) => [p.seat, p.ready, p.look]) || [])
+    if (!first && layout === signature) return
+    layout = signature
+    view.taken.clear()
+    for (const p of room?.players || []) if (p.seat) view.taken.add(p.seat)
+    dress(room?.players)
+    $('yard').classList.toggle('inside', !!seat)
+    const count = room?.players.filter((p) => p.ready).length
+    $('yardCount').textContent = room ? room.players.length + '/3 joined  ·  ' + count + '/3 ready' : 'Solo practice'
+    $('stepOut').hidden = !seat
+    $('doors').hidden = !!seat
+    for (const [i, door] of places.entries()) {
+      const taken = view.taken.has(door.id)
+      labels[i].classList.toggle('taken', taken)
+      labels[i].lastElementChild.textContent = taken ? 'Taken' : door.name
+    }
+    if (seat) {
+      const door = places.find((d) => d.id === seat)
+      $('yardHint').textContent = door.name + ' · ' + door.job
+      $('enterSeat').hidden = player.ready
+      $('enterSeat').textContent = 'Ready'
+      $('yardHelp').textContent = player.ready ? 'Waiting for the other seats' : 'Press E when you’re ready'
+    }
+  }
+  function leave() {
+    if (!active) return
+    active = false
+    clear()
+    lot.close()
+    view.seat = room = player = target = layout = null
+    view.taken.clear()
+    main.classList.remove('walking')
+  }
+  function interact() {
+    if (!enabled()) return
+    if (view.seat) {
+      if (!player.ready) board(view.seat)
+    } else if (target && !view.taken.has(target.id)) board(target.id)
+  }
+  function jump() {
+    if (enabled() && !view.seat && y === 0) vy = 4.6
+  }
+  function openMenu() {
+    clear()
+    menu()
+  }
+  $('yardMenu').onclick = openMenu
+  $('yardCode').onclick = copy
+  $('enterSeat').onclick = interact
+  $('stepOut').onclick = stand
+  $('hop').onclick = jump
+  stick.onpointerdown = (e) => {
+    if (!enabled() || finger != null) return
+    e.preventDefault()
+    finger = e.pointerId
+    stick.setPointerCapture(finger)
+    stick.onpointermove(e)
+  }
+  stick.onpointermove = (e) => {
+    if (finger !== e.pointerId) return
+    const rect = stick.getBoundingClientRect()
+    const dx = e.clientX - rect.left - rect.width / 2, dy = e.clientY - rect.top - rect.height / 2
+    const max = rect.width * 0.32, length = Math.max(max, Math.hypot(dx, dy))
+    stickX = dx / length
+    stickY = dy / length
+    stick.firstElementChild.style.transform = 'translate(' + max * stickX + 'px,' + max * stickY + 'px)'
+  }
+  stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = (e) => {
+    if (finger === e.pointerId) neutral()
+  }
+  window.addEventListener('keydown', (e) => {
+    if (!enabled() || e.altKey || e.ctrlKey || e.metaKey || !codes.includes(e.code)) return
+    if (e.code === 'Space' && e.target.closest('button')) return
+    e.preventDefault()
+    if (e.repeat) return
+    keys.add(e.code)
+    if (e.code === 'KeyP') openMenu()
+    if (e.code === 'KeyR' && room) copy()
+    if (e.code === 'KeyE') interact()
+    if (e.code === 'KeyG' && view.seat) stand()
+    if (e.code === 'Space') jump()
+  })
+  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('blur', clear)
+  document.addEventListener('visibilitychange', clear)
+
+  function move(dt, reduced) {
+    const down = (a, b) => keys.has(a) || keys.has(b)
+    const side = down('KeyD','ArrowRight') - down('KeyA','ArrowLeft') + stickX
+    const forward = down('KeyW','ArrowUp') - down('KeyS','ArrowDown') - stickY
+    const speed = down('ShiftLeft','ShiftRight') || Math.hypot(stickX, stickY) > 0.94 ? 5.85 : 3.55
+    const scale = speed / Math.max(1, Math.hypot(side, forward))
+    const sin = Math.sin(look.view.yaw), cos = Math.cos(look.view.yaw)
+    const blend = 1 - Math.exp(-dt * (y ? 6 : 17))
+    vx += ((side * cos - forward * sin) * scale - vx) * blend
+    vz += ((-side * sin - forward * cos) * scale - vz) * blend
+    // Slide along the van instead of getting stuck on its corners.
+    const nextX = clamp(x + vx * dt, -6.8, 6.8)
+    const nextZ = clamp(z + vz * dt, -7.4, 7.4)
+    const solid = (a, b) => Math.abs(a) < 1.93 && b > -2.88 && b < 2.71
+    if (!solid(nextX, z)) x = nextX
+    else vx = 0
+    if (!solid(x, nextZ)) z = nextZ
+    else vz = 0
+    for (const cx of [-5.62, 5.62]) {
+      const d = Math.hypot(x - cx, z)
+      if (d < 0.61 && d > 0) {
+        x = cx + (x - cx) * 0.61 / d
+        z *= 0.61 / d
+      }
+    }
+    vy -= 14.6 * dt
+    y = Math.max(0, y + vy * dt)
+    if (!y) vy = 0
+    const moving = Math.hypot(vx, vz)
+    const sway = reduced || y ? 0 : Math.min(1, moving / 3.55)
+    phase += moving * 2.55 * dt
+    boost += ((reduced ? 0 : clamp((moving - 3.55) / 2.3, 0, 1)) - boost) * (1 - Math.exp(-dt * 8))
+    view.eye.set(x, 1.58 + y + 0.024 * sway * Math.sin(phase * 2), z)
+    view.roll = Math.sin(phase) * 0.008 * sway
+    view.fov = 71 + clamp(1.3 - camera.aspect, 0, 1) * 29 + boost * 5
+    if (room) publish(x, z, y, look.view.yaw, look.view.pitch)
+  }
+  function markers() {
+    if (view.seat) return
+    camera.updateWorldMatrix(true, false)
+    let nearest, best = Infinity
+    const shown = []
+    for (const [i, door] of places.entries()) {
+      const tag = labels[i]
+      const dx = x - door.x, dz = z - door.z
+      const distance = Math.hypot(dx, dz)
+      const side = door.x ? x * Math.sign(door.x) > 1.4 : z > 2.25
+      if (side && distance < best) { best = distance; nearest = door }
+      point.set(door.x, 1.76, door.z).project(camera)
+      tag.hidden = point.z > 1 || point.z < -1 || Math.abs(point.x) > 1.13 || Math.abs(point.y) > 1.12
+      if (tag.hidden) continue
+      shown.push({ tag, door, side, distance, left: (point.x + 1) * innerWidth / 2, top: (1 - point.y) * innerHeight / 2 })
+    }
+    target = best < 2.05 ? nearest : null
+    // Keep the near door attached to the handle and stack distant labels
+    // where two doors line up through the van windows.
+    const used = []
+    shown.sort((a, b) => a.distance - b.distance)
+    for (const item of shown) {
+      const { tag, door, side } = item
+      const left = clamp(item.left, 55, innerWidth - 55)
+      let top = clamp(item.top - 16, 97, innerHeight - 94)
+      while (used.some(([x, y]) => Math.abs(left - x) < 106 && Math.abs(top - y) < 63)) top -= 66
+      if (top < 80) { tag.hidden = true; continue }
+      used.push([left, top])
+      tag.style.transform = 'translate3d(' + Math.round(left) + 'px,' + Math.round(top) + 'px,0) translate(-50%,-100%)'
+      tag.classList.toggle('near', door === target)
+      tag.classList.toggle('far', !side)
+    }
+    const busy = target && view.taken.has(target.id)
+    const hint = target ? target.where + ' · ' + target.name : 'Walk up to a door'
+    const help = target ? (busy ? 'Seat taken · Try another door' : 'Board as ' + target.job) :
+      'Driver on the left · Spotter on the right · Caller at the back'
+    if ($('yardHint').textContent !== hint) $('yardHint').textContent = hint
+    if ($('yardHelp').textContent !== help) $('yardHelp').textContent = help
+    $('enterSeat').hidden = !target || busy
+    if (target) $('enterSeat').textContent = 'Get in · ' + target.job
+  }
+  return {
+    get active() { return active },
+    get parked() { return parked },
+    view, update, leave, markers, interact, notice, position: lot.position,
+    tick(dt, reduced) {
+      if (!view.seat) move(Math.min(dt, 0.06), reduced)
+      lot.draw(room, dt, reduced)
+      if (performance.now() > warningUntil) $('yardNotice').hidden = true
+    }
+  }
+}
