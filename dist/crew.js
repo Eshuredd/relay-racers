@@ -623,12 +623,79 @@ function perform(hand, k, move, t, amount, dt, narrow, back, facing) {
   hand.solve(0.28 + (curl - 0.28) * a, 0.17 - 0.045 * a)
 }
 
+// These arms live in the actor's frame, separate from the sign and
+// steering solvers. Their ordinary hand poses keep updating off camera.
+function seatedGesture(hand, side, { choice, time, weight }) {
+  const beat = Math.sin(time * 10), laugh = Math.sin(time * 21)
+  let x = 0.27, y = -0.61, z = 0.3, tilt = 0, curl = 0.22, pitch = -0.86
+  switch (choice) {
+    case 0:
+      if (side < 0) {
+        x = 0.5 + beat * 0.045
+        y = -0.055 + 0.04 * beat
+        z = 0.23
+        tilt = 0.46 * Math.sin(time * 15)
+        pitch = -0.08
+        curl = 0
+      }
+      break
+    case 1:
+      x = 0.17
+      y = -0.43 + 0.043 * laugh
+      z = 0.35
+      tilt = 0.45
+      pitch = -0.26
+      curl = 0.75
+      break
+    case 2:
+      x = 0.114
+      y = -0.405 + 0.026 * beat
+      z = 0.36
+      tilt = 0.46
+      pitch = 0
+      curl = 0.38
+      break
+    case 3:
+      x = 0.34
+      y = -0.16 + 0.028 * beat
+      z = 0.28
+      tilt = 0.25
+      pitch = -0.14
+      curl = 0
+      break
+    case 4:
+      x = 0.425 + 0.04 * Math.cos(time * 10)
+      y = -0.22 + side * 0.23 * beat
+      z = 0.24
+      tilt = -0.28 + beat * 0.2
+      pitch = -0.17
+      curl = 0.83
+      break
+    case 5:
+      x = 0.33 + side * 0.035
+      y = -0.29 + side * 0.086 + 0.02 * Math.sin(time * 4)
+      z = 0.3
+      tilt = side * -0.91
+      pitch = -0.2
+      break
+  }
+  hand.shoulder.set(side * 0.25, -0.41, 0.03)
+  hand.palm.position.set(side * 0.27, -0.61, 0.3)
+  hand.palm.position.x += ((choice === 5 ? -x : x * side) - hand.palm.position.x) * weight
+  hand.palm.position.y += (y + 0.61) * weight
+  hand.palm.position.z += (z - 0.3) * weight
+  hand.palm.rotation.set(-0.86 + (pitch + 0.86) * weight, 0, side * tilt * weight)
+  hand.solve(curl, 0.145)
+}
+
 export function cast(car) {
   // Each seat owns its body and both arms, even while the van is parked.
   const places = { skipper: group(car), dot: group(car), pip: group(car) }
   const [driver, caller, player] = Object.values(places).map((p, i) => actor(p, i))
-  const reach = group(places.pip)
-  const arms = [places.skipper, places.dot, reach].map((p, i) => sides.map((k) => arm(p, k, i)))
+  const working = Object.values(places).map((place) => group(place))
+  const reach = working[2]
+  const arms = working.map((p, i) => sides.map((k) => arm(p, k, i)))
+  const gestures = []
   const wheelPoint = new T.Vector3(),
     target = new T.Vector3()
   let old,
@@ -643,6 +710,8 @@ export function cast(car) {
     const facing = role === 'dot'
     caller.head.visible = !facing
     driver.head.visible = role !== 'skipper'
+    for (const rig of working) rig.visible = true
+    for (const rig of gestures) rig.visible = false
     reach.visible = role !== 'skipper'
     if (facing || role === 'skipper') inspection = true
     const fresh = old !== r
@@ -773,7 +842,17 @@ export function cast(car) {
   for (const [index, name] of ['skipper', 'dot', 'pip'].entries()) {
     const actor = [driver, caller, player][index]
     const figure = actor.root.clone()
+    const rig = group(actor.root)
+    const hands = sides.map((k) => arm(rig, k, index))
+    rig.visible = false
+    gestures.push(rig)
     friends[name] = {
+      root: actor.root,
+      gesture(action) {
+        working[index].visible = false
+        rig.visible = true
+        for (const [j, hand] of hands.entries()) seatedGesture(hand, sides[j], action)
+      },
       head: actor.head,
       figure,
       hat(index) {
@@ -781,7 +860,7 @@ export function cast(car) {
         wearHat(figure, index)
       },
       hand: arms[index][1].palm.clone(),
-      dye: (tint) => arms[index].forEach((arm) => arm.dye(tint))
+      dye: (tint) => [...arms[index], ...hands].forEach((arm) => arm.dye(tint))
     }
   }
   return { driver, caller, player, update, friends, places }

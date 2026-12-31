@@ -36,7 +36,7 @@ scene.add(outside)
 const particles = tyreFX(outside)
 const cones = coneField(),
   lot = buildLot(outside, cones),
-  car = buildCar(scene, camera, (friends) => emotes.pose(friends))
+  car = buildCar(scene, camera, (...args) => emotes.pose(...args))
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
@@ -63,7 +63,7 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   return true
 })
 const look = freeLook(canvas, $('centre'),
-  () => !emotes.open && (playing() || (walk.active && !$('room').open)),
+  () => !emotes.open && !emotes.self && (playing() || (walk.active && !$('room').open)),
   (x, y) => walk.active ? walk.interact() : bonk.tap(x, y),
   (e) => playing() && role === 'skipper' && car.grab(e, wheel))
 let message = null
@@ -223,6 +223,7 @@ function reset() {
 }
 function switchSeat() {
   if (choosing || run.ended || role !== 'pip') return
+  emotes.dismiss()
   look.reset()
   bonk.clear()
   back = !back
@@ -583,10 +584,11 @@ function frame(t) {
       outside.visible = !view.seat || view.seat === 'pip'
       if (outside.visible) lot(parked, now, reduced, tier)
       lighting(parked, false, tier)
-      car(parked, dt, now, false, null, null, false, reduced, renderer, tier, view.seat || 'pip', look.view, view)
-      walk.markers()
+      const display = car(parked, dt, now, false, null, null, false, reduced, renderer, tier,
+        view.seat || 'pip', look.view, view, emotes.self)
+      walk.markers(display)
       if (outside.visible) particles(parked, dt, false, reduced, camera, tier)
-      finishFrame.render(scene, camera, tier)
+      finishFrame.render(scene, display, tier)
       quality.frame(dt)
     }
     requestAnimationFrame(frame)
@@ -644,7 +646,8 @@ function frame(t) {
     }
     const impact = hits !== run.hits || (!blocked && run.blocked)
     lighting(run, impact, tier)
-    car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier, role, look.view)
+    const display = car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier,
+      role, look.view, null, emotes.self)
     bonk.tick(reduced)
     const speed = Math.round(run.speed * 3.6),
       meters = Math.floor(run.s)
@@ -659,7 +662,7 @@ function frame(t) {
       lastMeter = meters
     }
     if (outside.visible) particles(run, dt, impact, reduced, camera, tier)
-    finishFrame.render(scene, camera, tier)
+    finishFrame.render(scene, display, tier)
     quality.frame(dt)
   }
   requestAnimationFrame(frame)

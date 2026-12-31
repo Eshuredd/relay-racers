@@ -62,6 +62,7 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
   function remove(id) {
     reactions.get(id)?.node.remove()
     reactions.delete(id)
+    if (id === 'self') document.body.classList.remove('emoting')
   }
   function receive(id, role, index, choice) {
     if (!Number.isInteger(choice) || !emoteArt[choice] || !enabled()) return false
@@ -71,13 +72,21 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     if (old) remove(id)
     if (reactions.size >= 3) remove(reactions.keys().next().value)
     const { label, color, icon } = emoteArt[choice]
-    const who = id === 'self' ? 'You' : names[role] || helmets[index]
-    const node = document.createElement('div')
+    const mine = id === 'self'
+    const who = mine ? (matchMedia('(pointer:coarse)').matches ? 'Return' : 'Return · C') :
+      names[role] || helmets[index]
+    const node = document.createElement(mine ? 'button' : 'div')
+    if (mine) {
+      node.setAttribute('aria-label', label + ' · Return to first person')
+      node.setAttribute('aria-keyshortcuts', 'C')
+      node.onclick = () => remove('self')
+    }
     node.className = 'crewEmote'
     node.style.setProperty('--tint', color)
     node.innerHTML = icon + '<span><small></small>' + label + '</span>'
     node.querySelector('small').textContent = who
     $('reactions').append(node)
+    if (id === 'self') document.body.classList.add('emoting')
     reactions.set(id, { choice, start, node, role, time: 0, weight: 0 })
     return true
   }
@@ -122,6 +131,12 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
   }, true)
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+    if (e.code === 'KeyC' && panel.hidden && reactions.has('self')) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      remove('self')
+      return
+    }
     if (e.code === 'KeyB' && enabled()) {
       e.preventDefault()
       if (e.repeat) return
@@ -149,10 +164,24 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     heldAt = undefined
     if (chosen >= 0 || held > 320) choose(chosen)
   })
+  // The first press on the cinematic view returns to the original camera.
+  // Consume it before the first-person ray could hit a friend or move a lever.
+  function returnToSeat(e) {
+    if (!panel.hidden || !reactions.has('self') || e.button !== 0 || e.target !== $('race')) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    remove('self')
+  }
+  window.addEventListener('mousedown', returnToSeat, true)
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') returnToSeat(e)
+  }, true)
   document.addEventListener('pointerlockchange', () => { if (!locked()) close() })
   window.addEventListener('blur', close)
   return {
     get open() { return !panel.hidden },
+    get self() { return reactions.get('self') },
+    dismiss() { remove('self') },
     receive,
     clear() {
       close()
@@ -164,16 +193,21 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
       for (const [id, action] of reactions) {
         const age = now - action.start
         if (age >= duration) { remove(id); continue }
-        action.time = age / 1000
-        action.weight = reduced ? 0 : Math.min(1, age / 160, (duration - age) / 310)
+        action.time = reduced ? 0.79 : age / 1000
+        action.weight = reduced ? Number(id === 'self') : Math.min(1, age / 160, (duration - age) / 310)
         action.node.style.opacity = reduced ? 1 : Math.min(1, (duration - age) / 210)
       }
     },
     walker(id) { return reactions.get(id) },
     // Keep the cockpit reactions separate from the glove poses and controls.
-    pose(friends) {
-      for (const { role, choice, time, weight } of reactions.values()) {
+    pose(friends, walking, viewer) {
+      for (const [id, action] of reactions) {
+        const { role, choice, time, weight } = action
         if (!role || !weight) continue
+        // Only Pip's actual signs should reach Dot as hand signals.
+        if (id === 'self' || walking || (viewer !== 'skipper' && role !== 'pip')) {
+          friends[role].gesture(action)
+        }
         const head = friends[role].head
         const beat = Math.sin(time * 10)
         switch (choice) {
@@ -182,7 +216,10 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
           case 2: head.rotation.z += weight * (0.16 + 0.045 * Math.sin(time * 5)); break
           case 3: head.rotation.x -= weight * 0.17; head.rotation.y += weight * 0.12 * beat; break
           case 4: head.rotation.z += weight * 0.22 * beat; head.position.y += 0.04 * weight * beat ** 2; break
-          case 5: head.rotation.x += weight * (0.19 + 0.05 * Math.sin(time * 4)); break
+          case 5:
+            head.rotation.x += weight * (0.19 + 0.05 * Math.sin(time * 4))
+            head.rotation.z += weight * 0.33
+            break
         }
       }
     }

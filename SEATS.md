@@ -30,7 +30,9 @@ The room service uses a Cloudflare Worker and D1 for membership and message deli
 
 Press **B** or tap the smiley button while walking, waiting in a seat or racing. Choose **Wave**, **Laugh**, **Love**, **Oops**, **Dance** or **Sleep**. Hold B and flick the mouse toward an emote, then release to send. You can also tap a wedge or use the arrow keys and Enter. Press Esc or choose the centre to cancel.
 
-Friends see a short animation and a labelled reaction. In the van, head movements leave the crew’s hands free to sign and steer. Reduced motion keeps the reaction visible without the animation. The lap keeps running while the wheel is open.
+Sending an emote switches your camera to a third-person view of your character for about two seconds. In the lot you see your whole helmeted trainee. Inside the van you see your friend in their seat, wearing their chosen outfit. Skipper appears against black with the wheel. Press **C**, click the scene or tap **Return** to go back early. Your original view returns automatically when the emote ends.
+
+Friends see your reaction from their own cameras. Dot still sees Pip’s driving signs during an emote. With reduced motion, your character holds a pose. The lap keeps running while you choose or perform an emote.
 
 ## Wardrobe
 

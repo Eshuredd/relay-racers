@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { clamp, newRun } from './course.js'
+import { lotAngle } from './emote-camera.js'
 import { yard } from './yard.js'
 
 const $ = byId
@@ -215,11 +216,19 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     view.eye.set(x, 1.58 + y + 0.024 * sway * Math.sin(phase * 2), z)
     view.roll = Math.sin(phase) * 0.008 * sway
     view.fov = 71 + clamp(1.3 - camera.aspect, 0, 1) * 29 + boost * 5
-    if (room) publish(x, z, y, look.view.yaw, look.view.pitch)
+    const action = emotes.self
+    view.self = null
+    if (action) {
+      const angle = lotAngle(action, x, z, look.view.yaw)
+      // Turn the helmet towards the camera without changing movement axes.
+      const yaw = (angle - Math.PI - 0.15) % (Math.PI * 2)
+      view.self = [x, z, y, yaw, 0]
+      if (room) publish(...view.self)
+    } else if (room) publish(x, z, y, look.view.yaw, look.view.pitch)
   }
-  function markers() {
-    camera.updateWorldMatrix(true, false)
-    lot.labels(room, view.seat ? null : camera, emotes.walker)
+  function markers(display) {
+    display.updateWorldMatrix(true, false)
+    lot.labels(room, view.seat ? null : display, emotes.walker)
     if (view.seat) return
     let nearest, best = Infinity
     const shown = []
@@ -229,7 +238,8 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       const distance = Math.hypot(dx, dz)
       const side = door.x ? x * Math.sign(door.x) > 1.4 : z > 2.25
       if (side && distance < best) { best = distance; nearest = door }
-      point.set(door.x, 1.76, door.z).project(camera)
+      if (emotes.self) continue
+      point.set(door.x, 1.76, door.z).project(display)
       tag.hidden = point.z > 1 || point.z < -1 || Math.abs(point.x) > 1.13 || Math.abs(point.y) > 1.12
       if (tag.hidden) continue
       shown.push({ tag, door, side, distance, left: (point.x + 1) * innerWidth / 2, top: (1 - point.y) * innerHeight / 2 })
@@ -267,7 +277,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     view, update, leave, markers, interact, notice, position: lot.position,
     tick(dt, reduced) {
       if (!view.seat) move(Math.min(dt, 0.06), reduced)
-      lot.draw(room, dt, reduced, emotes.walker)
+      lot.draw(room, dt, reduced, emotes.walker, !view.seat && view.self)
       if (performance.now() > warningUntil) $('yardNotice').hidden = true
     }
   }

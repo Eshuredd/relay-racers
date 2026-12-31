@@ -124,6 +124,7 @@ main.walking ~ #emoteUI { --emoteTop: calc(var(--top) + 55px) }
   border-radius: 28px 28px 6px 28px;
   font: 16px/1 Lilita;
 }
+button.crewEmote { pointer-events: auto; min-height: 44px; text-align: left }
 .crewEmote svg { width: 40px }
 .crewEmote small { display: block; color: #264259; font: 13px/1.08 Lilita }
 .crewEmote.overhead {
@@ -178,3 +179,9 @@ main.walking ~ #emoteUI { --emoteTop: calc(var(--top) + 55px) }
   .crewEmote svg { width: 28px }
   .crewEmote small { font-size: 11px }
 }
+
+/* Keep the character clear of the aiming reticle and floating door labels. */
+body.emoting #aim, body.emoting #doors, body.emoting #walkKeys,
+body.emoting #yardBottom:has(#enterSeat[hidden]):has(#stepOut[hidden]),
+body.emoting #yardBottom .yardText { display: none }
+body.emoting #yardBottom { bottom: var(--bottom); background: none; border: none; box-shadow: none }
