@@ -17,7 +17,7 @@ export function lotAngle(action, x, z, yaw) {
     const angle = front + (i % 2 ? -1 : 1) * (Math.floor(i / 2) + 0.5) * Math.PI / 8
     if (clear(angle)) return action.angle = angle
   }
-  return front
+  return action.angle = front
 }
 
 export function emoteCamera(car) {

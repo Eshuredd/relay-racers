@@ -72,8 +72,15 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     if (old) remove(id)
     if (reactions.size >= 3) remove(reactions.keys().next().value)
     const { label, color, icon } = emoteArt[choice]
-    const who = id === 'self' ? 'You' : names[role] || helmets[index]
-    const node = document.createElement('div')
+    const mine = id === 'self'
+    const who = mine ? (matchMedia('(pointer:coarse)').matches ? 'Return' : 'Return · C') :
+      names[role] || helmets[index]
+    const node = document.createElement(mine ? 'button' : 'div')
+    if (mine) {
+      node.setAttribute('aria-label', label + ' · Return to first person')
+      node.setAttribute('aria-keyshortcuts', 'C')
+      node.onclick = () => remove('self')
+    }
     node.className = 'crewEmote'
     node.style.setProperty('--tint', color)
     node.innerHTML = icon + '<span><small></small>' + label + '</span>'
@@ -157,6 +164,18 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     heldAt = undefined
     if (chosen >= 0 || held > 320) choose(chosen)
   })
+  // The first press on the cinematic view returns to the original camera.
+  // Consume it before the first-person ray could hit a friend or move a lever.
+  function returnToSeat(e) {
+    if (!panel.hidden || !reactions.has('self') || e.button !== 0 || e.target !== $('race')) return
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    remove('self')
+  }
+  window.addEventListener('mousedown', returnToSeat, true)
+  window.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse') returnToSeat(e)
+  }, true)
   document.addEventListener('pointerlockchange', () => { if (!locked()) close() })
   window.addEventListener('blur', close)
   return {
