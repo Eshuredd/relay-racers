@@ -637,7 +637,7 @@ export function cast(car) {
     nod = 0,
     stress = 0,
     relief = 0
-  function update(r, dt, t, back, signal, msg, waiting, reduced, wheel, camera, lag, inspection, role) {
+  function update(r, dt, t, back, signal, msg, waiting, reduced, wheel, camera, lag, inspection, role, facingRear) {
     const facing = role === 'dot'
     caller.head.visible = !facing
     driver.head.visible = role !== 'skipper'
@@ -676,7 +676,11 @@ export function cast(car) {
     driver.root.rotation.y = 2.98
     caller.root.rotation.y = back ? -0.55 : Math.PI - 0.18
     player.root.rotation.y = Math.PI - 0.12
-    if (facing) {
+    if (facingRear) {
+      caller.root.position.set(0.7, 1.68, -0.15)
+      player.root.position.set(0, 1.77, 1.53)
+      player.root.rotation.y = Math.PI - 0.39
+    } else if (facing) {
       caller.root.position.set(0.12, 1.73, 1.48)
       player.root.position.set(0.69, 1.77, -0.12)
       player.root.rotation.y = -0.35

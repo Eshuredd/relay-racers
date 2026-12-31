@@ -376,9 +376,19 @@ function receive(from, { type, value, extra }) {
 function followVan(dt) {
   if (remote) {
     const newHits = remote.hits > run.hits
+    const prior = { s:run.s, x:run.x, yaw:run.yaw, wheel:run.wheel }
+    const blend = !remote.ended && !remote.blocked && !run.blocked &&
+      Math.abs(remote.s - run.s) < 4 && remote.speed > 0.5
+    const factor = room.direct ? 0.64 : 0.42
     const stopped = !run.blocked && remote.blocked
     for (const key of vanFields) {
       if (key in run) run[key] = remote[key]
+    }
+    if (blend) {
+      // Keep extrapolated displays smooth across uneven network intervals.
+      for (const key of ['s','x','yaw','wheel']) {
+        run[key] = prior[key] + (remote[key] - prior[key]) * factor
+      }
     }
     run.ended = remote.ended === true
     run.recovering = remote.recovering === true
@@ -399,7 +409,7 @@ function followVan(dt) {
       }
     }
     remote = null
-  } else if (!run.ended && now - receivedAt < 0.24 && run.s < finish - 6) {
+  } else if (!run.ended && now - receivedAt < 0.7 && run.s < finish - 6) {
     // Do not let local prediction award a finish or a road block.
     const predicted = { ...run }
     advance(predicted, dt)
@@ -491,7 +501,7 @@ const room = roomUI({
 $('choose').onclick = $('change').onclick = () => room.active ? room.menu() : choose()
 $('next').onclick = picker.next
 $('seat').onclick = switchSeat
-$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : reset
+$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : reset()
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')

@@ -64,6 +64,11 @@ const wait = (p,selector,text) => p.waitForFunction(([s,t]) => document.querySel
     await contact(dot,driver,2,'Dot')
     await contact(driver,pip,0,'Skipper')
     await pip.waitForTimeout(1220)
+    if (process.env.LAP) {
+      await pip.keyboard.press('v')
+      await pip.waitForTimeout(600)
+      await shot(dot,'caller-facing-rear')
+    }
     await pip.keyboard.press('w')
     await wait(dot,'#callout','Waving glove')
     assert(await driver.locator('#callout').isHidden())
@@ -75,6 +80,55 @@ const wait = (p,selector,text) => p.waitForFunction(([s,t]) => document.querySel
     await driver.keyboard.press('w')
     await Promise.all(pages.map(p=>p.waitForFunction(()=>Number(document.querySelector('#speed b').textContent)>10)))
     console.log('PASS sign, human call and manual start',await Promise.all(pages.map(p=>p.locator('#speed b').innerText())))
+    if (process.env.LAP) {
+      const { bends } = await import('../dist/course.js')
+      const reach = n => pip.waitForFunction(m => 948 - parseInt(document.querySelector('#distance').textContent) >= m,
+        n, { timeout: 15000 })
+      async function gesture(p, key, hard) {
+        if (!hard) return p.keyboard.press(key)
+        await p.keyboard.down(key)
+        await p.waitForTimeout(455)
+        await p.keyboard.up(key)
+      }
+      const read = (p, cue) => p.waitForFunction(cue => {
+        const el = document.querySelector('#callout')
+        return !el.hidden && el.querySelector('span')?.textContent === cue
+      }, cue, { timeout: 6500 })
+      for (const [i, bend] of bends.entries()) {
+        const left = bend.dir < 0, turn = left ? 'q' : 'e', steering = left ? 'a' : 'd'
+        const word = left ? 'left' : 'right'
+        await reach(bend.start - (bend.hard ? 29 : 22))
+        await gesture(pip, turn, bend.hard)
+        await read(dot, (bend.hard ? 'Two gloves sweeping ' : 'Finger pointing ') + word)
+        await dot.waitForTimeout(110)
+        await gesture(dot, turn, bend.hard)
+        await read(driver, bend.hard ? 'Hard ' + word : left ? 'Left' : 'Right')
+        await driver.waitForTimeout(120)
+        await driver.keyboard.down(steering)
+        if (!i) await Promise.all(pages.map((p,i)=>shot(p,'moving-'+i)))
+        await reach(bend.end - 13)
+        await pip.keyboard.press('f')
+        await read(dot, 'Upright palm')
+        await dot.keyboard.press('f')
+        await read(driver, 'Straight')
+        await driver.keyboard.up(steering)
+        console.log('Passed bend',i+1)
+      }
+      await Promise.all(pages.map(p=>p.locator('#finish').waitFor({timeout:15000})))
+      const results = await Promise.all(pages.map(p=>p.locator('.stats').innerText()))
+      assert.equal(new Set(results).size,1)
+      console.log('PASS identical crew finish',results[0])
+      await Promise.all(pages.map((p,i)=>shot(p,'team-finish-'+i)))
+      await pip.click('#again')
+      await Promise.all(pages.map(p=>p.locator('#waiting').waitFor()))
+      await Promise.all(pages.map(p=>p.click('#ready')))
+      await Promise.all(pages.map(p=>p.locator('#waiting').waitFor({state:'hidden'})))
+      assert.equal(await driver.locator('[data-gear="0"]').getAttribute('aria-pressed'),'true')
+      await pip.waitForTimeout(1250)
+      assert.equal(await pip.locator('#speed b').innerText(),'0')
+      assert(await dot.locator('#callout').isHidden())
+      console.log('PASS new round without stale hits, calls or movement')
+    } else {
     await pip.keyboard.press('q')
     await wait(dot,'#callout','Finger pointing left')
     await dot.keyboard.press('q')
@@ -86,6 +140,7 @@ const wait = (p,selector,text) => p.waitForFunction(([s,t]) => document.querySel
     await driver.keyboard.press('Space')
     await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#speed b').textContent === '0')))
     console.log('PASS shared stop')
+    }
     await driver.click('#choose')
     await driver.click('#returnLobby')
     await Promise.all(pages.map(p=>p.locator('#waiting').waitFor()))

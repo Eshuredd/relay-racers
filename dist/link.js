@@ -77,7 +77,7 @@ export function connection(initial, render, receive, lost, status) {
   const { token, me, code } = initial
   let state, timer, busy = false, closed = false, urgent = false
   let serial = 0, seq = 0, acknowledged = 0, lastSync = performance.now()
-  let frame, links = {}, lastBroadcast = 0
+  let frame, links = {}, lastBroadcast = 0, recent = 0
   const peers = new Map()
   const seen = new Map()
   const jobs = []
@@ -115,6 +115,7 @@ export function connection(initial, render, receive, lost, status) {
     if (start || lobby || !frame) {
       seen.clear()
       seq = acknowledged = lastBroadcast = 0
+      recent = performance.now() + 3200
       frame = { round: next.round, events: [], tick: 0 }
     }
     for (const [id, peer] of peers) {
@@ -171,7 +172,7 @@ export function connection(initial, render, receive, lost, status) {
     } finally {
       busy = false
       if (!closed) {
-        const delay = jobs.length || urgent ? 0 : !state.playing ? 550 : linked() ? 1750 : 90
+        const delay = jobs.length || urgent ? 0 : !state.playing ? 480 : linked() && performance.now() > recent ? 1750 : 90
         timer = setTimeout(sync, delay)
       }
     }
