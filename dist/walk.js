@@ -14,7 +14,7 @@ const places = [
 const codes = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
   'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR']
 
-export function practiceLot({ scene, camera, look, board, stand, menu, copy, publish, dress }) {
+export function practiceLot({ scene, camera, look, emotes, board, stand, menu, copy, publish, dress }) {
   const lot = yard(scene, places)
   const main = document.querySelector('main')
   const keys = new Set()
@@ -79,6 +79,7 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
     const seat = player?.seat || null
     const previous = view.seat
     if (previous !== seat) {
+      emotes.clear()
       clear()
       if (seat) look.reset()
       else spawn(places.find((door) => door.id === previous), true)
@@ -217,8 +218,9 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
     if (room) publish(x, z, y, look.view.yaw, look.view.pitch)
   }
   function markers() {
-    if (view.seat) return
     camera.updateWorldMatrix(true, false)
+    lot.labels(room, view.seat ? null : camera, emotes.walker)
+    if (view.seat) return
     let nearest, best = Infinity
     const shown = []
     for (const [i, door] of places.entries()) {
@@ -265,7 +267,7 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
     view, update, leave, markers, interact, notice, position: lot.position,
     tick(dt, reduced) {
       if (!view.seat) move(Math.min(dt, 0.06), reduced)
-      lot.draw(room, dt, reduced)
+      lot.draw(room, dt, reduced, emotes.walker)
       if (performance.now() > warningUntil) $('yardNotice').hidden = true
     }
   }

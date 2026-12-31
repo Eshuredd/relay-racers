@@ -26,6 +26,12 @@ Press **P** or use the Room or crew button for room options. Returning to the lo
 
 The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
 
+## Crew emotes
+
+Press **B** or tap the smiley button while walking, waiting in a seat or racing. Choose **Wave**, **Laugh**, **Love**, **Oops**, **Dance** or **Sleep**. Hold B and flick the mouse toward an emote, then release to send. You can also tap a wedge or use the arrow keys and Enter. Press Esc or choose the centre to cancel.
+
+Friends see a short animation and a labelled reaction. In the van, head movements leave the crew’s hands free to sign and steer. Reduced motion keeps the reaction visible without the animation. The lap keeps running while the wheel is open.
+
 ## Wardrobe
 
 Select a friend, open **Wardrobe** and choose a glove colour or hat. Their portrait shows the change immediately. **Reset look** restores that friend’s original gloves and hat. The Charms tab changes the mirror ornament for the whole van. **Reset charm** restores the orange.
@@ -78,6 +84,12 @@ The computer Spotter allows for speed, 900 ms of human reaction and the addition
 ## Passing and replay
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
+
+## Crew emotes
+
+Press **B** or tap the smiley button while walking, waiting in a seat or racing. Choose **Wave**, **Laugh**, **Love**, **Oops**, **Dance** or **Sleep**. Hold B and flick the mouse toward an emote, then release to send. You can also tap a wedge or use the arrow keys and Enter. Press Esc or choose the centre to cancel.
+
+Friends see a short animation and a labelled reaction. In the van, head movements leave the crew’s hands free to sign and steer. Reduced motion keeps the reaction visible without the animation. The lap keeps running while the wheel is open.
 
 ## Wardrobe release checks
 

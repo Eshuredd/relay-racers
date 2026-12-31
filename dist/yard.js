@@ -1,3 +1,4 @@
+import { Vector3 } from 'three'
 import { group, box, ball, shadow, bake, cream, navy, satin, ring } from './models.js'
 import { clamp } from './course.js'
 
@@ -5,7 +6,8 @@ import { clamp } from './course.js'
 // school helmet. All three rigs are reused when people leave or switch seats.
 function trainee(parent, tint) {
   const root = group(parent)
-  const suit = group(root)
+  const motion = group(root)
+  const suit = group(motion)
   const face = group(suit, 0, 1.55, 0)
   const shade = shadow(root, 0, 0, 1.38, 1.04)
   ball(suit, navy, 0, 0.88, 0, 0.30, 0.4, 0.235)
@@ -23,8 +25,8 @@ function trainee(parent, tint) {
     ball(face, cream, 0.124 * k, -0.012, 0.405, 0.034, 0.077, 0.019)
     ball(face, navy, 0.388 * k, -0.029, 0, 0.055, 0.122, 0.131)
     ball(face, cream, 0.424 * k, -0.029, 0, 0.03, 0.066, 0.071)
-    const arm = group(root, k * 0.32, 1.12, 0)
-    const leg = group(root, k * 0.153, 0.64, 0)
+    const arm = group(motion, k * 0.32, 1.12, 0)
+    const leg = group(motion, k * 0.153, 0.64, 0)
     ball(arm, tint, k * 0.036, -0.172, 0, 0.107, 0.26, 0.115)
     ball(arm, cream, k * 0.053, -0.436, 0.046, 0.126, 0.146, 0.123)
     ball(arm, cream, k * 0.026, -0.418, 0.154, 0.065)
@@ -38,7 +40,7 @@ function trainee(parent, tint) {
   bake(face, satin)
   bake(suit, satin)
   let stride = 0, pace = 0, owner
-  return (id, pose, dt, reduced) => {
+  function draw(id, pose, dt, reduced, action) {
     root.visible = !!pose
     if (!pose) { owner = null; return }
     const [x, z, y, yaw, pitch] = pose
@@ -57,13 +59,52 @@ function trainee(parent, tint) {
     pace += (clamp(distance * 4, 0, 1) - pace) * blend
     const swing = reduced ? 0 : Math.sin(stride) * pace * 0.63
     suit.rotation.z = swing * 0.04
+    const { choice, time = 0, weight = 0 } = action || {}
+    const beat = Math.sin(time * 10), bounce = Math.sin(time * 17)
+    // The emote rig sits between the network pose and the walk cycle.
+    // Its translation never changes collision or the player's actual height.
+    motion.position.y = 0
+    motion.rotation.set(0, 0, 0)
+    face.rotation.z = 0
+    if (choice === 1) {
+      motion.rotation.x = weight * (0.07 + 0.055 * bounce)
+      motion.position.y = weight * Math.abs(bounce) * 0.055
+    } else if (choice === 2) face.rotation.z = weight * 0.23
+    else if (choice === 3) motion.rotation.x = -0.14 * weight
+    else if (choice === 4) {
+      motion.position.y = 0.13 * weight * beat ** 2
+      motion.rotation.y = weight * 0.34 * Math.cos(time * 10)
+      motion.rotation.z = weight * beat * 0.105
+    } else if (choice === 5) {
+      face.rotation.z = weight * 0.38
+      motion.rotation.x = weight * (0.13 + Math.sin(time * 4) * 0.03)
+    }
     for (const { k, arm, leg } of limbs) {
       arm.position.y = 1.12 + suit.position.y
       leg.position.y = 0.64 + suit.position.y
-      arm.rotation.x = k * swing - 0.16
+      arm.rotation.set(k * swing - 0.16, 0, 0)
       leg.rotation.x = -k * swing - suit.position.y * 0.56
+      if (!weight) continue
+      let lift = 0, reach = 0
+      switch (choice) {
+        case 0:
+          if (k === -1) { lift = 2.48 + 0.42 * bounce; reach = 0.31 }
+          break
+        case 1: lift = -0.53; reach = -1.54 + 0.19 * bounce; break
+        case 2: lift = -0.73; reach = -1.8; break
+        case 3: lift = -0.15; reach = -2.25; break
+        case 4:
+          lift = 1.67 + k * beat * 1.14
+          leg.rotation.x -= Math.max(0, k * beat) * 0.74 * weight
+          break
+        case 5: lift = -0.57; reach = -1.04; break
+      }
+      arm.rotation.z = k * weight * lift
+      arm.rotation.x += weight * (reach - arm.rotation.x)
     }
   }
+  draw.anchor = face
+  return draw
 }
 
 export function yard(scene, doors) {
@@ -92,10 +133,30 @@ export function yard(scene, doors) {
   bake(paint)
   const visitors = [0xf59334, 0x42cbb0, 0xb9a0ee].map((tint) => trainee(root, tint))
   const poses = new Map()
+  const point = new Vector3()
   return {
     position(id, pose) { poses.set(id, pose) },
     close() { root.visible = false; poses.clear() },
-    draw(room, dt, reduced) {
+    labels(room, camera, reaction) {
+      if (!room) return
+      visitors.forEach(({ anchor }, i) => {
+        const player = room.players[i]
+        const action = player && reaction(player.id)
+        if (!action) return
+        const { node } = action
+        let visible = false
+        if (camera && !player.seat && poses.has(player.id)) {
+          anchor.getWorldPosition(point)
+          point.y += 0.54
+          point.project(camera)
+          visible = point.z > -1 && point.z < 1 && Math.abs(point.x) < 0.86 && Math.abs(point.y) < 0.68
+        }
+        node.classList.toggle('overhead', visible)
+        node.style.transform = visible ? 'translate3d(' + (point.x + 1) * innerWidth / 2 + 'px,' +
+          (1 - point.y) * innerHeight / 2 + 'px,0)' : ''
+      })
+    },
+    draw(room, dt, reduced, reaction) {
       root.visible = true
       for (const id of poses.keys()) {
         if (!room?.players.some((p) => p.id === id)) poses.delete(id)
@@ -103,7 +164,7 @@ export function yard(scene, doors) {
       visitors.forEach((draw, i) => {
         const player = room?.players[i]
         const walking = player && player.id !== room.me && !player.seat
-        draw(player?.id, walking && poses.get(player.id), dt, reduced)
+        draw(player?.id, walking && poses.get(player.id), dt, reduced, walking && reaction(player.id))
       })
     }
   }

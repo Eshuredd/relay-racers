@@ -1,3 +1,4 @@
+import { emoteWheel } from './emotes.js'
 import { practiceLot } from './walk.js'
 import { roomUI } from './room.js'
 import { bonks } from './bonk.js'
@@ -35,7 +36,7 @@ scene.add(outside)
 const particles = tyreFX(outside)
 const cones = coneField(),
   lot = buildLot(outside, cones),
-  car = buildCar(scene, camera)
+  car = buildCar(scene, camera, (friends) => emotes.pose(friends))
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
@@ -62,7 +63,7 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   return true
 })
 const look = freeLook(canvas, $('centre'),
-  () => playing() || (walk.active && !$('room').open),
+  () => !emotes.open && (playing() || (walk.active && !$('room').open)),
   (x, y) => walk.active ? walk.interact() : bonk.tap(x, y),
   (e) => playing() && role === 'skipper' && car.grab(e, wheel))
 let message = null
@@ -436,6 +437,7 @@ function up(key, cancel = false) {
   held.delete(key)
 }
 function releaseAll() {
+  emotes.clear()
   fan.clear()
   look.cancel()
   bonk.clear()
@@ -488,8 +490,14 @@ const picker = seatPicker((seat, quick) => {
   walk.update(null, seat)
 })
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
+const emotes = emoteWheel({
+  enabled: () => !$('room').open && (walk.active || playing()),
+  seat: () => walk.active ? walk.view.seat : role,
+  prepare() { look.cancel(); fan.clear() },
+  send: (choice) => room.emote(choice)
+})
 const walk = practiceLot({
-  scene, camera, look,
+  scene, camera, look, emotes,
   board(seat) {
     if (room.joined) return room.board(seat)
     picker.boarded(seat)
@@ -519,7 +527,7 @@ function choose() {
   picker.show()
 }
 const room = roomUI({
-  walk, arrive, capture: look.capture,
+  walk, arrive, capture: look.capture, onEmote: emotes.receive,
   start(seat, players) {
     document.querySelector('main').classList.remove('choosing')
     showRewards.crew(players)
@@ -564,6 +572,7 @@ let last = performance.now(),
 function frame(t) {
   const dt = clamp((t - last) / 1000, 0, 0.15)
   last = t
+  emotes.tick(preference.matches)
   if (choosing) {
     if (walk.active && !document.hidden && !renderer.getContext().isContextLost()) {
       const parked = walk.parked, view = walk.view

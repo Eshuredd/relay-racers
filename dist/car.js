@@ -24,7 +24,7 @@ function spring() {
     return value
   }
 }
-export function buildCar(scene, camera) {
+export function buildCar(scene, camera, poseEmotes) {
   const chassis = group(scene),
     car = group(chassis)
   const passenger = interior(car),
@@ -125,6 +125,7 @@ export function buildCar(scene, camera) {
     controls.update(driver, r, dt, reduced, back)
     camera.rotation.y += look.yaw
     camera.rotation.x = clamp(camera.rotation.x + look.pitch, -1.49, 1.49)
+    poseEmotes?.(crew.friends)
     updateDaylight()
     reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver || walking)
     if (walking) {

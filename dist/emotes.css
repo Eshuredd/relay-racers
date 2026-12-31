@@ -1,0 +1,180 @@
+main.choosing ~ #emoteUI,
+main:has(#finish:not([hidden])) ~ #emoteUI,
+body:has(#room[open]) #emoteUI,
+body:has(#emotePanel:not([hidden])) #aim {
+  display: none;
+}
+#emoteUI {
+  --right: max(var(--edge), env(safe-area-inset-right));
+  --emoteTop: calc(var(--top) + clamp(112px, 5vw + 56px, 146px));
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  color: var(--paper);
+}
+main.walking ~ #emoteUI { --emoteTop: calc(var(--top) + 55px) }
+#emoteButton, #emotePanel { pointer-events: auto }
+#emoteButton {
+  position: absolute;
+  right: var(--right);
+  top: var(--emoteTop);
+  height: 44px;
+  gap: 7px;
+  border-radius: 24px;
+  padding: 0 11px 0 6px;
+}
+#emoteButton svg { width: 30px }
+#emoteButton kbd {
+  padding: 2px 6px;
+  background: #486076;
+  color: white;
+  border-radius: 6px;
+  font: 15px Lilita;
+}
+#emoteButton[aria-expanded="true"] { visibility: hidden }
+#emotePanel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  background: radial-gradient(circle at center, #081c31aa 0%, #081c3170 38%, #081c3129 85%);
+}
+#emoteWheel {
+  width: min(446px, 94vw, 86dvh);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  container-type: inline-size;
+  background: radial-gradient(circle, #223e53 0 38%, #0b1e30 70%);
+  box-shadow: inset 0 3px #628493, 0 5px #061324, 0 14px 30px #07142866;
+}
+#slices { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
+#slices path {
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  transform-origin: center;
+  filter: brightness(.93);
+}
+#slices .picked {
+  filter: brightness(1.05) drop-shadow(0 3px 2px #0a1a3099);
+  transform: scale(1.035);
+  stroke: #fff9e7;
+  stroke-width: 3px;
+}
+#emoteWheel button {
+  position: absolute;
+  translate: -50% -50%;
+  flex-direction: column;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: var(--ink);
+  line-height: 1;
+  width: 23%;
+  height: 24%;
+  border-radius: 40%;
+  font-size: clamp(14px, 4.85cqw, 22px);
+  outline-offset: -2px;
+}
+#emoteWheel button:hover { transform: none; filter: none }
+#emoteWheel button:focus-visible { outline: 3px dashed #fff }
+#emoteWheel button svg { width: 72%; max-height: 73%; filter: drop-shadow(0 2px #ffffff99) }
+#emoteWheel button.picked svg { transform: scale(1.1) rotate(-6deg) }
+#emoteWheel #cancelEmote {
+  left: 50%;
+  top: 50%;
+  width: 33%;
+  height: 33%;
+  border-radius: 50%;
+  color: var(--paper);
+  box-shadow: inset 0 2px #6890a0, 0 3px #061525;
+  background: var(--panel);
+  font: clamp(15px, 5.4cqw, 24px)/1.2 Titan;
+  gap: 4px;
+}
+#cancelEmote small { color: #9be3d6; font: clamp(13px, 4cqw, 18px) Lilita }
+#emoteHelp {
+  position: absolute;
+  top: calc(50% + min(223px, 47vw, 43dvh) + 14px);
+  text-align: center;
+  border-radius: 25px;
+  padding: 6px 14px;
+  background: var(--panel);
+}
+#reactions {
+  position: absolute;
+  top: calc(var(--emoteTop) + 54px);
+  right: var(--right);
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.crewEmote {
+  background: var(--tint);
+  box-shadow: 0 3px #0e2132, 0 6px 10px #0e213248, inset 0 -3px #0001;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 3px 12px 4px 4px;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 28px 28px 6px 28px;
+  font: 16px/1 Lilita;
+}
+.crewEmote svg { width: 40px }
+.crewEmote small { display: block; color: #264259; font: 13px/1.08 Lilita }
+.crewEmote.overhead {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: max-content;
+  border-radius: 28px;
+  translate: -50% -100%;
+}
+.crewEmote.overhead::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  top: 100%;
+  border: 7px solid transparent;
+  border-top-color: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #emoteWheel { animation: emoteEnter .15s ease-out }
+  #slices path, #emoteWheel button svg { transition: transform .09s ease-out }
+  .crewEmote { animation: emoteEnter .24s ease-out }
+  .crewEmote svg { animation: emoteWiggle .65s ease-in-out 3 }
+  @keyframes emoteEnter {
+    0% { scale: .76; opacity: 0 }
+    74% { scale: 1.025 }
+    100% { scale: 1; opacity: 1 }
+  }
+  @keyframes emoteWiggle {
+    32% { transform: rotate(-11deg) scale(1.12) }
+    70% { transform: rotate(8deg) }
+  }
+}
+@media (orientation: portrait) {
+  #emoteUI { --emoteTop: calc(var(--top) + 161px) }
+}
+@media (max-width: 1050px), (pointer: coarse) {
+  #emoteButton { padding: 0 5px }
+  #emoteButton span { display: none }
+  .crewEmote { padding: 2px 8px 3px 2px; font-size: 14px; gap: 2px }
+  .crewEmote small { font-size: 12px }
+  .crewEmote svg { width: 32px }
+}
+@media (max-height: 555px), (pointer: coarse) {
+  #emoteWheel { width: min(446px, 93vw, 92dvh) }
+  #emoteHelp { display: none }
+}
+@media (max-height: 424px) and (orientation: landscape) {
+  #emoteButton { height: 44px }
+  #reactions { top: var(--emoteTop); right: calc(var(--right) + 54px); gap: 2px }
+  .crewEmote { padding: 1px 5px; font-size: 12px }
+  .crewEmote svg { width: 28px }
+  .crewEmote small { font-size: 11px }
+}
