@@ -160,7 +160,7 @@ export function wardrobe(picker, car, renderer, environment, best) {
   }
   byId('doneDressing').onclick = () => closet.close()
 
-  return (seat, result) => {
+  function showRewards(seat, result) {
     const newlyEarned = awards.finish(result)
     const rewards = []
     for (const key of ['Hats', 'Gloves', 'Charms']) {
@@ -198,4 +198,15 @@ export function wardrobe(picker, car, renderer, environment, best) {
     }
     display()
   }
+
+  showRewards.outfit = (id) => [chosen[id].Gloves, chosen[id].Hats, chosen.charm]
+  showRewards.crew = (players = []) => {
+    for (const id of lineup) {
+      const [glove, hat, charm] = players.find((p) => p.seat === id)?.look ?? showRewards.outfit(id)
+      friends[id].dye(gloves[glove].tint)
+      friends[id].hat(hat)
+      if (id === 'skipper') car.charm.select(charm)
+    }
+  }
+  return showRewards
 }

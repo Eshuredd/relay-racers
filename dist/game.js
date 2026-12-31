@@ -1,3 +1,4 @@
+import { roomUI } from './room.js'
 import { bonks } from './bonk.js'
 import { freeLook } from './look.js'
 import { wardrobe } from './wardrobe.js'
@@ -39,20 +40,25 @@ const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)
 const { best, recordLap, hasPassed } = records()
 let started, wrong, blocks, softAttempts
+let remote, receivedAt, remoteTime
 let choosing = true
 let role = 'pip',
   spotter
 const voice = makeVoice(tone)
 const wheel = wheelControls(
   $('wheelControls'),
-  () => !choosing && role === 'skipper' && !run.ended,
+  () => playing() && role === 'skipper',
   () => run,
   unlock, tone, show
 )
-const playing = () => !choosing && !run.ended
+const playing = () => !choosing && !run.ended && !$('room').open
 const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   unlock()
   tone(incoming ? 370 : 530, 93, 0.15, 0, 'triangle')
+}, (target) => {
+  if (!room.active) return false
+  room.event('bonk', target)
+  return true
 })
 const look = freeLook(canvas, $('centre'), playing, bonk.tap,
   (e) => role === 'skipper' && car.grab(e, wheel))
@@ -172,7 +178,10 @@ function reset() {
   bonk.reset(role)
   fan.reset(role)
   if (role === 'skipper') window.speechSynthesis?.getVoices()
-  spotter = role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
+  remote = null
+  receivedAt = -10
+  remoteTime = 0
+  spotter = room.active || role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
   outside.visible = role === 'pip'
   document.body.dataset.role = role
   $('wheelControls').hidden = role !== 'skipper'
@@ -185,6 +194,7 @@ function reset() {
   started = null
   wrong = blocks = softAttempts = 0
   run = newRun()
+  for (const cone of cones) cone.hit = false
   if (role === 'skipper') wheel.reset()
   back = false
   look.reset()
@@ -196,6 +206,12 @@ function reset() {
   $('seat').querySelector('span').textContent = 'Back seat'
   $('seat').setAttribute('aria-label', 'Passenger seat. Switch to back seat')
   $('finish').hidden = true
+  $('next').hidden = room.active
+  $('again').firstChild.textContent = room.active ? 'Back to room' : 'Play again'
+  $('change').textContent = room.active ? 'Room options' : 'Change seat'
+  $('reset').hidden = room.active
+  $('choose').title = room.active ? 'Room options' : 'Change seat'
+  $('choose').setAttribute('aria-label', $('choose').title)
   $('dock').hidden = role === 'skipper'
   $('onboard').hidden = false
   $('meter').hidden = true
@@ -206,6 +222,7 @@ function switchSeat() {
   look.reset()
   bonk.clear()
   back = !back
+  room.event('swap', back)
   if (!preference.matches) {
     $('seat')
       .querySelector('svg')
@@ -223,6 +240,18 @@ function switchSeat() {
 function send(move) {
   if (choosing || run.ended || now - lastSign < 0.3) return
   if (role === 'skipper') return
+  if (room.active && role === 'pip') {
+    lastSign = now
+    signal = { move, time: now }
+    popSign(move, role, now)
+    fan.sent()
+    room.event('sign', move, back)
+    light(1)
+    relayUntil = now + callWindow
+    show('Waiting for Dot', 0.65)
+    tone(315, 472, 0.072)
+    return
+  }
   if (role === 'dot') {
     if (!signal || now - signal.time > callWindow) {
       show('Wait for Pip’s gloves', 0.7)
@@ -233,7 +262,9 @@ function send(move) {
     // Count only accepted taps towards this specific hard recovery.
     const correctTap = (run.blocked === -2 && move === 'left') || (run.blocked === 2 && move === 'right')
     if (correctTap && ++softAttempts >= 3) move = run.blocked < 0 ? 'hardLeft' : 'hardRight'
-    queue.push({ move, when: now, misread: signal.move !== move })
+    const misread = signal.move !== move
+    if (room.active) room.event('call', move, misread)
+    queue.push({ move, when: now, misread })
     return
   }
   const gap = now - lastSign
@@ -292,9 +323,12 @@ function relay() {
       popSign(msg.move, role, now, msg.correction)
       if (!muted) voice.say(msg.move)
     } else if (role === 'dot') {
-      drive(run, msg.move)
+      if (!room.active) drive(run, msg.move)
       if (Math.abs(run.blocked) === 2) show(idle(), 0)
       else show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
+    } else if (room.active) {
+      show('Dot called <em>' + words[msg.move] + '</em>', 0.72)
+      tone(690, 730, 0.14)
     } else if (msg.unclear) {
       // Uncertain interpretations are sent back for a repeat.
       show('<em>Say again?</em><small>Repeat your sign</small>', 1.15)
@@ -311,6 +345,76 @@ function relay() {
   }
   if (!queue.length && now >= relayUntil && !roles[0].classList.contains('active')) light(0)
   if (now >= expiry && notice !== idle()) show(idle(), 0)
+}
+// Only the driver simulates the course. Other screens predict a short
+// interval for smooth movement, then reconcile with the latest driver pose.
+const vanFields = ['s','x','speed','cruise','steer','yaw','wheel','bump','hits','blocked','gear','blocks','wrong','elapsed']
+function receive(from, { type, value, extra }) {
+  if (choosing || run.ended || !room.active) return
+  if (type === 'van' && from === 'skipper') {
+    if (!value || !vanFields.every((key) => Number.isFinite(value[key]) && Math.abs(value[key]) < 100000) ||
+      value.s < 0 || value.s > finish + 5 || (value.ended && value.s < finish)) return
+    remote = value
+    receivedAt = now
+  } else if (type === 'bonk') {
+    if (['pip', 'dot', 'skipper'].includes(value) && value !== from) bonk.receive(from, value)
+  } else if (type === 'swap' && from === 'pip') {
+    back = value === true
+    if (role === 'dot') look.reset()
+  } else if (typeof value === 'string' && Object.hasOwn(phrases, value)) {
+    if (from === 'pip' && type === 'sign' && role === 'dot') {
+      back = extra === true
+      signal = { move: value, time: now }
+      popSign(value, role, now)
+      light(1)
+      relayUntil = now + callWindow
+    } else if (from === 'dot' && type === 'call') {
+      queue.push({ move: value, when: now, misread: extra === true })
+    }
+  }
+}
+function followVan(dt) {
+  if (remote) {
+    const newHits = remote.hits > run.hits
+    const prior = { s:run.s, x:run.x, yaw:run.yaw, wheel:run.wheel }
+    const blend = !remote.ended && !remote.blocked && !run.blocked &&
+      Math.abs(remote.s - run.s) < 4 && remote.speed > 0.5
+    const factor = room.direct ? 0.64 : 0.42
+    const stopped = !run.blocked && remote.blocked
+    for (const key of vanFields) {
+      if (key in run) run[key] = remote[key]
+    }
+    if (blend) {
+      // Keep extrapolated displays smooth across uneven network intervals.
+      for (const key of ['s','x','yaw','wheel']) {
+        run[key] = prior[key] + (remote[key] - prior[key]) * factor
+      }
+    }
+    run.ended = remote.ended === true
+    run.recovering = remote.recovering === true
+    remoteTime = remote.elapsed
+    wrong = remote.wrong
+    blocks = remote.blocks - Number(!!stopped)
+    if (newHits && role === 'pip') {
+      // Mark the nearest struck cone for the street animation only.
+      let nearest, distance = Infinity
+      for (const cone of cones) {
+        const d = Math.hypot(cone.s - run.s - 1.3, cone.x - run.x)
+        if (!cone.hit && d < distance) { nearest = cone; distance = d }
+      }
+      if (nearest && distance < 7) {
+        nearest.hit = true
+        nearest.struck = now
+        nearest.side = nearest.x > run.x ? 1 : -1
+      }
+    }
+    remote = null
+  } else if (!run.ended && now - receivedAt < 0.7 && run.s < finish - 6) {
+    // Do not let local prediction award a finish or a road block.
+    const predicted = { ...run }
+    advance(predicted, dt)
+    if (!predicted.blocked && !predicted.ended) Object.assign(run, predicted)
+  }
 }
 function down(key) {
   if (held.has(key) || run.ended) return
@@ -346,7 +450,7 @@ function checkHolds() {
 }
 const keys = { KeyQ: 'left', KeyE: 'right', KeyF: 'straight', KeyW: 'faster', KeyS: 'slow', Space: 'stop' }
 window.addEventListener('keydown', (e) => {
-  if (choosing || role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
+  if (!playing() || role === 'skipper' || e.altKey || e.ctrlKey || e.metaKey) return
   if (run.ended) return
   if (e.code === 'KeyV') {
     if (!e.repeat) switchSeat()
@@ -363,14 +467,15 @@ window.addEventListener('keyup', (e) => {
   if (keys[e.code]) up(keys[e.code])
 })
 window.addEventListener('blur', releaseAll)
-const picker = seatPicker((selected) => {
+function startSeat(selected) {
   choosing = false
   role = selected
   unlock()
   reset()
   last = performance.now()
   document.activeElement.blur()
-})
+}
+const picker = seatPicker(startSeat)
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
 function choose() {
   choosing = true
@@ -379,10 +484,24 @@ function choose() {
   $('callout').hidden = true
   picker.show()
 }
-$('choose').onclick = $('change').onclick = choose
+const room = roomUI({
+  start(seat, players) {
+    document.querySelector('main').classList.remove('choosing')
+    showRewards.crew(players)
+    startSeat(seat)
+  },
+  exit() {
+    showRewards.crew()
+    $('finish').hidden = true
+    $('reset').hidden = false
+    choose()
+  },
+  unlock, clear: releaseAll, receive, outfit: showRewards.outfit
+})
+$('choose').onclick = $('change').onclick = () => room.active ? room.menu() : choose()
 $('next').onclick = picker.next
 $('seat').onclick = switchSeat
-$('reset').onclick = $('again').onclick = reset
+$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : reset()
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')
@@ -420,8 +539,12 @@ function frame(t) {
     const reduced = preference.matches,
       tier = quality.level
     if (started === null && run.cruise) started = now - dt
-    advance(run, dt)
-    collide(run, cones, now)
+    const following = room.active && role !== 'skipper'
+    if (following) followVan(dt)
+    else {
+      advance(run, dt)
+      collide(run, cones, now)
+    }
     if (outside.visible) lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
       blocks++
@@ -432,6 +555,10 @@ function frame(t) {
       tone(125, 32, 0.26, 0, 'triangle')
       show('<em>Bump!</em>', 0.45)
     }
+    const elapsed = following ? remoteTime : started === null ? 0 : now - started
+    if (room.active && !following && !ended) {
+      room.publish({ ...run, elapsed, blocks, wrong }, run.ended)
+    }
     if (run.ended && !ended) {
       show('', 0)
       queue = []
@@ -439,7 +566,7 @@ function frame(t) {
       $('wheelControls').hidden = true
       voice.cancel()
       $('callout').hidden = true
-      const result = grade(role, now - started, run.hits, wrong, blocks)
+      const result = grade(room.active ? 'dot' : role, elapsed, run.hits, wrong, blocks)
       recordLap(role, result)
       showRewards(role, result)
       $('finish').hidden = false

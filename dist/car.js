@@ -50,6 +50,7 @@ export function buildCar(scene, camera) {
   function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look) {
     const dot = role === 'dot',
       driver = role === 'skipper'
+    const facingRear = dot && back
     curtains.visible = dot
     if (dot) back = true
     const fresh = prev !== r
@@ -103,18 +104,23 @@ export function buildCar(scene, camera) {
       lag * -0.019
     )
     if (dot) {
-      camera.position.set(0.12, 1.745, 1.57)
-      camera.rotation.set(portrait ? -0.14 : -0.034, -0.313, lag * -0.016)
+      if (facingRear) {
+        camera.position.set(0.68, 1.745, -0.14)
+        camera.rotation.set(portrait ? -0.14 : -0.034, Math.PI - 0.387, lag * -0.016)
+      } else {
+        camera.position.set(0.12, 1.745, 1.57)
+        camera.rotation.set(portrait ? -0.14 : -0.034, -0.313, lag * -0.016)
+      }
     } else if (driver) {
       camera.position.set(-0.65, 1.725, -0.055)
       camera.rotation.set(portrait ? -0.28 : -0.31, portrait ? -0.176 : -0.155, lag * -0.019)
     }
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)
-    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role)
+    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role, facingRear)
     // Apply free look after posing. Turning your head must never swing
     // the Spotter’s arms, hide a call, or steer the van.
-    controls.update(driver, r, dt, reduced)
+    controls.update(driver, r, dt, reduced, back)
     camera.rotation.y += look.yaw
     camera.rotation.x += look.pitch
     updateDaylight()

@@ -99,7 +99,7 @@ export function blackout(parent, camera, friends) {
     })
   }
   let active
-  function update(driver, run, dt, reduced) {
+  function update(driver, run, dt, reduced, back) {
     if (active !== driver) {
       active = driver
       camera.layers.set(driver ? 2 : 0)
@@ -112,8 +112,8 @@ export function blackout(parent, camera, friends) {
     }
     if (!driver) return
     // Face the two reachable silhouettes towards the driver's position.
-    friends.pip.head.rotation.y = 1.31 + friends.pip.head.rotation.y * 0.22
-    friends.dot.head.rotation.y = 0.6 + friends.dot.head.rotation.y * 0.24
+    friends.pip.head.rotation.y = (back ? 0.52 : 1.31) + friends.pip.head.rotation.y * 0.22
+    friends.dot.head.rotation.y = (back ? -0.95 : 0.6) + friends.dot.head.rotation.y * 0.24
     mount.position.copy(camera.position)
     mount.quaternion.copy(camera.quaternion)
     const half = 1.5 * Math.tan(camera.fov * Math.PI / 360)

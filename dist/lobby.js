@@ -41,6 +41,7 @@ export function seatPicker(start) {
     if (
       shuffling ||
       $('closet').open ||
+      $('room').open ||
       !main.classList.contains('choosing') ||
       e.altKey ||
       e.ctrlKey ||

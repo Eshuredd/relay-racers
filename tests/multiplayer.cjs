@@ -1,0 +1,158 @@
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const url = process.env.URL || 'http://127.0.0.1:8777/'
+const roles = ['pip','dot','skipper']
+const out = process.env.SHOTS
+const shot = (p,name) => out && p.screenshot({ path: out + '/' + name + '.jpg', quality:90, scale:'css' })
+const wait = (p,selector,text) => p.waitForFunction(([s,t]) => document.querySelector(s).textContent.includes(t), [selector,text], { timeout: 16000 })
+
+;(async () => {
+  const b = await chromium.launch({channel:'chrome',args:['--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+  const errors = []
+  try {
+    const pages = await Promise.all(roles.map(async (_,i) => {
+      const phone = i === 1
+      const p = await b.newPage({viewport: phone ? {width:390,height:844} : {width:1280,height:720}, hasTouch:phone, isMobile:phone})
+      p.on('pageerror', e => { console.log('page error',i,e.message); errors.push(e.message) })
+      p.on('console', m => { if(m.type()==='error') console.log(i,m.text().slice(0,150)) })
+      if (process.env.RELAY) await p.addInitScript(() => { window.RTCPeerConnection = undefined })
+      await p.goto(url)
+      await p.locator('#loading').waitFor({ state:'hidden',timeout:35000 })
+      await shot(p,'picker-'+i)
+      await p.locator('#multiplayer').click()
+      await shot(p,'entry-'+i)
+      return p
+    }))
+    const [pip, dot, driver] = pages
+    await pip.locator('#createRoom').click()
+    await pip.locator('#roomCode').waitFor({timeout:18000})
+    const code = await pip.locator('#roomCode').innerText()
+    assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/)
+    console.log('PASS room created')
+    await Promise.all([dot,driver].map(async p => {
+      await p.locator('#invite').fill(code.toLowerCase())
+      await p.locator('#joinRoom button').click()
+      await p.locator('#roomCode').waitFor({timeout:18000})
+    }))
+    await Promise.all(pages.map(p => wait(p,'#roomCount','3 of 3')))
+    await Promise.all(pages.map((p,i) => p.locator('[data-seat='+roles[i]+']').click()))
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelectorAll('#places button:disabled').length===2 && !document.querySelector('#ready').disabled)))
+    await Promise.all([pip,dot].map(p => p.click('#ready')))
+    await wait(driver,'#roomCount','2 ready')
+    await wait(dot,'#roomCount','2 ready')
+    await shot(driver,'seats')
+    await shot(dot,'seats-phone')
+    await driver.click('#ready')
+    await Promise.all(pages.map((p,i) => p.waitForFunction(role => document.body.dataset.role === role &&
+      !document.querySelector('#room').open && !document.querySelector('.choosing'), roles[i])))
+    await driver.waitForTimeout(1600)
+    await driver.click('#choose')
+    console.log('connection', await driver.locator('#connectionType').innerText())
+    await driver.click('#resumeLap')
+    assert(await dot.locator('#callout').isHidden())
+    assert(await driver.locator('#callout').isHidden())
+    console.log('PASS separate seats, ready barrier, no bots')
+    const contact = async (a,b,target,source) => {
+      const start = Date.now()
+      await a.locator('#relay button').nth(target).click()
+      await wait(b,'#bonkStatus',source+' bonked you!')
+      assert(await b.evaluate(()=> +document.querySelector('#haze').style.opacity > 0))
+      console.log('PASS real hit from',source,Date.now()-start,'ms including 130 ms swing')
+    }
+    await contact(pip,dot,1,'Pip')
+    await shot(dot,'hit')
+    await contact(dot,driver,2,'Dot')
+    await contact(driver,pip,0,'Skipper')
+    await pip.waitForTimeout(1220)
+    if (process.env.LAP) {
+      await pip.keyboard.press('v')
+      await pip.waitForTimeout(600)
+      await shot(dot,'caller-facing-rear')
+    }
+    await pip.keyboard.press('w')
+    await wait(dot,'#callout','Waving glove')
+    assert(await driver.locator('#callout').isHidden())
+    await dot.keyboard.press('w')
+    await wait(driver,'#callout','Faster')
+    assert.equal(await pip.locator('#speed b').innerText(),'0')
+    assert.equal(await driver.locator('#speed b').innerText(),'0')
+    await driver.keyboard.press('1')
+    await driver.keyboard.press('w')
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>Number(document.querySelector('#speed b').textContent)>10)))
+    console.log('PASS sign, human call and manual start',await Promise.all(pages.map(p=>p.locator('#speed b').innerText())))
+    if (process.env.LAP) {
+      const { bends } = await import('../dist/course.js')
+      const reach = n => pip.waitForFunction(m => 948 - parseInt(document.querySelector('#distance').textContent) >= m,
+        n, { timeout: 15000 })
+      async function gesture(p, key, hard) {
+        if (!hard) return p.keyboard.press(key)
+        await p.keyboard.down(key)
+        await p.waitForTimeout(455)
+        await p.keyboard.up(key)
+      }
+      const read = (p, cue) => p.waitForFunction(cue => {
+        const el = document.querySelector('#callout')
+        return !el.hidden && el.querySelector('span')?.textContent === cue
+      }, cue, { timeout: 6500 })
+      for (const [i, bend] of bends.entries()) {
+        const left = bend.dir < 0, turn = left ? 'q' : 'e', steering = left ? 'a' : 'd'
+        const word = left ? 'left' : 'right'
+        await reach(bend.start - (bend.hard ? 29 : 22))
+        await gesture(pip, turn, bend.hard)
+        await read(dot, (bend.hard ? 'Two gloves sweeping ' : 'Finger pointing ') + word)
+        await dot.waitForTimeout(110)
+        await gesture(dot, turn, bend.hard)
+        await read(driver, bend.hard ? 'Hard ' + word : left ? 'Left' : 'Right')
+        await driver.waitForTimeout(120)
+        await driver.keyboard.down(steering)
+        if (!i) await Promise.all(pages.map((p,i)=>shot(p,'moving-'+i)))
+        await reach(bend.end - 13)
+        await pip.keyboard.press('f')
+        await read(dot, 'Upright palm')
+        await dot.keyboard.press('f')
+        await read(driver, 'Straight')
+        await driver.keyboard.up(steering)
+        console.log('Passed bend',i+1)
+      }
+      await Promise.all(pages.map(p=>p.locator('#finish').waitFor({timeout:15000})))
+      const results = await Promise.all(pages.map(p=>p.locator('.stats').innerText()))
+      assert.equal(new Set(results).size,1)
+      console.log('PASS identical crew finish',results[0])
+      await Promise.all(pages.map((p,i)=>shot(p,'team-finish-'+i)))
+      await pip.click('#again')
+      await Promise.all(pages.map(p=>p.locator('#waiting').waitFor()))
+      await Promise.all(pages.map(p=>p.click('#ready')))
+      await Promise.all(pages.map(p=>p.locator('#waiting').waitFor({state:'hidden'})))
+      assert.equal(await driver.locator('[data-gear="0"]').getAttribute('aria-pressed'),'true')
+      await pip.waitForTimeout(1250)
+      assert.equal(await pip.locator('#speed b').innerText(),'0')
+      assert(await dot.locator('#callout').isHidden())
+      console.log('PASS new round without stale hits, calls or movement')
+    } else {
+    await pip.keyboard.press('q')
+    await wait(dot,'#callout','Finger pointing left')
+    await dot.keyboard.press('q')
+    await wait(driver,'#callout','Left')
+    await driver.keyboard.down('a')
+    await driver.waitForTimeout(480)
+    await Promise.all(pages.map((p,i)=>shot(p,'race-'+i)))
+    await driver.keyboard.up('a')
+    await driver.keyboard.press('Space')
+    await Promise.all(pages.map(p=>p.waitForFunction(()=>document.querySelector('#speed b').textContent === '0')))
+    console.log('PASS shared stop')
+    }
+    await driver.click('#choose')
+    await driver.click('#returnLobby')
+    await Promise.all(pages.map(p=>p.locator('#waiting').waitFor()))
+    await dot.reload()
+    await dot.locator('#waiting').waitFor()
+    assert.equal(await dot.locator('[data-seat=dot]').getAttribute('aria-pressed'),'true')
+    await dot.click('#leaveRoom')
+    await wait(pip,'#roomCount','2 of 3')
+    assert(await pip.locator('[data-seat=dot]').isEnabled())
+    await driver.click('#leaveRoom')
+    await pip.click('#leaveRoom')
+    assert.deepEqual(errors,[])
+    console.log('PASS regroup, seat restore, release and leave')
+  } finally { await b.close() }
+})().catch(e=>{ console.error(e);process.exitCode=1 })

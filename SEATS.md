@@ -2,7 +2,17 @@
 
 [Open the gallery](review/index.html#seats) · [Art direction](ART_DIRECTION.md) · [Credits and licences](ASSETS.md)
 
-**Get Van 03 through the driving test.** Choose a friend with the arrow keys and Enter, or tap a portrait and Play. The other two friends take their seats automatically. The last choice and each friend’s best pass stay in this browser.
+**Get Van 03 through the driving test.** Choose a friend with the arrow keys and Enter, or tap a portrait and Play solo. In solo play the computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
+
+## Play together
+
+One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Each player picks a different seat and presses **Ready**. The lap starts when everyone is ready.
+
+Pip signs Faster, Dot matches the gesture, and Skipper selects first gear and gives it gas. Skipper controls the shared van. The crew sees the same time, bumps and wrong calls. Hit a friend by clicking their head or portrait, or press Z or X. In rooms only a human can hit back. Each player brings their own gloves and hat. Skipper supplies the van charm.
+
+The crew button opens room options. Returning to seats regroups everyone. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. Inactive seats expire after 30 seconds. Room codes expire after two hours.
+
+The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
 
 ## Wardrobe
 
@@ -28,7 +38,7 @@ A new item is available to the whole crew. **Wear it** equips the friend who jus
 
 Drag across the scene to look around. Right-drag works over the steering wheel and gear lever too. Release to hold that view. Use **I / J / K / L** to look up, left, down or right. Tap the crosshair or press **C** to centre the view. Pip can switch between **Passenger seat** and **Back seat** with the seat button or **V**. Changing seats centres the view.
 
-Tap a friend’s head, including their hat, or select their portrait in the top row. **Z** and **X** target the other two friends in left-to-right portrait order. The computer friend wobbles, then swings back. A short white haze fades away. Reduced motion keeps the portrait feedback and a faint tint, skipping the swing, head wobble and camera movement. The exchange has its own cooldown and never changes faults, steering, signs or relay timing.
+Tap a friend’s head, including their hat, or select their portrait in the top row. **Z** and **X** target the other two friends in left-to-right portrait order. In solo play the computer friend wobbles, then swings back. A short white haze fades away. Reduced motion keeps the portrait feedback and a faint tint, skipping the swing, head wobble and camera movement. The exchange has its own cooldown and never changes faults, steering, signs or relay timing.
 
 ## What each friend knows
 
@@ -56,6 +66,16 @@ The computer Spotter allows for speed, 900 ms of human reaction and the addition
 ## Passing and replay
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
+
+## Play together
+
+One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Each player picks a different seat and presses **Ready**. The lap starts when everyone is ready.
+
+Pip signs Faster, Dot matches the gesture, and Skipper selects first gear and gives it gas. Skipper controls the shared van. The crew sees the same time, bumps and wrong calls. Hit a friend by clicking their head or portrait, or press Z or X. In rooms only a human can hit back. Each player brings their own gloves and hat. Skipper supplies the van charm.
+
+The crew button opens room options. Returning to seats regroups everyone. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. Inactive seats expire after 30 seconds. Room codes expire after two hours.
+
+The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
 
 ## Wardrobe release checks
 
@@ -92,7 +112,7 @@ Chrome on Apple M4, 948 m, eight bends, 900 ms scripted reaction. The lap test u
 
 ## Reproduce
 
-Serve the local files with `python3 -m http.server 8775 --bind 127.0.0.1 --directory dist`. The game needs no backend or account. Run these commands in another terminal at the repository root with Node, Chrome and Playwright available. Playwright is only a test dependency.
+Serve the local files with `python3 -m http.server 8775 --bind 127.0.0.1 --directory dist`. This static preview supports solo play. For multiplayer use Node 24 and run `node scripts/build-rooms.mjs` followed by `node tests/local-rooms.mjs` to serve the Worker with temporary local storage at `http://127.0.0.1:8777/`. Neither mode requires an account. Run these commands in another terminal at the repository root with Node, Chrome and Playwright available. Playwright is only a test dependency.
 
 ```sh
 node --test tests/*.test.mjs

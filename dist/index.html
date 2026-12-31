@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="lobby.css">
 <link rel="stylesheet" href="wardrobe.css">
 <link rel="stylesheet" href="cabin.css">
+<link rel="stylesheet" href="room.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -46,7 +47,8 @@
  </div>
  <div class="launch"><div class="actions">
  <button id="dress" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M12 8a4 4 0 1 1 6 3l-2 2v3L3 24q-2 3 2 3h22q4 0 2-3l-13-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Wardrobe</button>
- <button id="play">Play <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+ <button id="play">Play solo <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
+ <button id="multiplayer" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="16" cy="9" r="5"/><circle cx="5" cy="13" r="3.5"/><circle cx="27" cy="13" r="3.5"/><path d="M8 28v-5a8 8 0 1 1 16 0v5zM0 26v-3a5 5 0 0 1 7-5q-2 3-2 8zm32 0v-3a5 5 0 0 0-7-5q2 3 2 8z"/></svg>Multiplayer</button>
  <button id="surprise"><svg aria-hidden="true" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4q4 0 8 8t8 8h4m-5-5 5 5-5 5M3 23h4q3 0 5-4m6-8q2-4 5-4h4m-5-5 5 5-5 5"/></svg>Surprise me</button>
  </div>
  <p id="brief" aria-live="polite"></p></div>
@@ -61,6 +63,7 @@
 </section>
 <div><button data-pedal="slow" aria-label="Slow down, hold to stop" aria-keyshortcuts="S Space">Brake<small>Hold to stop</small></button><button data-pedal="faster" aria-keyshortcuts="W" aria-label="Gas">Gas<kbd>W</kbd></button></div>
 </div>
+<div id="netStatus" role="status" hidden>Reconnecting…</div>
 <div id="meter" hidden><div id="progress"></div><span id="distance"></span></div>
 <div id="callout" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div id="prompt" role="status" aria-live="polite"></div>
@@ -96,6 +99,36 @@
   Getting the van ready…
 </div>
 </main>
+<dialog id="room" aria-labelledby="roomTitle">
+  <section id="entry">
+    <div class="portraits" aria-hidden="true"></div>
+    <h2 id="roomTitle">Play together</h2>
+    <p>Three friends, three devices, one van.</p>
+    <button id="createRoom" class="primary">Create room</button>
+    <form id="joinRoom">
+      <label for="invite">Have a room code?</label>
+      <div class="codeRow"><input id="invite" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required><button class="mint">Join room</button></div>
+    </form>
+    <p class="fine">Share the code only with friends. Direct connections may share your IP address with other players.</p>
+    <button id="roomBack">Back</button>
+  </section>
+  <section id="waiting" hidden>
+    <h2>Pick your seat</h2>
+    <div class="codeRow"><strong id="roomCode"></strong><button id="copyCode">Copy code</button></div>
+    <p id="roomCount" aria-live="polite"></p>
+    <div id="places" role="group" aria-label="Available seats"></div>
+    <p id="seatTip"></p>
+    <button id="ready" class="primary" disabled>Ready</button>
+  </section>
+  <section id="roomMenu" hidden>
+    <h2>Room <span id="currentCode"></span></h2>
+    <p id="connectionType"></p>
+    <button id="resumeLap" class="primary">Keep playing</button>
+    <button id="returnLobby">Return everyone to seats</button>
+  </section>
+  <p id="roomError" role="alert"></p>
+  <button id="leaveRoom" hidden>Leave room</button>
+</dialog>
 <dialog id="closet" aria-labelledby="outfitTitle">
   <div class="studio">
     <h2 id="outfitTitle"></h2>

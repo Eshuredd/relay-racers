@@ -4,7 +4,7 @@ import { lineup } from './lobby.js'
 
 // Interactions use their own clock and never enqueue a call, alter the van,
 // or draw random numbers from the relay. Only a deliberate tap starts a pair.
-export function bonks(camera, friends, enabled, time, sound) {
+export function bonks(camera, friends, enabled, time, sound, transmit) {
   const buttons = [...document.querySelectorAll('#relay .role')]
   const haze = document.getElementById('haze')
   const report = document.getElementById('bonkStatus')
@@ -23,9 +23,12 @@ export function bonks(camera, friends, enabled, time, sound) {
     rig.add(glove)
     gloves[id] = glove
   }
-  let me, others, exchange
+  let me, others, exchange, lastSwing
+  const contacts = new Map()
   function clear() {
     exchange = null
+    contacts.clear()
+    lastSwing = -10
     rig.visible = false
     haze.style.opacity = 0
     report.textContent = ''
@@ -47,7 +50,11 @@ export function bonks(camera, friends, enabled, time, sound) {
   }
   function strike(id) {
     if (exchange || !enabled() || me === id) return
-    exchange = { id, start: time(), contacts: 0 }
+    if (time() - lastSwing < 0.78) return
+    if (transmit(id)) {
+      lastSwing = time()
+      receive(me, id)
+    } else exchange = { id, start: time(), contacts: 0 }
   }
   buttons.forEach((button, i) => button.onclick = () => strike(lineup[i]))
   window.addEventListener('keydown', (e) => {
@@ -71,19 +78,40 @@ export function bonks(camera, friends, enabled, time, sound) {
     }
     if (target) strike(target)
   }
+  function receive(from, target) {
+    const previous = contacts.get(target)
+    if (previous && time() - previous.start < 0.38) return
+    contacts.set(target, { from, target, start: time(), contacts: 0 })
+  }
   function tick(reduced) {
-    if (!exchange) return
-    const { id, start } = exchange
-    const elapsed = time() - start
-    if (elapsed >= 1.97) return clear()
-    const incoming = elapsed >= 0.84
-    const target = incoming ? me : id
-    const age = elapsed - (incoming ? 1.03 : 0.15)
+    if (exchange) {
+      const { id, start } = exchange
+      const elapsed = time() - start
+      if (elapsed >= 1.97) return clear()
+      const incoming = elapsed >= 0.84
+      react(exchange, incoming ? id : me, incoming ? me : id, elapsed - (incoming ? 1.03 : 0.15), reduced)
+    } else if (contacts.size) {
+      rig.visible = false
+      for (const [target, hit] of contacts) {
+        const age = time() - hit.start - 0.13
+        if (age > 0.91) {
+          contacts.delete(target)
+          buttons[lineup.indexOf(target)].classList.remove('bonked')
+          if (target === me) haze.style.opacity = 0
+        } else react(hit, hit.from, hit.target, age, reduced)
+      }
+      if (!contacts.size) report.textContent = ''
+    }
+  }
+  function react(hit, fromId, target, age, reduced) {
+    const incoming = target === me
+    const id = incoming ? fromId : target
     const head = friends[target].head
     const button = buttons[lineup.indexOf(target)]
-    if (age >= 0 && exchange.contacts < (incoming ? 2 : 1)) {
-      exchange.contacts++
-      report.textContent = incoming ? names[id] + ' got you back!' : 'Bonked ' + names[id] + '!'
+    if (age >= 0 && hit.contacts < (exchange && incoming ? 2 : 1)) {
+      hit.contacts++
+      report.textContent = incoming ? names[id] + (exchange ? ' got you back!' : ' bonked you!') :
+        (fromId === me ? 'Bonked ' : names[fromId] + ' bonked ') + names[id] + '!'
       button.classList.add('bonked')
       sound(incoming)
     }
@@ -107,6 +135,8 @@ export function bonks(camera, friends, enabled, time, sound) {
         camera.rotation.x += 0.059 * bounce
       }
     }
+    // The third player sees the recipient wobble without a first-person swing.
+    if (fromId !== me && !incoming) return
     // Project the friend into the first-person glove's plane. For a portrait
     // shortcut outside the frame, swing towards that side of the screen.
     camera.updateWorldMatrix(true, false)
@@ -115,8 +145,11 @@ export function bonks(camera, friends, enabled, time, sound) {
     const x = edge ? side : clamp(point.x, -1, 1)
     const y = edge ? 0 : clamp(point.y, -0.65, 0.65)
     const punch = 1 - Math.abs(age) / (age < 0 ? (incoming ? 0.19 : 0.15) : 0.23)
-    rig.visible = punch > 0
-    if (!rig.visible) return
+    if (punch <= 0) {
+      if (exchange) rig.visible = false
+      return
+    }
+    rig.visible = true
     const reach = 1 - (1 - punch) ** 2
     const hand = gloves[incoming ? id : me]
     for (const glove of Object.values(gloves)) glove.visible = glove === hand
@@ -131,5 +164,5 @@ export function bonks(camera, friends, enabled, time, sound) {
     hand.rotation.set(incoming ? 1.23 : -0.77, 0, from * (incoming ? 1.25 : 0.48))
     hand.scale.setScalar(Math.min(height, width) * (incoming ? 2.1 : 1.45))
   }
-  return { reset, clear, tap, tick }
+  return { reset, clear, tap, tick, receive }
 }
