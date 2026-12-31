@@ -155,6 +155,14 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
   stick.onlostpointercapture = stick.onpointerup = stick.onpointercancel = (e) => {
     if (finger === e.pointerId) neutral()
   }
+  // Mouse-only travel uses the secondary button. Looking is always free.
+  $('race').addEventListener('mousedown', (e) => {
+    if (e.button === 2 && enabled() && !view.seat) keys.add('MouseRight')
+  })
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 2) keys.delete('MouseRight')
+  })
+  document.addEventListener('pointerlockchange', () => keys.delete('MouseRight'))
   window.addEventListener('keydown', (e) => {
     if (!enabled() || e.altKey || e.ctrlKey || e.metaKey || !codes.includes(e.code)) return
     if (e.code === 'Space' && e.target.closest('button')) return
@@ -174,7 +182,7 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
   function move(dt, reduced) {
     const down = (a, b) => keys.has(a) || keys.has(b)
     const side = down('KeyD','ArrowRight') - down('KeyA','ArrowLeft') + stickX
-    const forward = down('KeyW','ArrowUp') - down('KeyS','ArrowDown') - stickY
+    const forward = (down('KeyW','ArrowUp') || keys.has('MouseRight')) - down('KeyS','ArrowDown') - stickY
     const speed = down('ShiftLeft','ShiftRight') || Math.hypot(stickX, stickY) > 0.94 ? 5.85 : 3.55
     const scale = speed / Math.max(1, Math.hypot(side, forward))
     const sin = Math.sin(look.view.yaw), cos = Math.cos(look.view.yaw)
@@ -246,8 +254,10 @@ export function practiceLot({ scene, camera, look, board, stand, menu, copy, pub
       'Driver on the left · Spotter on the right · Caller at the back'
     if ($('yardHint').textContent !== hint) $('yardHint').textContent = hint
     if ($('yardHelp').textContent !== help) $('yardHelp').textContent = help
-    $('enterSeat').hidden = !target || busy
-    if (target) $('enterSeat').textContent = 'Get in · ' + target.job
+    if ($('enterSeat').hidden !== (!target || busy)) $('enterSeat').hidden = !target || busy
+    if (target && $('enterSeat').textContent !== 'Get in · ' + target.job) {
+      $('enterSeat').textContent = 'Get in · ' + target.job
+    }
   }
   return {
     get active() { return active },

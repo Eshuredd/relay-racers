@@ -80,6 +80,10 @@ export function seatPicker(start) {
     get selected() {
       return lineup[selected]
     },
+    boarded(seat) {
+      pick(lineup.indexOf(seat), false)
+      try { localStorage.setItem('van03.seat', seat) } catch {}
+    },
     next() {
       pick(selected + 1, false)
       play(true)

@@ -130,8 +130,10 @@ export function buildCar(scene, camera) {
     if (walking) {
       camera.position.copy(parked.eye)
       camera.rotation.set(look.pitch, look.yaw, parked.roll, 'YXZ')
-      camera.fov = parked.fov
-      camera.updateProjectionMatrix()
+      if (camera.fov !== parked.fov) {
+        camera.fov = parked.fov
+        camera.updateProjectionMatrix()
+      }
     }
   }
   view.grab = controls.grab

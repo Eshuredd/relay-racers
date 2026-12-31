@@ -492,7 +492,7 @@ const walk = practiceLot({
   scene, camera, look,
   board(seat) {
     if (room.joined) return room.board(seat)
-    try { localStorage.setItem('van03.seat', seat) } catch {}
+    picker.boarded(seat)
     startSeat(seat)
   },
   stand: () => room.stand(),
@@ -539,7 +539,11 @@ window.addEventListener('keydown', (e) => {
 })
 $('next').onclick = picker.next
 $('seat').onclick = switchSeat
-$('reset').onclick = $('again').onclick = () => room.active ? room.lobby() : (look.capture(), reset())
+$('reset').onclick = $('again').onclick = () => {
+  if (room.active) return room.lobby()
+  look.capture()
+  reset()
+}
 $('sound').onclick = () => {
   muted = !muted
   $('sound').setAttribute('aria-label', muted ? 'Enable sound' : 'Mute sound')

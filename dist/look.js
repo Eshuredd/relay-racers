@@ -5,6 +5,9 @@ import { clamp } from './course.js'
 export function freeLook(canvas, centre, enabled, tap, grab) {
   const view = { yaw: 0, pitch: 0 }
   const keys = new Set()
+  let touchInput = false
+  window.addEventListener('pointerdown', (e) => { touchInput = e.pointerType !== 'mouse' }, true)
+  window.addEventListener('keydown', () => { touchInput = false }, true)
   const fine = matchMedia('(any-pointer:fine)')
   const locked = () => document.pointerLockElement === canvas
   let drag, cursor = false, edge = 0, home = 0, sensitivity = 1
@@ -30,7 +33,7 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
   function capture() {
     cursor = false
     edge = 0
-    if (!fine.matches || locked()) return
+    if (!fine.matches || touchInput || locked()) return
     try { canvas.requestPointerLock?.()?.catch(() => {}) } catch {}
   }
   function release() {
@@ -44,6 +47,9 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
     cursor = !locked()
     document.body.classList.toggle('captured', locked())
   })
+  if (matchMedia('(pointer:coarse)').matches) {
+    centre.querySelector('.lookTip').textContent = 'Swipe to look'
+  }
   centre.onclick = () => reset(home)
   canvas.oncontextmenu = (e) => e.preventDefault()
   const aim = () => ({ clientX: innerWidth / 2, clientY: innerHeight / 2 })

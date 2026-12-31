@@ -83,8 +83,17 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     $('roomError').textContent = ''
     try { await link.change(body) }
     catch (err) {
-      if (modal.open) $('roomError').textContent = explain(err)
-      else if (walk.active) walk.notice(explain(err))
+      if (modal.open) {
+        clear()
+        $('roomError').textContent = explain(err)
+      } else if (walk.active) walk.notice(explain(err))
+      else if (link?.active) {
+        clear()
+        $('currentCode').textContent = link.code
+        $('connectionType').textContent = 'Still in the room'
+        screen('roomMenu')
+        $('roomError').textContent = explain(err)
+      }
     } finally { pending = false }
   }
   $('multiplayer').onclick = () => {
@@ -128,9 +137,8 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     document.activeElement?.blur()
   }
   $('returnLobby').onclick = () => {
-    change({action:'lobby'})
-    modal.close()
     capture()
+    change({action:'lobby'})
   }
   modal.oncancel = (e) => {
     if (pending) e.preventDefault()
