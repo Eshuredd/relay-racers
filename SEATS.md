@@ -20,7 +20,12 @@ Left and right are from the driver’s point of view. The [control reference](ht
 
 Follow the arrows on foot in solo play or a multiplayer room. Both games are free and use your helmet colour. Leaving the lobby clears the scores. They have no effect on the driving test or wardrobe.
 
-**Bay Hoops** is on the driver’s side. Walk onto the court through either gap beside the near basket. Aim the centre dot at either rim. When it turns mint, press **E**, click or tap **Shoot**. The ball bounces off the board, rim or floor before it returns to you. The sideline board shows baskets by helmet colour. Your own counter also shows attempts.
+**Bay Hoops** is on the driver’s side. Enter through either gap beside the near basket.
+
+1. Follow **Your ball** to the ball marked with a ring in your helmet colour. Walk close and press **E**, left-click or tap **Pick up**.
+2. Aim at a rim and hold **E**, the left mouse button or **Hold to throw**. Move the mouse or drag on the button to adjust the throw. Power builds over 1.25 seconds. The dots show the flight path and the circle marks the first bounce.
+3. Release to throw. A mint arc predicts a basket. A quick tap keeps the ball in your hands.
+4. Follow the ball and pick it up again from the court. The sideline scoreboard shows baskets by helmet colour. Your own counter also shows attempts.
 
 **The Lucky Gull** is on the passenger side. Walk through the open entrance to the green table. Predict the total of two dice with **Q**, the mouse wheel or the prediction button. Choose **Low** (2–6), **Seven** (7) or **High** (8–12), then press **E**, click or tap **Roll**. Each player has their own pair of dice. See how many consecutive calls you get right. There are no stakes or payouts.
 

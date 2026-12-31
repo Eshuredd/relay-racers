@@ -90,7 +90,7 @@ main:not(.walking) #yard,
 .yardText { flex-direction: column; gap: 4px; padding: 0 7px }
 #yardHint { font: clamp(18px, 2vw, 24px)/1.13 Titan }
 #yardHelp { color: #aceee3 }
-#yard #enterSeat, #yard #stepOut, #yard #hop {
+#yard #enterSeat, #yard #courtAction, #yard #stepOut, #yard #hop {
   background: linear-gradient(#ffe58e,#ffb42f);
   color: var(--ink);
   box-shadow: inset 0 -4px #d87d21, 0 3px #091828;
@@ -100,7 +100,7 @@ main:not(.walking) #yard,
   font-size: 1.13em;
 }
 #yard #stepOut { background: #a8ecdb; box-shadow: inset 0 -4px #40a9a0 }
-#enterSeat::before, #stepOut::before {
+#enterSeat::before, #courtAction::before, #stepOut::before {
   content: 'E';
   color: var(--paper);
   background: var(--ink);
@@ -131,7 +131,7 @@ main:not(.walking) #yard,
   #walkKeys { flex-direction: column; gap: 2px }
 }
 @media (any-pointer: coarse) {
-  #walkKeys, #enterSeat::before, #stepOut::before { display: none }
+  #walkKeys, #enterSeat::before, #courtAction::before, #stepOut::before { display: none }
   #yardBottom { bottom: var(--bottom); max-width: min(56vw, 570px); padding: 8px 10px; flex-direction: column; gap: 6px }
   #yard:not(.inside) #stick {
     position: absolute;
@@ -239,7 +239,7 @@ body.emoting main.walking #aim, body:has(#emotePanel:not([hidden])) main.walking
 @media (any-pointer:coarse), (max-width:740px) {
   #yard.atClub #yardBottom { display: grid; grid-template-columns: auto auto; justify-content: center }
   #yard.atClub .yardText { grid-column: 1 / -1 }
-  #yard.onCourt #enterSeat { grid-column: 1 / -1; justify-self: center; min-width: 120px }
+  #yard.onCourt #courtAction { grid-column: 1 / -1; justify-self: center; min-width: 120px }
   #yard #diceCall { font-size: 16px; padding-inline: 11px }
   #directions { font-size: 13px }
   #directions > span { padding: 6px 9px; gap: 5px }
@@ -268,4 +268,53 @@ body.emoting main.walking #aim, body:has(#emotePanel:not([hidden])) main.walking
 @media (max-height:540px) and (max-width:650px) and (orientation:landscape) {
   #directions { top: calc(var(--top) + 50px) }
   #yardNotice { top: 30% }
+}
+
+#yard #courtAction {
+  min-width: 173px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+#yard #courtAction:disabled {
+  background: #32495f;
+  color: #e3ede9;
+  box-shadow: inset 0 -3px #19314a;
+}
+#yard.onCourt #east i { background: #ffcf67 }
+#shotMeter {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 12px);
+  translate: -50%;
+  width: min(244px, 66vw);
+  height: 19px;
+  border: 3px solid #102239;
+  border-radius: 99px;
+  box-shadow: 0 0 0 2px #fff7de, 0 4px 9px #0c203888;
+  background: #16354e;
+  overflow: hidden;
+}
+#shotMeter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#ffe891, #ff9b39);
+  transform: scaleX(var(--power));
+  transform-origin: left;
+}
+#shotMeter.aligned::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--sweet);
+  width: var(--window);
+  background: #54ffbc99;
+  border-inline: 2px solid #b4ffea;
+}
+#shotMeter.scoring i { background: #52ffc4 }
+#shotMeter.scoring:not([hidden]) ~ #courtAction {
+  background: linear-gradient(#bbffea, #5ee6b4);
+  box-shadow: inset 0 -4px #2a957e, 0 3px #091828;
+}
+@media (max-height:520px) {
+  #yard.onCourt #yardHint { display: none }
+  #yard.onCourt #yardBottom { min-width: min(52vw, 290px) }
 }

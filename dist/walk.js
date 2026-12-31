@@ -35,7 +35,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     return tag
   })
   let room, player, active = false, target, layout, parked
-  let x, z, vx, vz, y, vy, phase, boost, finger, stickX, stickY
+  let x, z, vx, vz, y, vy, phase, boost, finger, stickX, stickY, press
   let warningUntil = 0
   const enabled = () => active && !$('room').open
   function neutral() {
@@ -44,6 +44,8 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     stick.firstElementChild.style.transform = ''
   }
   function clear() {
+    press = null
+    activities.cancel()
     neutral()
     keys.clear()
     vx = vz = 0
@@ -126,12 +128,12 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     view.taken.clear()
     main.classList.remove('walking')
   }
-  function interact() {
+  function interact(input) {
     if (!enabled()) return
     if (view.seat) {
       if (!player.ready) board(view.seat)
     } else if (activities.nearby) {
-      if (!emotes.self && !emotes.open) activities.play()
+      if (!emotes.self && !emotes.open) activities.play(input)
     } else if (target && !view.taken.has(target.id)) board(target.id)
   }
   function jump() {
@@ -143,7 +145,46 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   }
   $('yardMenu').onclick = openMenu
   $('yardCode').onclick = copy
-  $('enterSeat').onclick = interact
+  $('enterSeat').onclick = () => interact()
+  const courtButton = $('courtAction')
+  function release(input) {
+    if (!enabled() || emotes.self || emotes.open) activities.cancel(input)
+    else activities.release(input)
+  }
+  // Keep aiming while holding the button. A swipe on the rest of the
+  // touchscreen still turns the camera without starting a throw.
+  courtButton.onpointerdown = (e) => {
+    if (e.button !== 0 || press || !enabled()) return
+    e.preventDefault()
+    courtButton.setPointerCapture(e.pointerId)
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    interact('button')
+  }
+  courtButton.onpointermove = (e) => {
+    if (press?.id !== e.pointerId || !activities.charging || !enabled()) return
+    const scale = e.pointerType === 'mouse' ? 0.00255 : 2.8 / Math.min(innerWidth, innerHeight)
+    look.turn((e.clientX - press.x) * scale, (e.clientY - press.y) * scale * 0.72)
+    press.x = e.clientX
+    press.y = e.clientY
+  }
+  courtButton.onpointerup = (e) => {
+    if (press?.id !== e.pointerId) return
+    press = null
+    release('button')
+  }
+  courtButton.onlostpointercapture = courtButton.onpointercancel = (e) => {
+    if (press?.id !== e.pointerId) return
+    press = null
+    activities.cancel('button')
+  }
+  courtButton.onkeydown = (e) => {
+    if (e.code !== 'Space' && e.code !== 'Enter') return
+    e.preventDefault()
+    if (!e.repeat) interact(e.code)
+  }
+  courtButton.onclick = (e) => {
+    if (e.detail === 0 && !e.pointerType) interact()
+  }
   $('stepOut').onclick = stand
   $('hop').onclick = jump
   stick.onpointerdown = (e) => {
@@ -178,10 +219,15 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     if (e.button === 2 && enabled() && !view.seat) keys.add('MouseRight')
   })
   window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) release('mouse')
     if (e.button === 2) keys.delete('MouseRight')
   })
-  document.addEventListener('pointerlockchange', () => keys.delete('MouseRight'))
+  document.addEventListener('pointerlockchange', () => {
+    keys.delete('MouseRight')
+    activities.cancel('mouse')
+  })
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape' || e.code === 'KeyB') activities.cancel()
     if (!enabled() || e.altKey || e.ctrlKey || e.metaKey || !codes.includes(e.code)) return
     if (e.code === 'Space' && e.target.closest('button')) return
     e.preventDefault()
@@ -189,12 +235,15 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     keys.add(e.code)
     if (e.code === 'KeyP') openMenu()
     if (e.code === 'KeyR' && room) copy()
-    if (e.code === 'KeyE') interact()
+    if (e.code === 'KeyE') interact('KeyE')
     if (e.code === 'KeyQ' && !view.seat && !emotes.open && !emotes.self) activities.cycle()
     if (e.code === 'KeyG' && view.seat) stand()
     if (e.code === 'Space') jump()
   })
-  window.addEventListener('keyup', (e) => keys.delete(e.code))
+  window.addEventListener('keyup', (e) => {
+    keys.delete(e.code)
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') release(e.code)
+  })
   window.addEventListener('blur', clear)
   document.addEventListener('visibilitychange', clear)
 
@@ -303,7 +352,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     },
     tick(dt, reduced) {
       if (!view.seat) move(Math.min(dt, 0.06), reduced)
-      activities.tick(room, view, pose, reduced, !!emotes.self)
+      activities.tick(room, view, pose, reduced, !!emotes.self || emotes.open)
       if (room && !view.seat) publish(...(view.self || pose), activities.packet())
       lot.draw(room, dt, reduced, actionFor, !view.seat && view.self)
       if (performance.now() > warningUntil) $('yardNotice').hidden = true
