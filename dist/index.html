@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="cabin.css">
 <link rel="stylesheet" href="room.css">
 <link rel="stylesheet" href="walk.css">
+<link rel="stylesheet" href="emotes.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -71,7 +72,7 @@
   </div>
   <div id="stick" role="group" aria-label="Move. Push all the way to sprint."><i></i></div>
   <button id="hop" aria-keyshortcuts="Space">Jump</button>
-  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E board</span><span>M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
+  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E board</span><span>B emotes · M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
 </section>
 <div id="wheelControls" hidden>
 <div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M39 16H5M17 4 5 16l12 12"/></svg><kbd>A</kbd></button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M5 16h34M27 4l12 12-12 12"/></svg><kbd>D</kbd></button></div>
@@ -119,6 +120,23 @@
   Getting the van ready…
 </div>
 </main>
+<aside id="emoteUI" aria-label="Crew emotes">
+  <button id="emoteButton" aria-controls="emotePanel" aria-expanded="false" aria-keyshortcuts="B" aria-label="Emotes" title="Emotes (B)">
+    <svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="#102237" stroke-width="2.6" stroke-linecap="round">
+      <circle cx="17" cy="19" r="14" fill="#ffcc53"/>
+      <path d="M11 17v-2m11 1-3-1 3-2M10 22q8 9 15-1"/>
+      <path d="m29 1 1.6 4.5L35 7l-4.4 1.5L29 13l-1.6-4.5L23 7l4.4-1.5Z" fill="#fff5de" stroke-width="1.6"/>
+    </svg><span>Emotes</span><kbd>B</kbd>
+  </button>
+  <div id="reactions" role="status" aria-live="polite" aria-relevant="additions"></div>
+  <div id="emotePanel" hidden>
+    <div id="emoteWheel" role="group" aria-label="Choose an emote" aria-describedby="emoteHelp">
+      <svg id="slices" viewBox="0 0 320 320" aria-hidden="true"></svg>
+      <button id="cancelEmote" aria-label="Cancel emote"><span>Emotes</span><small>Cancel</small></button>
+    </div>
+    <div id="emoteHelp">Click an emote or release B · Arrows and Enter · Esc to close</div>
+  </div>
+</aside>
 <dialog id="room" aria-labelledby="roomTitle">
   <section id="entry">
     <div class="portraits" aria-hidden="true"></div>

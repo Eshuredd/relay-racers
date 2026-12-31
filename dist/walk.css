@@ -122,7 +122,7 @@ main:not(.walking) #yard,
 }
 #walkKeys span + span { color: #a6f4de }
 #stick, #hop, #yard.inside #walkKeys span:first-child, #yard:has(#yardCode[hidden]) #walkCopy { display: none }
-@media (max-width: 660px) {
+@media (max-width: 740px) {
   #yardTop { gap: 5px }
   #yard button { padding: 0 11px }
   #yard #yardCode { gap: 5px; font-size: 14px }
