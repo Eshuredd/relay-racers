@@ -67,16 +67,6 @@ The computer Spotter allows for speed, 900 ms of human reaction and the addition
 
 The clock starts at first acceleration. Every finish earns a star. A cone bump costs one fault, getting stuck costs two and a wrong call costs one. Computer Dot’s mistakes appear on Skipper’s result without costing the Driver a star. Two stars require at most three faults within 115 seconds. A clean run within 90 seconds earns three. Stars rank first, then the faster time wins. A finish in every seat earns the crew badge. Play again keeps your seat, Next seat cycles Pip → Dot → Skipper → Pip and Change seat opens the cast.
 
-## Play together
-
-One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Each player picks a different seat and presses **Ready**. The lap starts when everyone is ready.
-
-Pip signs Faster, Dot matches the gesture, and Skipper selects first gear and gives it gas. Skipper controls the shared van. The crew sees the same time, bumps and wrong calls. Hit a friend by clicking their head or portrait, or press Z or X. In rooms only a human can hit back. Each player brings their own gloves and hat. Skipper supplies the van charm.
-
-The crew button opens room options. Returning to seats regroups everyone. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. Inactive seats expire after 30 seconds. Room codes expire after two hours.
-
-The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
-
 ## Wardrobe release checks
 
 The [release gallery](review/index.html#wardrobe) includes two outfits for every friend, all three seats, the phone picker and the new finish card. The [pose sheet](review/wardrobe/poses.jpg) shows the eight gestures across all five glove tints from Dot’s view. The pose sheet uses a scripted gesture sequence.
