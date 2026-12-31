@@ -36,7 +36,7 @@ scene.add(outside)
 const particles = tyreFX(outside)
 const cones = coneField(),
   lot = buildLot(outside, cones),
-  car = buildCar(scene, camera, (friends) => emotes.pose(friends))
+  car = buildCar(scene, camera, (...args) => emotes.pose(...args))
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
 const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
 const fan = signFan(send, unlock)

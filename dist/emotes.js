@@ -181,9 +181,14 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     },
     walker(id) { return reactions.get(id) },
     // Keep the cockpit reactions separate from the glove poses and controls.
-    pose(friends) {
-      for (const { role, choice, time, weight } of reactions.values()) {
+    pose(friends, walking, viewer) {
+      for (const [id, action] of reactions) {
+        const { role, choice, time, weight } = action
         if (!role || !weight) continue
+        // Only Pip's actual signs should reach Dot as hand signals.
+        if (id === 'self' || walking || (viewer !== 'skipper' && role !== 'pip')) {
+          friends[role].gesture(action)
+        }
         const head = friends[role].head
         const beat = Math.sin(time * 10)
         switch (choice) {
@@ -192,7 +197,10 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
           case 2: head.rotation.z += weight * (0.16 + 0.045 * Math.sin(time * 5)); break
           case 3: head.rotation.x -= weight * 0.17; head.rotation.y += weight * 0.12 * beat; break
           case 4: head.rotation.z += weight * 0.22 * beat; head.position.y += 0.04 * weight * beat ** 2; break
-          case 5: head.rotation.x += weight * (0.19 + 0.05 * Math.sin(time * 4)); break
+          case 5:
+            head.rotation.x += weight * (0.19 + 0.05 * Math.sin(time * 4))
+            head.rotation.z += weight * 0.33
+            break
         }
       }
     }

@@ -32,13 +32,20 @@ export function buildCar(scene, camera, poseEmotes) {
     dash = cockpit(car)
   const crew = cast(car),
     reflect = mirrors(car)
-  put(car, new T.PointLight(0xffddaf, 0.54, 3.8, 1.55), 0.04, 2.27, -0.716)
+  const cabinLight = put(car, new T.PointLight(0xffddaf, 0.54, 3.8, 1.55), 0.04, 2.27, -0.716)
+  // Skipper's cutaway may show the driver and wheel, never the road.
+  for (const part of [crew.places.skipper, dash.wheel, cabinLight]) {
+    part.traverse((node) => node.layers.enable(4))
+  }
   const updateDaylight = cabinDaylight(car)
   const wheels = shell(car)
   const curtains = blinds(car)
   const controls = blackout(car, camera, crew.friends)
   for (const light of scene.children) {
-    if (light.isLight) light.layers.enable(2)
+    if (light.isLight) {
+      light.layers.enable(2)
+      light.layers.enable(4)
+    }
   }
   car.add(camera)
   const cutaway = emoteCamera(car)
@@ -127,7 +134,7 @@ export function buildCar(scene, camera, poseEmotes) {
     controls.update(driver, r, dt, reduced, back)
     camera.rotation.y += look.yaw
     camera.rotation.x = clamp(camera.rotation.x + look.pitch, -1.49, 1.49)
-    poseEmotes?.(crew.friends)
+    poseEmotes?.(crew.friends, walking, role)
     updateDaylight()
     reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver || walking)
     if (walking) {
@@ -138,7 +145,12 @@ export function buildCar(scene, camera, poseEmotes) {
         camera.updateProjectionMatrix()
       }
     }
-    if (walking && action) return cutaway.outside(camera.aspect, parked.self, action)
+    if (action) {
+      if (walking) return cutaway.outside(camera.aspect, parked.self, action)
+      const performer = crew.friends[role]
+      performer.head.visible = true
+      return cutaway.inside(camera.aspect, role, performer.root, action)
+    }
     return camera
   }
   view.grab = controls.grab

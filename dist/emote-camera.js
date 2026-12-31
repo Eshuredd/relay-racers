@@ -35,6 +35,25 @@ export function emoteCamera(car) {
     return shot
   }
   return {
+    inside(aspect, role, actor, action) {
+      // Stay between the seat backs and the dashboard. Dot can occupy
+      // either end of the cabin depending on where Pip is sitting.
+      target.copy(actor.position)
+      target.y -= 0.16
+      shot.layers.set(0)
+      if (role === 'skipper') {
+        shot.layers.set(4)
+        shot.position.set(0.34, 1.74, -1.55)
+      } else if (actor.position.z > 1) {
+        shot.position.set(0.015, 1.68, 0.07)
+      } else if (role === 'dot') {
+        shot.position.set(0.11, 1.73, 1.06)
+      } else {
+        shot.position.set(0.34, 1.72, -1.09)
+      }
+      if (role === 'pip') shot.layers.enable(1)
+      return frame(aspect, 2.28 - action.weight * 0.1, 2.06)
+    },
     outside(aspect, pose, action) {
       const [x, z, y] = pose
       const theta = action.angle + 0.065 * action.weight * Math.sin(action.time * 2.5)
