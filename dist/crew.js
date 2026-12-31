@@ -624,9 +624,11 @@ function perform(hand, k, move, t, amount, dt, narrow, back, facing) {
 }
 
 export function cast(car) {
-  const [driver, caller, player] = [0, 1, 2].map((i) => actor(car, i))
-  const reach = group(car)
-  const arms = [car, car, reach].map((p, i) => sides.map((k) => arm(p, k, i)))
+  // Each seat owns its body and both arms, even while the van is parked.
+  const places = { skipper: group(car), dot: group(car), pip: group(car) }
+  const [driver, caller, player] = Object.values(places).map((p, i) => actor(p, i))
+  const reach = group(places.pip)
+  const arms = [places.skipper, places.dot, reach].map((p, i) => sides.map((k) => arm(p, k, i)))
   const wheelPoint = new T.Vector3(),
     target = new T.Vector3()
   let old,
@@ -782,5 +784,5 @@ export function cast(car) {
       dye: (tint) => arms[index].forEach((arm) => arm.dye(tint))
     }
   }
-  return { driver, caller, player, update, friends }
+  return { driver, caller, player, update, friends, places }
 }

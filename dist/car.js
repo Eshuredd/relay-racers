@@ -47,7 +47,9 @@ export function buildCar(scene, camera) {
     velocity = 0,
     yaw = 0,
     phase = 0
-  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look) {
+  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look, parked = null) {
+    const walking = parked && !parked.seat
+    for (const id in crew.places) crew.places[id].visible = !parked || parked.taken.has(id)
     const dot = role === 'dot',
       driver = role === 'skipper'
     const facingRear = dot && back
@@ -88,7 +90,7 @@ export function buildCar(scene, camera) {
         ? clamp(77 + Math.max(0, 1.53 - camera.aspect) * 31, 77, 117)
         : clamp((back ? 65 : 67) + Math.max(0, 1.58 - camera.aspect) * 31, 62, 110) +
           (reduced ? 0 : r.speed * 0.18)
-    if (fov !== camera.fov) {
+    if (!walking && fov !== camera.fov) {
       camera.fov = fov
       camera.updateProjectionMatrix()
     }
@@ -117,14 +119,20 @@ export function buildCar(scene, camera) {
     }
     const time = reduced ? 0 : t
     dash.animate(r, time, lag + jolt, acc)
-    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, false, role, facingRear)
+    crew.update(r, dt, t, back, signal, msg, waiting, reduced, dash.wheel, camera, lag + jolt, !!walking, role, facingRear)
     // Apply free look after posing. Turning your head must never swing
     // the Spotter’s arms, hide a call, or steer the van.
     controls.update(driver, r, dt, reduced, back)
     camera.rotation.y += look.yaw
     camera.rotation.x = clamp(camera.rotation.x + look.pitch, -1.49, 1.49)
     updateDaylight()
-    reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver)
+    reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver || walking)
+    if (walking) {
+      camera.position.copy(parked.eye)
+      camera.rotation.set(look.pitch, look.yaw, parked.roll, 'YXZ')
+      camera.fov = parked.fov
+      camera.updateProjectionMatrix()
+    }
   }
   view.grab = controls.grab
   view.friends = crew.friends
