@@ -16,6 +16,16 @@ Move the mouse to look around. Walk with **WASD** or the arrow keys. Hold **Shif
 
 Left and right are from the driver’s point of view. The [control reference](https://progameguides.com/rv-there-yet/rv-there-yet-beginners-guide-tips/) informed the mouse, movement, jump and interaction bindings.
 
+## Around the practice lot
+
+Follow the arrows on foot in solo play or a multiplayer room. Both games are free and use your helmet colour. Leaving the lobby clears the scores. They have no effect on the driving test or wardrobe.
+
+**Bay Hoops** is on the driver’s side. Walk onto the court through either gap beside the near basket. Aim the centre dot at either rim. When it turns mint, press **E**, click or tap **Shoot**. The ball bounces off the board, rim or floor before it returns to you. The sideline board shows baskets by helmet colour. Your own counter also shows attempts.
+
+**The Lucky Gull** is on the passenger side. Walk through the open entrance to the green table. Predict the total of two dice with **Q**, the mouse wheel or the prediction button. Choose **Low** (2–6), **Seven** (7) or **High** (8–12), then press **E**, click or tap **Roll**. Each player has their own pair of dice. See how many consecutive calls you get right. There are no stakes or payouts.
+
+Follow **To van** to get back to the doors.
+
 ## Play together
 
 One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Press **R** in the lot to copy the code. You’ll see the other players walking around in driving-school helmets. Each player boards through a different door. Getting in reserves that seat and marks you ready. Press **G** or tap **Step out** to change your mind before the third player boards. The last player getting in starts the lap.
@@ -30,7 +40,7 @@ The room service uses a Cloudflare Worker and D1 for membership and message deli
 
 Press **B** or tap the smiley button while walking, waiting in a seat or racing. Choose **Wave**, **Laugh**, **Love**, **Oops**, **Dance** or **Sleep**. Hold B and flick the mouse toward an emote, then release to send. You can also tap a wedge or use the arrow keys and Enter. Press Esc or choose the centre to cancel.
 
-Sending an emote switches your camera to a third-person view of your character for about two seconds. In the lot you see your whole helmeted trainee. Inside the van you see your friend in their seat, wearing their chosen outfit. Skipper appears against black with the wheel. Press **C**, click the scene or tap **Return** to go back early. Your original view returns automatically when the emote ends.
+Sending an emote switches your camera to a third-person view of your character for about two seconds. Move the mouse without clicking to orbit your character. Swipe on touchscreens or use **I / J / K / L** on a keyboard. The orbit is private and leaves your first-person aim alone. In the lot you see your whole helmeted trainee. Inside the van you see your friend in their seat, wearing their chosen outfit. Skipper appears against black with the wheel. Press **C**, click the scene or tap **Return** to go back early. Your original view returns automatically when the emote ends.
 
 Friends see your reaction from their own cameras. Dot still sees Pip’s driving signs during an emote. With reduced motion, your character holds a pose. The lap keeps running while you choose or perform an emote.
 

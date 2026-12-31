@@ -2,7 +2,7 @@ import { clamp } from './course.js'
 
 // Relative mouse motion while captured, with hover look for embedded browsers
 // that deny pointer lock. Touch keeps a separate finger free for the joystick.
-export function freeLook(canvas, centre, enabled, tap, grab) {
+export function freeLook(canvas, centre, enabled, tap, grab, orbit = () => null) {
   const view = { yaw: 0, pitch: 0 }
   const keys = new Set()
   let touchInput = false
@@ -10,9 +10,15 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
   window.addEventListener('keydown', () => { touchInput = false }, true)
   const fine = matchMedia('(any-pointer:fine)')
   const locked = () => document.pointerLockElement === canvas
-  let drag, cursor = false, edge = 0, home = 0, sensitivity = 1
+  let lastOrbit, drag, cursor = false, edge = 0, home = 0, sensitivity = 1
   try { sensitivity = clamp(Number(localStorage.getItem('van03.mouse')) || 1, 0.35, 2.5) } catch {}
   function turn(dx, dy) {
+    const action = orbit()
+    if (action) {
+      action.azimuth = ((action.azimuth || 0) - dx * 3.6) % (2 * Math.PI)
+      action.elevation = clamp((action.elevation || 0) + dy * 1.65, -0.45, 0.88)
+      return
+    }
     view.yaw = (view.yaw - dx) % (Math.PI * 2)
     view.pitch = clamp(view.pitch - dy, -1.34, 1.36)
     centre.classList.toggle('turned', view.yaw !== home || !!view.pitch)
@@ -76,7 +82,7 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
       drag.control.move({ clientX: drag.x, clientY: drag.y })
       return
     }
-    if (!locked() && (cursor || e.target !== canvas)) {
+    if (!locked() && ((cursor && !orbit()) || e.target !== canvas)) {
       edge = 0
       return
     }
@@ -88,10 +94,11 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
     if (e.pointerType === 'mouse' || drag || !enabled()) return
     e.preventDefault()
     canvas.setPointerCapture(e.pointerId)
-    drag = { id: e.pointerId, control: grab(e), x: e.clientX, y: e.clientY, moved: false }
+    drag = { id: e.pointerId, orbit: orbit(), control: grab(e), x: e.clientX, y: e.clientY, moved: false }
   }
   canvas.onpointermove = (e) => {
     if (drag?.id !== e.pointerId) return
+    if (drag.orbit !== orbit()) { drag.moved = true; return }
     if (drag.control) return drag.control.move(e)
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y
     if (!drag.moved && Math.hypot(dx, dy) < 5) return
@@ -132,6 +139,11 @@ export function freeLook(canvas, centre, enabled, tap, grab) {
   return {
     view, reset, cancel, capture, release,
     tick(dt) {
+      if (lastOrbit !== orbit()) {
+        lastOrbit = orbit()
+        if (!lastOrbit) cancel()
+        edge = 0
+      }
       if (!enabled() || (!keys.size && !edge)) return
       turn((keys.has('KeyL') - keys.has('KeyJ') + (drag ? 0 : edge)) * dt * 2.65,
         (keys.has('KeyK') - keys.has('KeyI')) * dt * 1.85)

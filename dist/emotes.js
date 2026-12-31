@@ -164,18 +164,6 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     heldAt = undefined
     if (chosen >= 0 || held > 320) choose(chosen)
   })
-  // The first press on the cinematic view returns to the original camera.
-  // Consume it before the first-person ray could hit a friend or move a lever.
-  function returnToSeat(e) {
-    if (!panel.hidden || !reactions.has('self') || e.button !== 0 || e.target !== $('race')) return
-    e.preventDefault()
-    e.stopImmediatePropagation()
-    remove('self')
-  }
-  window.addEventListener('mousedown', returnToSeat, true)
-  window.addEventListener('pointerdown', (e) => {
-    if (e.pointerType !== 'mouse') returnToSeat(e)
-  }, true)
   document.addEventListener('pointerlockchange', () => { if (!locked()) close() })
   window.addEventListener('blur', close)
   return {
