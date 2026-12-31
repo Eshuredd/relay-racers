@@ -178,3 +178,9 @@ main.walking ~ #emoteUI { --emoteTop: calc(var(--top) + 55px) }
   .crewEmote svg { width: 28px }
   .crewEmote small { font-size: 11px }
 }
+
+/* Keep the character clear of the aiming reticle and floating door labels. */
+body.emoting #aim, body.emoting #doors, body.emoting #walkKeys,
+body.emoting #yardBottom:has(#enterSeat[hidden]):has(#stepOut[hidden]),
+body.emoting #yardBottom .yardText { display: none }
+body.emoting #yardBottom { bottom: var(--bottom); background: none; border: none; box-shadow: none }

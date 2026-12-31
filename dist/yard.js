@@ -40,14 +40,15 @@ function trainee(parent, tint) {
   bake(face, satin)
   bake(suit, satin)
   let stride = 0, pace = 0, owner
-  function draw(id, pose, dt, reduced, action) {
+  function draw(id, pose, dt, reduced, action, local) {
     root.visible = !!pose
     if (!pose) { owner = null; return }
     const [x, z, y, yaw, pitch] = pose
-    const blend = owner !== id ? 1 : 1 - Math.exp(-dt * 14)
+    const fresh = owner !== id
+    const blend = fresh || local ? 1 : 1 - Math.exp(-dt * 14)
     owner = id
     const dx = x - root.position.x, dz = z - root.position.z
-    const distance = Math.hypot(dx, dz)
+    const distance = fresh ? 0 : Math.hypot(dx, dz)
     root.position.x += dx * blend
     root.position.z += dz * blend
     suit.position.y += (y - suit.position.y) * blend
@@ -56,7 +57,8 @@ function trainee(parent, tint) {
     root.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend
     face.rotation.x += (-pitch * 0.65 - face.rotation.x) * blend
     stride += distance * blend * 3.4
-    pace += (clamp(distance * 4, 0, 1) - pace) * blend
+    const speed = local ? distance / Math.max(dt * 3.55, 0.001) : distance * 4
+    pace += (clamp(speed, 0, 1) - pace) * blend
     const swing = reduced ? 0 : Math.sin(stride) * pace * 0.63
     suit.rotation.z = swing * 0.04
     const { choice, time = 0, weight = 0 } = action || {}
@@ -156,14 +158,16 @@ export function yard(scene, doors) {
           (1 - point.y) * innerHeight / 2 + 'px,0)' : ''
       })
     },
-    draw(room, dt, reduced, reaction) {
+    draw(room, dt, reduced, reaction, self) {
       root.visible = true
       for (const id of poses.keys()) {
         if (!room?.players.some((p) => p.id === id)) poses.delete(id)
       }
       visitors.forEach((draw, i) => {
         const player = room?.players[i]
-        const walking = player && player.id !== room.me && !player.seat
+        const local = room ? player?.id === room.me : i === 0
+        if (local) return draw('self', self, dt, reduced, reaction('self'), true)
+        const walking = player && !player.seat
         draw(player?.id, walking && poses.get(player.id), dt, reduced, walking && reaction(player.id))
       })
     }

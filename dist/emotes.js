@@ -62,6 +62,7 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
   function remove(id) {
     reactions.get(id)?.node.remove()
     reactions.delete(id)
+    if (id === 'self') document.body.classList.remove('emoting')
   }
   function receive(id, role, index, choice) {
     if (!Number.isInteger(choice) || !emoteArt[choice] || !enabled()) return false
@@ -78,6 +79,7 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
     node.innerHTML = icon + '<span><small></small>' + label + '</span>'
     node.querySelector('small').textContent = who
     $('reactions').append(node)
+    if (id === 'self') document.body.classList.add('emoting')
     reactions.set(id, { choice, start, node, role, time: 0, weight: 0 })
     return true
   }
@@ -122,6 +124,12 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
   }, true)
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+    if (e.code === 'KeyC' && panel.hidden && reactions.has('self')) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      remove('self')
+      return
+    }
     if (e.code === 'KeyB' && enabled()) {
       e.preventDefault()
       if (e.repeat) return
@@ -153,6 +161,8 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
   window.addEventListener('blur', close)
   return {
     get open() { return !panel.hidden },
+    get self() { return reactions.get('self') },
+    dismiss() { remove('self') },
     receive,
     clear() {
       close()
@@ -164,8 +174,8 @@ export function emoteWheel({ enabled, prepare, send, seat }) {
       for (const [id, action] of reactions) {
         const age = now - action.start
         if (age >= duration) { remove(id); continue }
-        action.time = age / 1000
-        action.weight = reduced ? 0 : Math.min(1, age / 160, (duration - age) / 310)
+        action.time = reduced ? 0.79 : age / 1000
+        action.weight = reduced ? Number(id === 'self') : Math.min(1, age / 160, (duration - age) / 310)
         action.node.style.opacity = reduced ? 1 : Math.min(1, (duration - age) / 210)
       }
     },

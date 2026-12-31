@@ -1,3 +1,4 @@
+import { emoteCamera } from './emote-camera.js'
 import { blackout } from './blackout.js'
 import { blinds } from './blinds.js'
 import { cabinDaylight } from './daylight.js'
@@ -40,6 +41,7 @@ export function buildCar(scene, camera, poseEmotes) {
     if (light.isLight) light.layers.enable(2)
   }
   car.add(camera)
+  const cutaway = emoteCamera(car)
   const lean = spring(),
     pitch = spring(),
     suspension = spring()
@@ -47,7 +49,7 @@ export function buildCar(scene, camera, poseEmotes) {
     velocity = 0,
     yaw = 0,
     phase = 0
-  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look, parked = null) {
+  function view(r, dt, t, back, signal, msg, waiting, reduced, renderer, tier, role, look, parked = null, action = null) {
     const walking = parked && !parked.seat
     for (const id in crew.places) crew.places[id].visible = !parked || parked.taken.has(id)
     const dot = role === 'dot',
@@ -136,6 +138,8 @@ export function buildCar(scene, camera, poseEmotes) {
         camera.updateProjectionMatrix()
       }
     }
+    if (walking && action) return cutaway.outside(camera.aspect, parked.self, action)
+    return camera
   }
   view.grab = controls.grab
   view.friends = crew.friends
