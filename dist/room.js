@@ -5,7 +5,7 @@ const storage = 'van03.room'
 const clean = (text) => text.toUpperCase().replace(/[\s-]/g, '')
 const explain = (err) => err.status ? err.message : 'Couldn’t reach the room. Try again.'
 
-export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, walk, arrive }) {
+export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, walk, arrive, onEmote }) {
   const modal = $('room')
   let link, pending = false, mode
   function screen(which) {
@@ -67,7 +67,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
         $('netStatus').hidden = !offline || !link
         if (offline && modal.open) $('roomError').textContent = 'Reconnecting…'
         else if ($('roomError').textContent === 'Reconnecting…') $('roomError').textContent = ''
-      }, walk.position)
+      }, walk.position, onEmote)
     } catch (err) {
       clear()
       if (action === 'resume') remember(null)
@@ -152,6 +152,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     get active() { return !!link?.active },
     get direct() { return !!link?.direct },
     copy,
+    emote(choice) { link?.emote(choice) },
     event(...args) { link?.event(...args) },
     publish(...args) { link?.publish(...args) },
     walk(...args) { link?.walk(...args) },

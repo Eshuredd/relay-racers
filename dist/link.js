@@ -73,13 +73,15 @@ export async function request(body) {
   } finally { clearTimeout(timer) }
 }
 
-export function connection(initial, render, receive, lost, status, position) {
+export function connection(initial, render, receive, lost, status, position, onEmote) {
   const { token, me, code } = initial
   let state, timer, busy = false, closed = false, urgent = false
   let serial = 0, seq = 0, acknowledged = 0, lastSync = performance.now()
   let frame, links = {}, lastBroadcast = 0, recent = 0
   const peers = new Map()
   const seen = new Map()
+  const reactions = new Map()
+  let reactionNumber = 0
   const jobs = []
   const direct = () => peers.size === 2 && [...peers.values()].every((p) => p?.open)
   const linked = () => direct() && state.peers.every((p) => p.direct)
@@ -93,10 +95,21 @@ export function connection(initial, render, receive, lost, status, position) {
   }
   function incoming(id, update) {
     if (closed || !update || update.round !== state.round) return
-    const member = state.players.find((p) => p.id === id)
+    const index = state.players.findIndex((p) => p.id === id)
+    const member = state.players[index]
+    if (!member) return
+    // Reactions have their own counter. A seated player waiting in the lot
+    // has no walking ticks and the driving event queue belongs to the relay.
+    const icon = update.reaction
+    if (icon && icon.racing === state.playing && Number.isSafeInteger(icon.n) &&
+        icon.n > (reactions.get(id) || 0) && Array.isArray(icon.to) && icon.to.includes(me) &&
+        Number.isInteger(icon.choice) && icon.choice >= 0 && icon.choice < 6) {
+      reactions.set(id, icon.n)
+      onEmote?.(id, member.seat, index, icon.choice)
+    }
     if (!state.playing) {
       // A relay copy may arrive after a newer direct packet.
-      if (!member || !Number.isSafeInteger(update.tick) || update.tick <= (seen.get(id) || 0)) return
+      if (!Number.isSafeInteger(update.tick) || update.tick <= (seen.get(id) || 0)) return
       const pose = update.pose
       if (!Array.isArray(pose) || pose.length !== 5 || !pose.every(Number.isFinite)) return
       const [x, z, y, yaw, pitch] = pose
@@ -134,6 +147,7 @@ export function connection(initial, render, receive, lost, status, position) {
       if (next.peers.some((p) => p.id === id)) continue
       peer?.close()
       peers.delete(id)
+      reactions.delete(id)
       delete links[id]
     }
     for (const { id, signal } of next.peers) {
@@ -202,6 +216,13 @@ export function connection(initial, render, receive, lost, status, position) {
     get me() { return state.players.find((p) => p.id === me) },
     change(body) {
       return new Promise((resolve, reject) => { jobs.push({body,resolve,reject}); wake() })
+    },
+    emote(choice) {
+      if (closed || !peers.size) return
+      // A late joiner must not replay a reaction from before they joined.
+      frame.reaction = { n: ++reactionNumber, choice, racing: state.playing, to: [...peers.keys()] }
+      broadcast()
+      if (!linked()) wake()
     },
     event(type, value, extra) {
       if (!this.active) return
