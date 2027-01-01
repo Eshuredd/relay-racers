@@ -35,3 +35,15 @@ The first frame should read in three beats. Find the road and the next turn. Not
 | [Ronin161's Three.js case study](https://tympanus.net/codrops/2024/02/20/case-study-ronin161s-portfolio-2024/) | Controlled light bands and edge treatment keep a character graphic even as the colours and light change. | Expressive poses, individual letters and the scene transition share timing. Make the crew and the relay indicator respond to the same event. |
 
 Use a rounded display face sparingly. Put instructions in legible mixed case. Keep key labels aligned, anchor controls to a common baseline and let a pressed key visibly travel. Give each existing sound event a clear attack and short decay. Check every change in both seats and on a narrow screen. All reference art stays outside the game.
+
+## Afternoon on Puffin River
+
+For a view from the van, choose Pip and look right when the counter reads about **485 m left**. The river follows the road from 344 m to 576 m along the lap. The lower quay keeps the sailboats and striped lighthouse visible above the window sill.
+
+- A low sun drives the sky disc, filtered shadows, leaf transmission and the warm Fresnel edge on the crew. Snap the shadow camera to the light’s texel grid to keep the road steady as the van moves.
+- Keep plant bases dark with vertex shading and contact patches. Approximate light passing through thin foliage with a green mask on the existing scenery batches.
+- Use the same seeded stone, grain and fracture pattern for road colour, roughness and tangent-space normals. Keep wear on the shoulder clear of the painted lines. Painted props and clothing use a gentler shared roughness map.
+- Reflect the scene at half width and height when the channel is close and visible. Ripple the reflection and fade the moving caustics with depth. Reduced motion freezes both patterns.
+- Leave the first 26 m clear in the volumetric pass. Match distant haze to the sky. Limit bloom to very bright HDR pixels and apply ACES once, after combining the lighting passes.
+
+High uses screen-space occlusion and six fog samples. The intermediate Auto level uses three fog samples and keeps the static contact shading. Low keeps ripples and caustics, uses tinted water and exponential fog, and skips the reflection and glow passes.

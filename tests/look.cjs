@@ -8,7 +8,7 @@ const { open } = require('./probe.cjs')
       if (role !== 'pip') {
         await p.locator('#choose').click()
         await p.locator('#friends [data-role=' + role + ']').click()
-        await p.locator('#play').click()
+        await p.locator('#boardRole').click()
         await p.waitForTimeout(180)
       }
       const [pitch, yaw] = await angle()

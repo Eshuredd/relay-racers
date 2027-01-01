@@ -9,6 +9,8 @@ const assert = require('node:assert/strict')
     await p.goto(process.env.URL || 'http://127.0.0.1:8775/')
     await p.locator('#loading').waitFor({ state: 'hidden' })
     await p.locator('#play').click()
+    await p.keyboard.press('v')
+    await p.locator('#boardRole').click()
     const sizes = [
       [360, 800],
       [390, 844],

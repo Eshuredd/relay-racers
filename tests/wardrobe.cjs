@@ -8,7 +8,11 @@ const assert = require('node:assert/strict')
     const errors = []
     p.on('pageerror', (e) => errors.push(e.message))
     await p.goto(process.env.URL || 'http://127.0.0.1:8775/')
-    const loaded = () => p.locator('#loading').waitFor({ state: 'hidden' })
+    const loaded = async () => {
+      await p.locator('#loading').waitFor({ state: 'hidden' })
+      await tap('#play')
+      await tap('#chooseRole')
+    }
     const tap = (selector) => p.locator(selector).tap()
     const selected = () => p.locator('#looks [aria-pressed=true] span').innerText()
     const photo = () => p.locator('#friends [aria-checked=true] canvas').evaluate((c) => c.toDataURL())

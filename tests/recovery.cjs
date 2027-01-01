@@ -6,7 +6,7 @@ async function check(touch) {
   try {
     await p.locator('#choose').click()
     await p.locator('#friends [data-role=dot]').click()
-    await p.locator('#play').click()
+    await p.locator('#boardRole').click()
     for (const dir of [-2, 2]) {
       await p.locator('#reset').click()
       await p.evaluate((dir) => {

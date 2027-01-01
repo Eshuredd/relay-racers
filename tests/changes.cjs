@@ -12,6 +12,8 @@ const { open } = require('./probe.cjs')
     })
     await p.reload()
     await p.locator('#loading').waitFor({ state: 'hidden' })
+    await p.click('#play')
+    await p.keyboard.press('v')
     await p.locator('#dress').click()
     const cdp = await p.context().newCDPSession(p)
     async function cycle() {

@@ -2,11 +2,11 @@
 
 [Open the gallery](review/index.html#seats) · [Art direction](ART_DIRECTION.md) · [Credits and licences](ASSETS.md)
 
-**Get Van 03 through the driving test.** Choose a portrait and select **Play solo** to start on foot near that friend’s door. You can still walk to a different door. Getting in sets your role, and the computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
+**Get Van 03 through the driving test.** Select **Play solo** to enter the practice lot on foot. Tap **Choose role** or press **V**, select a portrait and confirm with **Board** or **Enter**. You can also walk straight to a door and press **E**. The computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
 
 ## At the van
 
-Move the mouse to look around. Walk with **WASD** or the arrow keys. Hold **Shift** to run and press **Space** to jump. On a mouse alone, hold the right button to walk forward and left-click to get in when the door prompt appears. On a touchscreen, move with the left stick, swipe elsewhere to look, and tap **Get in**. Push the stick to its rim to run.
+The cursor stays free until you start moving. Press **M** to switch between the cursor and mouse look. Walk with **WASD** or the arrow keys. Hold **Shift** to run and press **Space** to jump. On a mouse alone, hold the right button to walk forward and left-click to get in when the door prompt appears. On a touchscreen, move with the left stick, swipe elsewhere to look, and tap **Get in**. Push the stick to its rim to run.
 
 | Approach | Press E to become | Your job |
 |---|---|---|
@@ -33,13 +33,33 @@ Follow **To van** to get back to the doors.
 
 ## Play together
 
-One person opens **Multiplayer** and selects **Create room**. Send the six-character code to two friends. On their own devices they open the same game, choose **Multiplayer**, enter the code and select **Join room**. Press **R** in the lot to copy the code. You’ll see the other players walking around in driving-school helmets. Each player boards through a different door. Getting in reserves that seat and marks you ready. Press **G** or tap **Step out** to change your mind before the third player boards. The last player getting in starts the lap.
+Open **Multiplayer**, choose **2 players** or **3 players** and select **Create room**. Press **R** in the lot to copy the six-character code. Friends open **Multiplayer**, enter the code and select **Join room** on their own devices. You’ll see each other walking around in driving-school helmets. Use **Choose role** in the lot or board through a door. The picker marks occupied seats as **Taken**. Press **G** or tap **Step out** to change your mind before the last person boards. The lap starts when everyone is aboard.
+
+In a two-player room the computer fills the remaining seat, marked **CPU** on the relay. Computer Pip shows the turns, computer Dot reads Pip’s signs aloud and computer Skipper drives according to Dot’s calls. Go back to the lot and pick different doors to change jobs on the next lap.
 
 Pip signs Faster, Dot matches the gesture, and Skipper selects first gear and gives it gas. Skipper controls the shared van. The crew sees the same time, bumps and wrong calls. Hit a friend by clicking their head or portrait, or press Z or X. In rooms only a human can hit back. Each player brings their own gloves and hat. Skipper supplies the van charm.
 
 Press **P** or use the Room or crew button for room options. Returning to the lot puts everyone back on foot. Leaving releases your place. A reload in the same tab can recover your seat and returns the group to the lobby. If someone leaves or reconnects, press **E** in your seat to confirm you’re ready again. Inactive seats expire after 30 seconds. Room codes expire after two hours.
 
 The room service uses a Cloudflare Worker and D1 for membership and message delivery. Direct browser connections use [Cloudflare STUN](https://developers.cloudflare.com/realtime/turn/) for connection discovery. When a direct connection is unavailable the game relays updates over HTTPS. Share the code only with friends.
+
+## Nearby voice
+
+While on foot in a room, tap the mic or press **T** and allow microphone access. Each friend must opt in. Voice needs a direct connection and HTTPS or localhost. Nearby voices fade as you walk apart and cut out at 16 metres. Audio goes directly between browsers. The room relay only carries game data.
+
+Tap the mic or press **T** again to stop. Boarding, hiding the tab or leaving the room turns the mic off. Turn it on again when you return to the lot. During the driving test, use the signs and calls.
+
+## Daily delivery
+
+Look for three striped bumps with pink doughnut signs. The box tells you whose turn it is. When it turns yellow, tap **Catch!** or press **H** before the van reaches the bump. Everyone takes a turn, with solo players handling all three. Lost doughnuts have no effect on driving stars. The results show how many arrived safely and your best delivery on this browser today.
+
+The bump locations and turn order change at midnight UTC. Each lap keeps the schedule it started with, even if the date changes while you drive.
+
+## Crew clips
+
+On supported browsers, tap the camera or press **Y** to record up to 12 seconds. Press again to stop early. Choose **Watch** or press **Y** once the clip is ready. **Save clip** downloads it, **Back** keeps it in the tab and **Discard** frees the slot for another take. The game continues during playback.
+
+Clips contain the silent 3D view. They exclude the room code, controls and microphone audio. Nothing uploads. Save your clip before closing or reloading the tab.
 
 ## Crew emotes
 
@@ -51,7 +71,7 @@ Friends see your reaction from their own cameras. Dot still sees Pip’s driving
 
 ## Wardrobe
 
-Select a friend, open **Wardrobe** and choose a glove colour or hat. Their portrait shows the change immediately. **Reset look** restores that friend’s original gloves and hat. The Charms tab changes the mirror ornament for the whole van. **Reset charm** restores the orange.
+Open **Choose role** in the practice lot, select a friend, open **Wardrobe** and choose a glove colour or hat. Their portrait shows the change immediately. **Reset look** restores that friend’s original gloves and hat. The Charms tab changes the mirror ornament for the whole van. **Reset charm** restores the orange.
 
 | Item | Earn it by |
 |---|---|
@@ -88,6 +108,14 @@ Tap a friend’s head, including their hat, or select their portrait in the top 
 **Pip and Dot** use Q and E for left and right, F for straight, W for faster, S for slow and Space for stop. Hold a turn for 380 ms for a hard turn. The first four signs have key hints on desktop. Hold Tab to see them again.
 
 Press **Signs**, slide to a glove and release, or tap Signs and tap a glove. Return to the centre before releasing to cancel. The card lasts 1.2 seconds and a new message replaces it immediately. Dot gets a pose with a descriptive text alternative. Skipper gets the word Dot actually called when she speaks. Installed English voices take priority. Eight distinct tones cover unavailable or failed speech. The caption works even on mute.
+
+## Hazards on the driving test
+
+Look right on the first left turn to spot the yellow car on the lift at Fins Fuel and the mint delivery scooter outside Loop Donuts.
+
+Roadworks narrow the outside of bends two and five. On bends four and seven, look for a red warning triangle and a car with its bonnet up. Give the turn sign before the bend and stay near the centre of the road. A single chevron calls for a normal turn and a pair calls for a hard turn.
+
+Hitting a closure stops the van and costs two faults. Pip signs the indicated turn again, Dot repeats it and Skipper steers back onto the course. The clock keeps running.
 
 ## Design notes
 
@@ -147,3 +175,7 @@ done
 ```
 
 Set `URL` to override the preview address, `SHOTS` to an existing directory for lap screenshots, and `OUTPUT` to a directory for profile JSON.
+
+With the local room server running, `node tests/crew-play.cjs` checks solo retries, all three two-player combinations, three-player rooms, opt-in voice and clip downloads in Chrome. It uses synthetic microphones and jumps to the delivery locations to check shared results.
+
+Run `node tests/lighting.cjs` against the same server to check shadow stability at each quality level, reflection resolution, water motion and depth, leaf transmission, the crew rim, bloom, haze and ACES. Set `SHOTS` to an existing directory for the fixed camera captures. To capture just a few views, run `node tests/lighting.cjs street road river shallows`. The test replaces the game entry point in its own tab.

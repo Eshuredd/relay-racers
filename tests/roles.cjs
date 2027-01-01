@@ -7,7 +7,7 @@ const { open } = require('./probe.cjs')
     const choose = async (role) => {
       await p.locator('#choose').tap()
       await p.locator('#friends [data-role=' + role + ']').tap()
-      await p.locator('#play').tap()
+      await p.locator('#boardRole').tap()
     }
     await p.evaluate(() => {
       Math.random = () => 0.7

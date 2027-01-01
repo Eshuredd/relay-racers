@@ -28,7 +28,7 @@ const { open } = require('./probe.cjs')
     for (const role of ['dot', 'skipper']) {
       await p.locator('#choose').click()
       await p.locator('#friends [data-role=' + role + ']').click()
-      await p.locator('#play').click()
+      await p.locator('#boardRole').click()
       await p.waitForTimeout(230)
       assert.equal(await p.locator('#relay button:enabled').count(), 2)
       if (role === 'dot') await p.mouse.click(575, 286)

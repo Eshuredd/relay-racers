@@ -12,7 +12,7 @@ const { open } = require('./probe.cjs')
     const choose = async (name) => {
       await p.locator('#choose').tap()
       await p.locator('#friends [data-role=' + name + ']').tap()
-      await p.locator('#play').tap()
+      await p.locator('#boardRole').tap()
       await p.waitForTimeout(260)
     }
     await choose('skipper')
