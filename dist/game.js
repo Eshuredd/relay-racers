@@ -634,6 +634,7 @@ function frame(t) {
       look.tick(dt)
       walk.tick(dt, reduced)
       if (drawDt === null) return
+      quality.startDraw()
       outside.visible = !view.seat || view.seat === 'pip'
       if (outside.visible) lot(parked, now, reduced, tier)
       lighting(parked, false, tier)
@@ -700,6 +701,7 @@ function frame(t) {
     }
     pendingImpact ||= hits !== run.hits || (!blocked && !!run.blocked)
     if (drawDt === null) return
+    quality.startDraw()
     const impact = pendingImpact
     pendingImpact = false
     if (outside.visible) lot(run, now, reduced, tier)

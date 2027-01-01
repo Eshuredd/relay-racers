@@ -37,3 +37,20 @@ test('a 90 FPS cap on a 120 Hz screen tolerates unequal frame intervals', () => 
   const step = frameBudget()
   for (let i = 0; i < 450; i++) assert.equal(step((i%3 ? 1 : 2)/120,90),0)
 })
+
+test('GPU pressure lowers scale, spare time restores it, CPU delays alone do not lower it', () => {
+  const step = frameBudget()
+  function gpu(fps, seconds, ms) {
+    const changes = []
+    for (let i = 0; i < fps * seconds; i++) {
+      const delta = step(1/fps, 60, i % 4 ? undefined : ms, false)
+      if (delta) changes.push(delta)
+    }
+    return changes
+  }
+  assert.deepEqual(gpu(40, 4, 4), [])
+  assert.deepEqual(gpu(60, 2, 16.5), [-1])
+  assert.deepEqual(gpu(60, 8, 14), [])
+  assert.deepEqual(gpu(60, 8, 8), [1])
+  assert.deepEqual(gpu(40, 2, undefined), [-1])
+})

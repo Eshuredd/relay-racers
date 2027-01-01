@@ -49,6 +49,7 @@ async function check(browser, mobile) {
     await press('[name=fps][value="' + fps + '"]')
     assert.equal(await p.inputValue('[name=fps]:checked'),String(fps))
   }
+  await press('#dynamicResolution')
   await shot(p, mobile ? 'phone' : 'desktop')
   if (mobile) {
     await p.setViewportSize({width: 667, height: 375})
@@ -63,6 +64,20 @@ async function check(browser, mobile) {
   await p.waitForFunction(() => window.qa)
   assert.equal(await p.inputValue('[name=fps]:checked'),'30')
   assert.equal(await p.evaluate(() => qa.quality.level),2)
+  assert(await p.isChecked('#dynamicResolution'))
+  const sizes = await p.evaluate(() => {
+    const q = qa.quality, canvas = qa.renderer.domElement
+    const base = canvas.width, layout = canvas.clientWidth
+    const widths = []
+    for (const hz of [20,20,20,20,30,30,30]) {
+      for (let i=0; i<hz*(hz===20 ? 2 : 8); i++) q.frame(1/hz)
+      widths.push(Math.round(canvas.width/base*100))
+    }
+    return [...widths, canvas.clientWidth===layout, q.level]
+  })
+  assert.deepEqual(sizes, [90,80,70,70,80,90,100,true,2])
+  console.log('GPU timing available',await p.evaluate(() =>
+    !!qa.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2')))
   await press('#play')
   await p.keyboard.press('v')
   await press('#boardRole')
@@ -84,6 +99,7 @@ async function check(browser, mobile) {
       return {gaps,fps: (qa.draws-initial)*1000/(t-start), browser: count*1000/(t-start), metres:qa.run.s-s}
     })
   }
+  assert.equal(await p.evaluate(() => qa.renderer.getContext().getError()), 0)
   const limited = await rate()
   console.log('30 FPS',limited)
   assert(Math.abs(limited.fps - Math.min(30,limited.browser)) < 2 && limited.metres > 4)

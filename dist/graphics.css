@@ -53,6 +53,16 @@
 }
 #graphics input:focus-visible + span { outline: 3px solid var(--honey); outline-offset: 2px }
 #graphics p { margin-top: 9px; color: #c9e9ef; font: 14px/1.35 system-ui }
+#graphicsOptions {
+  display: flex;
+  justify-content: space-evenly;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 10px;
+  margin-top: 8px;
+}
+#graphicsOptions label { display: flex; align-items: center; min-height: 40px; gap: 7px; font-size: 16px }
+#graphicsOptions input { width: 20px; height: 20px; margin: 0; accent-color: #96ead6; cursor: pointer }
 #graphics #liveLap { color: #ffdf91 }
 #graphicsDone {
   margin: 18px auto 0;
@@ -74,5 +84,7 @@
   #graphics #rateNote { grid-column: 1 / -1 }
   #graphics p { font-size: 12px }
   #graphics fieldset span { font-size: clamp(12px, 2.1vw, 16px) }
-  #graphicsDone { margin-top: 10px }
+  #graphicsDone { margin-top: 6px }
+  #graphicsOptions, #graphics #liveLap { margin-top: 0 }
+  #graphics fieldset { margin-top: 6px }
 }
