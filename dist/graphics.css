@@ -28,6 +28,7 @@
   border: 0;
   gap: 7px;
 }
+#graphics #presets { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 #graphics legend {
   text-align: left;
   padding: 0 0 7px;
@@ -69,7 +70,8 @@
   #graphics[open] { display: grid; grid-template-columns: 1fr 1.14fr; column-gap: 16px; align-items: center }
   #graphics h2, #graphicsDone, #graphics #liveLap { grid-column: 1 / -1 }
   #graphics #presets { grid-row: 2; grid-column: 1 }
-  #graphics #rates { grid-row: 2 / 4; grid-column: 2 }
+  #graphics #rates { grid-row: 2; grid-column: 2 }
+  #graphics #rateNote { grid-column: 1 / -1 }
   #graphics p { font-size: 12px }
   #graphics fieldset span { font-size: clamp(12px, 2.1vw, 16px) }
   #graphicsDone { margin-top: 10px }

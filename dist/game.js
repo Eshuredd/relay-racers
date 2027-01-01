@@ -642,7 +642,7 @@ function frame(t) {
       walk.markers(display)
       if (outside.visible) particles(parked, drawDt, false, reduced, camera, tier)
       finishFrame.render(scene, display, tier)
-      quality.frame(dt)
+      quality.frame(drawDt)
     }
     return
   }
@@ -722,7 +722,7 @@ function frame(t) {
     if (outside.visible) particles(run, drawDt, impact, reduced, camera, tier)
     if (outside.visible) lot.reflect(renderer, scene, display, tier)
     finishFrame.render(scene, display, tier)
-    quality.frame(dt)
+    quality.frame(drawDt)
   }
 }
 document.onvisibilitychange = () => {

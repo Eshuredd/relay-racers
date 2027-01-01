@@ -26,6 +26,24 @@ async function check(browser, mobile) {
   await p.waitForFunction(() => window.qa)
   const press = s => mobile ? p.tap(s) : p.click(s)
   await press('#quality')
+  await press('[name=preset][value=Performance]')
+  await press('[name=fps][value="120"]')
+  await press('#graphicsDone')
+  await p.reload()
+  await p.waitForFunction(() => window.qa)
+  assert.equal(await p.inputValue('[name=preset]:checked'), 'Performance')
+  const levels = await p.evaluate(() => {
+    const q = qa.quality, canvas = qa.renderer.domElement, width = canvas.width
+    const list = [q.level]
+    for (let i = 0; i < 48; i++) q.begin(i*1000/120, 1/120)
+    for (const hz of [60, 60, 60, 120, 120, 120]) {
+      for (let i = 0; i < hz * (hz === 60 ? 2 : 8); i++) q.frame(1/hz)
+      list.push(q.level)
+    }
+    return [...list, canvas.width === width]
+  })
+  assert.deepEqual(levels, [levels[0], Math.max(0,levels[0]-1), 0, 0, 1, 2, 2, true])
+  await press('#quality')
   await press('[name=preset][value=High]')
   for (const fps of [60,90,120,144,0,30]) {
     await press('[name=fps][value="' + fps + '"]')
