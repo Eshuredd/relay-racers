@@ -88,3 +88,29 @@
   #graphicsOptions, #graphics #liveLap { margin-top: 0 }
   #graphics fieldset { margin-top: 6px }
 }
+
+#perfHud {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2;
+  left: max(var(--edge), env(safe-area-inset-left));
+  top: calc(var(--top) + clamp(187px, 6vw + 133px, 255px));
+  padding: 6px 12px;
+  border-radius: 15px;
+  background: #0c253dea;
+  color: var(--paper);
+  font: 13px/1.4 Lilita;
+  font-variant-numeric: tabular-nums;
+}
+#perfTime { display: block; color: #96ead6; font: 14px/1.4 Titan }
+main.walking ~ #perfHud { top: calc(var(--top) + 110px) }
+main.choosing ~ #perfHud, main:has(#finish:not([hidden])) ~ #perfHud,
+body:has(dialog[open]) #perfHud { display: none }
+@media (orientation: portrait) {
+  #perfHud { top: calc(var(--top) + 156px) }
+}
+@media (max-width: 760px), (max-height: 500px) {
+  #perfHud { padding: 4px 9px; font-size: 12px; border-radius: 11px }
+  #perfTime { font-size: 12px }
+  #graphicsOptions label { font-size: 14px }
+}

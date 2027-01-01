@@ -1,3 +1,4 @@
+import { performanceOverlay } from './stats.js'
 import { gpuTimer } from './gpu-time.js'
 import { refreshMeter, frameBudget } from './budget.js'
 import { framePacer } from './pacing.js'
@@ -11,6 +12,9 @@ export function qualityControl(renderer, camera, pass, canvas, touch, prepare) {
   let fps = [30, 60, 90, 120, 144].includes(saved?.fps) ? saved.fps : 0
   const dynamic = document.getElementById('dynamicResolution')
   dynamic.checked = saved?.dynamic === true
+  const stats = document.getElementById('showStats')
+  stats.checked = saved?.stats === true
+  const overlay = performanceOverlay(renderer, canvas, stats)
   const settings = ['Auto', 'High', 'Low', 'Performance'],
     button = document.getElementById('quality')
   const capable = !touch && navigator.hardwareConcurrency >= 6
@@ -78,10 +82,11 @@ export function qualityControl(renderer, camera, pass, canvas, touch, prepare) {
     if (dialog.open) dialog.close()
     else open()
   })
-  dialog.onchange = () => {
+  dialog.onchange = event => {
     mode = dialog.querySelector('[name=preset]:checked').value
     fps = Number(dialog.querySelector('[name=fps]:checked').value)
-    try { localStorage.setItem(storage, JSON.stringify({ preset: mode, fps, dynamic: dynamic.checked })) } catch {}
+    try { localStorage.setItem(storage, JSON.stringify({ preset: mode, fps, dynamic: dynamic.checked, stats: stats.checked })) } catch {}
+    if (event.target === stats) return
     setTimer()
     tier = initial()
     scale = 1
@@ -106,10 +111,12 @@ export function qualityControl(renderer, camera, pass, canvas, touch, prepare) {
       return tier
     },
     startDraw() {
+      overlay.start()
       gpuMs = timer?.begin()
     },
     frame(dt) {
       timer?.end()
+      overlay.finish(dt)
       if (!dt || dialog.open || document.hidden) return
       if (mode === 'Performance' || dynamic.checked) {
         const adaptive = mode === 'Performance' || mode === 'Auto'

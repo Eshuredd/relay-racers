@@ -133,6 +133,9 @@
   Getting the van ready…
 </div>
 </main>
+<div id="perfHud" hidden>
+  <b id="perfTime"></b><span id="perfDetails"></span>
+</div>
 <dialog id="graphics" aria-labelledby="graphicsTitle">
   <h2 id="graphicsTitle">Graphics</h2>
   <fieldset id="presets">
@@ -154,6 +157,7 @@
   <p id="rateNote">Your display and browser set the maximum frame rate.</p>
   <div id="graphicsOptions">
     <label><input type="checkbox" id="dynamicResolution">Dynamic resolution</label>
+    <label><input type="checkbox" id="showStats">Show stats</label>
   </div>
   <p id="liveLap" hidden>The lap keeps running.</p>
   <button id="graphicsDone">Done</button>

@@ -50,6 +50,7 @@ async function check(browser, mobile) {
     assert.equal(await p.inputValue('[name=fps]:checked'),String(fps))
   }
   await press('#dynamicResolution')
+  await press('#showStats')
   await shot(p, mobile ? 'phone' : 'desktop')
   if (mobile) {
     await p.setViewportSize({width: 667, height: 375})
@@ -57,6 +58,23 @@ async function check(browser, mobile) {
     await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
     await shot(p,'landscape')
     await press('#graphicsDone')
+    await press('#play')
+    await press('#chooseRole')
+    await press('#boardRole')
+    await p.waitForFunction(() => qa.draws > 25)
+    for (const [width,height] of [[667,375],[360,780]]) {
+      await p.setViewportSize({width,height})
+      await p.waitForTimeout(600)
+      await shot(p, 'stats-' + width)
+      const overlap = await p.evaluate(() => {
+        const r = document.getElementById('perfHud').getBoundingClientRect()
+        return [...document.querySelectorAll('button, #speed, #relay')].filter(b => {
+          const q = b.getBoundingClientRect()
+          return q.width && q.height && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top
+        }).map(b => b.id)
+      })
+      assert.deepEqual(overlap, [])
+    }
     await p.close()
     return
   }
@@ -64,6 +82,7 @@ async function check(browser, mobile) {
   await p.waitForFunction(() => window.qa)
   assert.equal(await p.inputValue('[name=fps]:checked'),'30')
   assert.equal(await p.evaluate(() => qa.quality.level),2)
+  assert(await p.isChecked('#showStats'))
   assert(await p.isChecked('#dynamicResolution'))
   const sizes = await p.evaluate(() => {
     const q = qa.quality, canvas = qa.renderer.domElement
@@ -79,6 +98,9 @@ async function check(browser, mobile) {
   console.log('GPU timing available',await p.evaluate(() =>
     !!qa.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2')))
   await press('#play')
+  await p.waitForFunction(() => qa.draws > 18)
+  await p.waitForSelector('#perfHud', {state:'visible'})
+  await shot(p, 'lot-stats')
   await p.keyboard.press('v')
   await press('#boardRole')
   await p.waitForFunction(() => qa.draws > 15)
@@ -102,6 +124,22 @@ async function check(browser, mobile) {
   assert.equal(await p.evaluate(() => qa.renderer.getContext().getError()), 0)
   const limited = await rate()
   console.log('30 FPS',limited)
+  await shot(p, 'lap-stats')
+  const stats = await p.evaluate(() => ({
+    time: document.getElementById('perfTime').textContent,
+    details: document.getElementById('perfDetails').textContent,
+    width: qa.renderer.domElement.width, height: qa.renderer.domElement.height
+  }))
+  console.log(stats)
+  assert.match(stats.time, /^\d+ FPS · \d+\.\d ms$/)
+  assert(Math.abs(parseInt(stats.time) - limited.fps) < 4)
+  assert(stats.details.startsWith(stats.width+'×'+stats.height+' · '))
+  assert(parseInt(stats.details.split(' · ')[1]) > 5)
+  await p.keyboard.press('o')
+  await press('#showStats')
+  assert(await p.evaluate(() => qa.renderer.info.autoReset))
+  await press('#graphicsDone')
+  assert(!(await p.isVisible('#perfHud')))
   assert(Math.abs(limited.fps - Math.min(30,limited.browser)) < 2 && limited.metres > 4)
   await p.keyboard.press('o')
   await press('[name=fps][value="0"]')
