@@ -1,3 +1,5 @@
+import { leafMaterial } from './foliage.js'
+import { pavement, groundUV } from './surface-maps.js'
 import * as T from 'three'
 import {
   signageAtlas,
@@ -23,6 +25,7 @@ import {
   lamp
 } from './models.js'
 import { center } from './course.js'
+import { parked, deliveryStop, serviceBay } from './roadside.js'
 import { facade, donut, fuel, trainingGate } from './architecture.js'
 
 const sides = [-1, 1],
@@ -32,31 +35,6 @@ const sides = [-1, 1],
   pave = 0xcabca4,
   grass = 0x90b956,
   sea = 0x148784
-function parked(p, x, s, yaw, color, learner = true) {
-  const g = group(p, x, 0, -s)
-  g.rotation.y = yaw
-  box(g, navy, 0, 0.413, 0, 1.99, 0.36, 3.73, 0.146)
-  box(g, color, 0, 0.817, 0, 2.194, 0.805, 4.115, 0.267)
-  box(g, 0x315464, 0, 1.379, 0.174, 1.941, 0.91, 2.838, 0.24)
-  box(g, cream, 0, 1.842, 0.194, 2.021, 0.201, 2.871, 0.099)
-  if (learner) {
-    box(g, gold, 0, 2.068, 0, 0.758, 0.292, 0.31, 0.064)
-    box(g, navy, -0.084, 2.087, 0.161, 0.054, 0.184, 0.024)
-    box(g, navy, 0, 2.002, 0.161, 0.216, 0.057, 0.024)
-  }
-  for (const k of sides) {
-    box(g, iron, 0, 0.54, k * 2.033, 2.115, 0.227, 0.252, 0.08)
-    box(g, color, k * 0.968, 1.45, 0.204, 0.118, 0.669, 0.147)
-    for (const j of sides) {
-      ball(g, k === 1 ? cream : red, j * 0.764, 0.886, k * 2, 0.212, 0.166, 0.09)
-      const wheel = group(g, k * 1.039, 0.387, j * 1.338)
-      wheel.rotation.z = Math.PI / 2
-      tube(wheel, navy, 0, 0, 0, 0.385, 0.385, 0.234, 14)
-      tube(wheel, cream, 0, 0, 0, 0.235, 0.235, 0.261, 12)
-    }
-  }
-  return g
-}
 function bench(g, x, z, angle = 0) {
   const b = group(g, x, 0, z)
   b.rotation.y = angle
@@ -277,7 +255,7 @@ export function district(scene) {
       tile.rotation.y = -Math.atan((center(s + 1) - center(s - 1)) * 0.5)
       box(tile, 0x96786b, 0, 0, 0, 1.384, 0.004, 0.027)
     }
-  bake(ground)
+  groundUV(bake(ground, pavement).geometry)
   trainingGate(start, 26)
   // A return frontage closes the view through the back glass.
   const extraRand = rng(23)
@@ -314,6 +292,11 @@ export function district(scene) {
   }
   fuel(turn, 14.641, 48)
   donut(turn, 8.52, 67.3, -0.33)
+  deliveryStop(turn)
+  serviceBay(turn)
+  footprint(null, 5.65, 69.9, 3.8, 2.1)
+  footprint(null, 3.3, 72.7, 3.6, 3.1)
+  footprint(null, 12.6, 59.7, 12, 11)
   tower(park, -5, 101, false)
   const cliff = group(background, 48, 0, -177)
   for (let i = 0; i < 28; i++) {
@@ -451,7 +434,7 @@ export function district(scene) {
       }
     }
   }
-  for (const s of [15, 38, 57, 85, 112, 145]) {
+  for (const s of [15, 38, 53, 85, 112, 145]) {
     const k = s % 2 ? 1 : -1,
       x = center(s) + k * 9.25
     tube(extra, iron, x, 3.036, -s, 0.079, 0.136, 6.077, 8)
@@ -494,7 +477,7 @@ export function district(scene) {
     [-19, 44],
     [-34, 83],
     [-38, 101],
-    [12, 60],
+    [19, 65],
     [-11, 141]
   ])
     palm(plants, x, -s, 6 + rand() * 4, rand)
@@ -513,7 +496,7 @@ export function district(scene) {
   }
   for (const [x, s, h] of [
     [-12, 29, 6],
-    [10, 55, 5],
+    [23, 64, 5],
     [-14, 59, 6],
     [-1, 84, 7],
     [-38, 133, 6],
@@ -526,12 +509,15 @@ export function district(scene) {
       k = i % 2 ? 1 : -1,
       x = center(s) + k * (9.78 + rand() * 0.831)
     if (s < 8 || Math.abs(s - 36) < 6 || Math.abs(s - 113) < 3 || Math.abs(s - 18) < 3) continue
+    // Open the forecourt and bakery frontage through the planted verge.
+    if (k > 0 && ((s > 54 && s < 63) || (s > 66 && s < 77))) continue
     const r = 0.32 + rand() * 0.59
     faceted(plants, i % 3 ? 0x699f39 : 0x468846, x, r * 0.36, -s, r, r * 0.878, r * 1.19)
+    footprint(null, x, s, 2.7 * r, 3.1 * r)
     for (let j = 0; j < 5; j++) {
       const px = x - k * (0.383 + rand() * 0.16),
         z = -s + rand() * 0.92
-      tube(extra, grass, px, 0.205, z, 0.017, 0.102, 0.491, 4).rotation.z = rand() - 0.5
+      tube(plants, grass, px, 0.205, z, 0.017, 0.102, 0.491, 4).rotation.z = rand() - 0.5
       if (!(j % 3)) foliage(extra, j ? gold : cream, px, 0.474, z, 0.092, 0.083, 0.103)
     }
   }
@@ -540,6 +526,7 @@ export function district(scene) {
   const garden = rng(7124)
   for (const side of sides)
     for (const offset of [13.5, 21, 27, 43, 60, 70, 80, 98, 120, 139]) {
+      if (side > 0 && (offset === 60 || offset === 70)) continue
       const x = center(offset) + side * 9.7
       const patch = group(plants, x, 0, -offset)
       footprint(null, x, offset, 4.6, 6)
@@ -582,26 +569,15 @@ export function district(scene) {
   for (const [x, s] of [
     [8.52, 67.3],
     [-12, 10],
-    [12, 60],
+    [19, 65],
     [-1, 84],
     [-14, 59],
     [-12, 29],
-    [10, 55]
+    [23, 64]
   ])
     footprint(null, x, s, 4.8, 4)
-  const wind = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   const clock = { value: 0 }
-  wind.onBeforeCompile = (shader) => {
-    shader.uniforms.time = clock
-    shader.vertexShader =
-      'uniform float time;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-   vec3 transformed=position;
-   transformed.x+=smoothstep(1.4,8.,position.y)*.115*sin(time*1.79+position.x*.38+position.z*.23);`
-      )
-  }
+  const wind = leafMaterial(clock)
   for (const { node } of blocks) {
     if (node !== plants) bake(node).castShadow = node !== background
   }
@@ -613,12 +589,15 @@ export function district(scene) {
     const y = leafAttributes.position.getY(i)
     const color = leafAttributes.color
     if (color.getY(i) < color.getX(i)) continue
+    // Bake the missing skylight at grass roots and inside low hedges.
+    // This survives the lower quality settings that skip screen-space AO.
+    const rootLight = 0.66 + 0.34 * T.MathUtils.smoothstep(y, 0, 0.55)
     const top = Math.min(1, Math.max(0, (y - 1.7) / 7))
     color.setXYZ(
       i,
-      color.getX(i) * (0.62 + top * 0.7),
-      color.getY(i) * (0.77 + top * 0.38),
-      color.getZ(i) + 0.036 * (1 - top)
+      color.getX(i) * rootLight * (0.62 + top * 0.7),
+      color.getY(i) * rootLight * (0.77 + top * 0.38),
+      color.getZ(i) * rootLight + 0.036 * (1 - top)
     )
   }
   signageAtlas([start, turn, park])

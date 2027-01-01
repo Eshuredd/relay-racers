@@ -1,3 +1,4 @@
+import { sunlight, skyGradient } from './sun.js'
 import * as T from 'three'
 import { group, put, rng, bake, faceted, stick } from './models.js'
 
@@ -12,10 +13,11 @@ export function coast(scene) {
         side: T.BackSide,
         depthWrite: false,
         depthTest: false,
-        uniforms: { t: { value: 0 } },
+        uniforms: { t: { value: 0 }, sunDirection: { value: sunlight } },
         vertexShader: `varying vec3 ray;
     void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
-        fragmentShader: `varying vec3 ray;uniform float t;
+        fragmentShader: `varying vec3 ray;uniform float t; uniform vec3 sunDirection;
+   ${skyGradient}
    float hash(vec2 p){return fract(sin(dot(p,vec2(87.45,113.83)))*4734.4);}
    float noise(vec2 p){
     vec2 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);
@@ -23,9 +25,8 @@ export function coast(scene) {
    }
    void main(){
     vec3 v=normalize(ray);
-    vec3 col=mix(vec3(1.45,1.15,.83),vec3(.125,.611,1.22),smoothstep(-.07,.19,v.y));
-    col=mix(col,vec3(.035,.29,.89),smoothstep(.11,.69,v.y));
-    float sun=max(dot(v,normalize(vec3(-.64,.32,-1.))),0.);
+    vec3 col=skyColour(v.y);
+    float sun=max(dot(v,sunDirection),0.);
     vec2 q=v.xz/max(.05,v.y)*1.45+vec2(.012*t,0.);
     float cloud=noise(q)+.43*noise(2.7*q)+.16*noise(6.5*q);
     col=mix(col,vec3(1.75,1.67,1.48)*(.7+.45*smoothstep(.92,1.31,cloud)),

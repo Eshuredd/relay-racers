@@ -1,6 +1,6 @@
 // One ordered data channel per pair. A room's HTTPS mailboxes carry the
 // offer/answer and double as a relay if a direct route is unavailable.
-export function connectPeer(initiator, signal, receive, changed) {
+export function connectPeer(initiator, signal, receive, changed, audio) {
   const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }] })
   let channel, stopped = false, accepted = false
   function close() {
@@ -33,7 +33,14 @@ export function connectPeer(initiator, signal, receive, changed) {
     }
     if (!stopped) signal(pc.localDescription.toJSON())
   }
+  // Negotiate a silent audio slot once. A track is attached only after
+  // explicit consent on both ends, without renegotiating the game channel.
+  function reserve(slot) {
+    slot.direction = 'sendrecv'
+    audio?.(slot, () => !stopped && channel?.readyState === 'open')
+  }
   if (initiator) {
+    if (audio && pc.addTransceiver) reserve(pc.addTransceiver('audio'))
     attach(pc.createDataChannel('crew'))
     describe().catch(close)
   } else pc.ondatachannel = (e) => attach(e.channel)
@@ -45,7 +52,11 @@ export function connectPeer(initiator, signal, receive, changed) {
       accepted = true
       try {
         await pc.setRemoteDescription(sdp)
-        if (!initiator) await describe()
+        if (!initiator) {
+          const slot = pc.getTransceivers?.().find(t => t.receiver.track.kind === 'audio')
+          if (slot && audio) reserve(slot)
+          await describe()
+        }
       } catch { close() }
     },
     send(value) {
@@ -73,7 +84,7 @@ export async function request(body) {
   } finally { clearTimeout(timer) }
 }
 
-export function connection(initial, render, receive, lost, status, position, onEmote) {
+export function connection(initial, render, receive, lost, status, position, onEmote, voice) {
   const { token, me, code } = initial
   let state, timer, busy = false, closed = false, urgent = false
   let serial = 0, seq = 0, acknowledged = 0, lastSync = performance.now()
@@ -83,7 +94,7 @@ export function connection(initial, render, receive, lost, status, position, onE
   const reactions = new Map()
   let reactionNumber = 0
   const jobs = []
-  const direct = () => peers.size === 2 && [...peers.values()].every((p) => p?.open)
+  const direct = () => peers.size === state.capacity - 1 && [...peers.values()].every((p) => p?.open)
   const linked = () => direct() && state.peers.every((p) => p.direct)
   function wake() {
     if (closed) return
@@ -116,6 +127,7 @@ export function connection(initial, render, receive, lost, status, position, onE
       if (x < -27.66 || x > 19.61 || z < -7.42 || z > 12.62 || y < 0 || y > 2 ||
           Math.abs(yaw) > 7 || Math.abs(pitch) > 1.6) return
       seen.set(id, update.tick)
+      voice?.position(id, pose, update.voice === true)
       position?.(id, pose, update.activity)
       return
     }
@@ -127,7 +139,9 @@ export function connection(initial, render, receive, lost, status, position, onE
       seen.set(id, n)
       receive(member.seat, event)
     }
-    if (member.seat === 'skipper' && update.van && Number.isSafeInteger(update.tick) && update.tick > acknowledged) {
+    // In a duo with a computer driver, Dot runs the van after each call.
+    const authority = state.bot === 'skipper' ? 'dot' : 'skipper'
+    if (member.seat === authority && update.van && Number.isSafeInteger(update.tick) && update.tick > acknowledged) {
       acknowledged = update.tick
       receive('skipper', { type:'van', value:update.van })
     }
@@ -146,6 +160,7 @@ export function connection(initial, render, receive, lost, status, position, onE
     for (const [id, peer] of peers) {
       if (next.peers.some((p) => p.id === id)) continue
       peer?.close()
+      voice?.remove(id)
       peers.delete(id)
       reactions.delete(id)
       delete links[id]
@@ -155,7 +170,8 @@ export function connection(initial, render, receive, lost, status, position, onE
         let peer = null
         try {
           peer = connectPeer(me < id, (sdp) => { links[id] = sdp; wake() },
-            (data) => incoming(id, data), wake)
+            (data) => incoming(id, data), wake,
+            voice && ((slot, open) => { if (!closed && state.peers.some(p => p.id === id)) voice.add(id, slot, open) }))
         } catch { /* Continue via the same-origin relay. */ }
         peers.set(id, peer)
       }
@@ -167,7 +183,11 @@ export function connection(initial, render, receive, lost, status, position, onE
   function close() {
     closed = true
     clearTimeout(timer)
-    for (const peer of peers.values()) peer?.close()
+    voice?.enable(false)
+    for (const [id, peer] of peers) {
+      peer?.close()
+      voice?.remove(id)
+    }
     peers.clear()
   }
   async function sync() {
@@ -236,6 +256,7 @@ export function connection(initial, render, receive, lost, status, position, onE
       const time = performance.now()
       if (time - lastBroadcast < 66) return
       lastBroadcast = time
+      frame.voice = voice?.update(x, z, state.players)
       frame.activity = activity
       frame.pose = [x, z, y, yaw, pitch].map((n) => Math.round(n * 1000) / 1000)
       frame.tick++

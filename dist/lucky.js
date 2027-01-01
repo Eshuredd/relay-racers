@@ -1,3 +1,4 @@
+import { coating } from './surface-maps.js'
 import * as T from 'three'
 import { bake, ball, box, cream, gold, group, label, navy, print, put, ring, satin,
   shadow, signageAtlas, smallBall, surface, tube } from './models.js'
@@ -88,7 +89,7 @@ export function buildHouse(parent) {
   root.rotation.y = -half
   const trim = group(root), lights = group(root), signs = group(root)
   box(trim, dark, 0, 0.066, -4.47, 10.9, 0.178, 9.87)
-  const carpet = new T.MeshLambertMaterial({ map: surface(1024, 896, rug) })
+  const carpet = coating({ map: surface(1024, 896, rug) })
   const mat = put(root, new T.Mesh(new T.PlaneGeometry(10.7, 9.13), carpet), 0, deck, -4.615)
   mat.rotation.x = -half
   box(trim, aubergine, 0, 5, -4.5, 10.97, 0.3, 9.57)

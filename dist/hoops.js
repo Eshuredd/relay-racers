@@ -1,3 +1,4 @@
+import { coating } from './surface-maps.js'
 import * as T from 'three'
 import { bake, ball, box, group, navy, gold, cream, print, put, ring, shadow, stick,
   surface, tube, rng, signageAtlas, satin } from './models.js'
@@ -140,7 +141,7 @@ export function buildCourt(parent) {
   const root = group(parent, courtX, 0, centreZ)
   const frame = group(root), signs = group(root)
   box(frame, navy, 0, 0.047, 0, 18.3, 0.21, 11.7, 0.08)
-  const floor = new T.MeshLambertMaterial({ map: surface(1536, 992, courtPaint) })
+  const floor = coating({ map: surface(1536, 992, courtPaint) })
   const mat = put(root, new T.Mesh(new T.PlaneGeometry(18.2, 11.6), floor), 0, deck, 0)
   mat.rotation.x = -Math.PI / 2
   mat.receiveShadow = true

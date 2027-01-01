@@ -1,3 +1,4 @@
+import { wear } from './surface-maps.js'
 import * as T from 'three'
 import {
   group,
@@ -28,8 +29,10 @@ const rubber = 0x1d2836,
   coral = 0xdd4934
 const sides = [-1, 1]
 const fabric = new T.MeshStandardMaterial({
+  userData: { indoor:true },
   map: grain('weave'),
-  roughness: 0.91,
+  roughnessMap: wear,
+  roughness: 0.98,
   color: 0x235466,
   envMapIntensity: 0.23
 })
@@ -38,7 +41,8 @@ const glass = new T.MeshPhysicalMaterial({
   transparent: true,
   opacity: 0.025,
   depthWrite: false,
-  roughness: 0.22,
+  roughnessMap: wear,
+  roughness: 0.23,
   side: T.DoubleSide
 })
 function wheelArch(body, k) {

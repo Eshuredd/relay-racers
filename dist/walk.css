@@ -26,7 +26,35 @@ main:not(.walking) #yard,
   right: var(--edge);
   z-index: 3;
 }
-#yardMenu { margin-left: auto }
+#yard #chooseRole {
+  margin-left: auto;
+  gap: 8px;
+  color: var(--ink);
+  background: linear-gradient(#ffe58e, #ffb42f);
+  box-shadow: inset 0 -4px #d87d21, 0 3px #091828;
+  white-space: nowrap;
+}
+#chooseRole kbd {
+  color: var(--paper);
+  background: var(--ink);
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+#chooseRole[hidden] + #yardMenu { margin-left: auto }
+@media (any-pointer: coarse), (max-width: 600px) {
+  #chooseRole kbd { display: none }
+}
+@media (max-width: 530px) {
+  #yardTop:has(#chooseRole:not([hidden])) #yardCount {
+    position: absolute;
+    top: 106px;
+    left: 50%;
+    translate: -50%;
+    white-space: nowrap;
+    padding: 4px 10px;
+  }
+  #yardCode span { display: none }
+}
 #yardCode { color: var(--ink); background: #95ebd7; gap: 10px }
 #yardCode strong { font: 1.2em Titan; letter-spacing: .07em }
 #yardCode span { font-size: .9em; color: #174453 }

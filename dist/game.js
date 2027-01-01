@@ -1,3 +1,5 @@
+import { deliveryGame } from './delivery.js'
+import { clips } from './clips.js'
 import { emoteWheel } from './emotes.js'
 import { practiceLot } from './walk.js'
 import { roomUI } from './room.js'
@@ -53,7 +55,7 @@ const wheel = wheelControls(
   () => run,
   unlock, tone, show
 )
-const playing = () => !choosing && !run.ended && !$('room').open
+const playing = () => !choosing && !run.ended && !$('room').open && !$('clipViewer').open
 const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   unlock()
   tone(incoming ? 370 : 530, 93, 0.15, 0, 'triangle')
@@ -63,7 +65,7 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   return true
 })
 const look = freeLook(canvas, $('centre'),
-  () => !emotes.open && (playing() || (walk.active && !$('room').open)),
+  () => !emotes.open && !$('clipViewer').open && (playing() || (walk.active && !$('room').open && !$('lobby').open)),
   (x, y, input) => emotes.self ? emotes.dismiss() : walk.active ? walk.interact(input) : bonk.tap(x, y),
   (e) => !emotes.self && playing() && role === 'skipper' && car.grab(e, wheel),
   () => emotes.self)
@@ -186,7 +188,14 @@ function reset() {
   remote = null
   receivedAt = -10
   remoteTime = 0
-  spotter = room.active || role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
+  spotter = room.active
+    ? room.bot === 'pip' && role === 'dot' ? makeSpotter('skipper', now) : null
+    : role === 'pip' ? null : makeSpotter(role, now, hasPassed(role))
+  roles.forEach((button, index) => {
+    const computer = ['pip', 'dot', 'skipper'][index] === room.bot
+    button.classList.toggle('computer', computer)
+    if (computer) button.setAttribute('aria-label', button.title + ' · Computer')
+  })
   outside.visible = role === 'pip'
   document.body.dataset.role = role
   $('wheelControls').hidden = role !== 'skipper'
@@ -199,6 +208,7 @@ function reset() {
   started = null
   wrong = blocks = softAttempts = 0
   run = newRun()
+  lot.schedule(delivery.start(run, role))
   for (const cone of cones) cone.hit = false
   if (role === 'skipper') wheel.reset()
   back = false
@@ -326,10 +336,11 @@ function relay() {
     light(msg.unclear ? 1 : 2, msg.unclear ? 'repeat' : msg.misread ? 'mistake' : '')
     relayUntil = now + 0.67
     if (role === 'skipper') {
+      if (room.bot === 'dot') room.event('read', msg.move)
       popSign(msg.move, role, now, msg.correction)
       if (!muted) voice.say(msg.move)
     } else if (role === 'dot') {
-      if (!room.active) drive(run, msg.move)
+      if (!room.active || room.bot === 'skipper') drive(run, msg.move)
       if (Math.abs(run.blocked) === 2) show(idle(), 0)
       else show((msg.misread ? 'Oops! Called ' : 'Called ') + words[msg.move], 0.65)
     } else if (room.active) {
@@ -352,16 +363,19 @@ function relay() {
   if (!queue.length && now >= relayUntil && !roles[0].classList.contains('active')) light(0)
   if (now >= expiry && notice !== idle()) show(idle(), 0)
 }
-// Only the driver simulates the course. Other screens predict a short
+// One screen simulates the course. Other screens predict a short
 // interval for smooth movement, then reconcile with the latest driver pose.
-const vanFields = ['s','x','speed','cruise','steer','yaw','wheel','bump','hits','blocked','gear','blocks','wrong','elapsed']
+const vanFields = ['s','x','speed','cruise','steer','yaw','wheel','bump','hits','cargo','blocked','gear','blocks','wrong','elapsed']
 function receive(from, { type, value, extra }) {
   if (choosing || run.ended || !room.active) return
   if (type === 'van' && from === 'skipper') {
     if (!value || !vanFields.every((key) => Number.isFinite(value[key]) && Math.abs(value[key]) < 100000) ||
+      !Number.isInteger(value.cargo) || value.cargo < 0 || value.cargo > 7 ||
       value.s < 0 || value.s > finish + 5 || (value.ended && value.s < finish)) return
     remote = value
     receivedAt = now
+  } else if (type === 'catch') {
+    delivery.receive(value, from)
   } else if (type === 'bonk') {
     if (['pip', 'dot', 'skipper'].includes(value) && value !== from) bonk.receive(from, value)
   } else if (type === 'swap' && from === 'pip') {
@@ -374,6 +388,12 @@ function receive(from, { type, value, extra }) {
       popSign(value, role, now)
       light(1)
       relayUntil = now + callWindow
+    } else if (room.bot === 'dot' && from === 'pip' && role === 'skipper' && type === 'sign') {
+      // Dot reads on the driver's device so the spoken word and the relay
+      // confirmation can never disagree, even with an uneven connection.
+      queue.push({ move: value, when: now + 0.45 })
+    } else if (room.bot === 'dot' && from === 'skipper' && type === 'read' && role === 'pip') {
+      queue.push({ move: value, when: now })
     } else if (from === 'dot' && type === 'call') {
       queue.push({ move: value, when: now, misread: extra === true })
     }
@@ -475,6 +495,9 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', releaseAll)
 function startSeat(selected) {
+  picker.close()
+  picker.boarded(selected)
+  if ($('clipViewer').open) $('clipViewer').close()
   if (walk.active) renderer.shadowMap.needsUpdate = true
   walk.leave()
   if (!room.active) look.capture()
@@ -485,34 +508,40 @@ function startSeat(selected) {
   last = performance.now()
   document.activeElement.blur()
 }
-const picker = seatPicker((seat, quick) => {
-  if (quick) return startSeat(seat)
+function board(seat) {
+  if (room.joined) return room.board(seat)
+  startSeat(seat)
+}
+const picker = seatPicker(board)
+function enterSolo() {
   unlock()
-  look.capture()
   arrive()
-  walk.update(null, seat)
-})
+  walk.update(null)
+}
+$('play').onclick = enterSolo
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
 const emotes = emoteWheel({
-  enabled: () => !$('room').open && (walk.active || playing()),
+  enabled: () => !$('room').open && !$('lobby').open && !$('clipViewer').open && (walk.active || playing()),
   seat: () => walk.active ? walk.view.seat : role,
   prepare() { look.cancel(); fan.clear() },
   send: (choice) => room.emote(choice)
 })
 const walk = practiceLot({
   scene, camera, look, emotes,
-  board(seat) {
-    if (room.joined) return room.board(seat)
-    picker.boarded(seat)
-    startSeat(seat)
-  },
+  board, picker,
   stand: () => room.stand(),
   menu: () => room.joined ? room.menu() : choose(),
   copy: () => room.copy(),
   publish: (...pose) => room.walk(...pose),
   dress: showRewards.crew
 })
+const stopClip = clips(canvas, () => {
+  look.release()
+  releaseAll()
+  walk.clear()
+}, () => walk.active || playing())
 function arrive() {
+  look.release()
   renderer.shadowMap.needsUpdate = true
   choosing = true
   voice.cancel()
@@ -522,13 +551,16 @@ function arrive() {
   last = performance.now()
 }
 function choose() {
+  stopClip()
   walk.leave()
   look.release()
   choosing = true
   voice.cancel()
   releaseAll()
   $('callout').hidden = true
-  picker.show()
+  picker.close()
+  document.querySelector('main').classList.add('choosing')
+  $('play').focus()
 }
 const room = roomUI({
   walk, arrive, capture: look.capture, onEmote: emotes.receive,
@@ -545,7 +577,13 @@ const room = roomUI({
   },
   unlock, clear() { look.release(); releaseAll() }, receive, outfit: showRewards.outfit
 })
-$('choose').onclick = $('change').onclick = () => room.active ? room.menu() : choose()
+$('choose').onclick = $('change').onclick = () => {
+  if (room.active) return room.menu()
+  stopClip()
+  releaseAll()
+  enterSolo()
+  walk.chooseRole()
+}
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyP' && playing() && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) $('choose').click()
 })
@@ -568,8 +606,8 @@ $('sound').onclick = () => {
     tone(540, 820, 0.16)
   }
 }
+const delivery = deliveryGame(room, playing, tone)
 reset()
-picker.show(false)
 let last = performance.now(),
   lastSpeed = -1,
   lastMeter = -1
@@ -610,12 +648,13 @@ function frame(t) {
     const reduced = preference.matches,
       tier = quality.level
     if (started === null && run.cruise) started = now - dt
-    const following = room.active && role !== 'skipper'
+    const following = room.active && role !== room.authority
     if (following) followVan(dt)
     else {
       advance(run, dt)
       collide(run, cones, now)
     }
+    delivery.tick()
     if (outside.visible) lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
       blocks++
@@ -628,9 +667,10 @@ function frame(t) {
     }
     const elapsed = following ? remoteTime : started === null ? 0 : now - started
     if (room.active && !following && !ended) {
-      room.publish({ ...run, elapsed, blocks, wrong }, run.ended)
+      room.publish({ gear: 0, ...run, elapsed, blocks, wrong }, run.ended)
     }
     if (run.ended && !ended) {
+      stopClip()
       look.release()
       show('', 0)
       queue = []
@@ -639,6 +679,7 @@ function frame(t) {
       voice.cancel()
       $('callout').hidden = true
       const result = grade(room.active ? 'dot' : role, elapsed, run.hits, wrong, blocks)
+      delivery.finish()
       recordLap(role, result)
       showRewards(role, result)
       $('finish').hidden = false
@@ -665,6 +706,7 @@ function frame(t) {
       lastMeter = meters
     }
     if (outside.visible) particles(run, dt, impact, reduced, camera, tier)
+    if (outside.visible) lot.reflect(renderer, scene, display, tier)
     finishFrame.render(scene, display, tier)
     quality.frame(dt)
   }

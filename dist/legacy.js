@@ -1,3 +1,5 @@
+import { leafMaterial } from './foliage.js'
+import { riverside } from './river.js'
 import * as T from 'three'
 import {
   box,
@@ -17,7 +19,8 @@ import {
   palette,
   lamp
 } from './models.js'
-import { bends, center, finish } from './course.js'
+import { roadHazard } from './roadside.js'
+import { bends, center, finish, hazards } from './course.js'
 
 function gate(p, s, text, color) {
   const g = group(p, center(s), 0, -s)
@@ -64,13 +67,13 @@ function streetLight() {
   bake(g).castShadow = true
   return g
 }
-function tree() {
+function tree(leaves) {
   const t = new T.Group()
   tube(t, 0x8e4932, 0, 1.22, 0, 0.21, 0.32, 2.45, 8)
   faceted(t, 0x18b76b, 0, 3, 0, 1.5, 1.72, 1.48)
   faceted(t, palette.lime, -0.39, 4, -0.15, 1.17, 1.52, 1.17)
   faceted(t, 0x53d53a, 0.93, 3.05, 0.2, 1.08, 1.24, 1.09)
-  bake(t).castShadow = true
+  bake(t, leaves).castShadow = true
   return t
 }
 function block(i) {
@@ -114,7 +117,8 @@ export function farLot(scene) {
   const chunks = []
   gate(scene, finish, 'FINISH', red)
   const fixture = streetLight(),
-    oak = tree(),
+    leaves = leafMaterial(),
+    oak = tree(leaves),
     houses = [0, 1, 2, 3].map(block)
   let seed = 171
   function rand() {
@@ -133,6 +137,13 @@ export function farLot(scene) {
         const delta = (center(s + 2) - center(s - 2)) * 0.25
         wall.rotation.y = -Math.atan(delta)
         const len = 4.07 * Math.hypot(delta, 1)
+        if (side > 0 && riverside(s)) {
+          box(wall, blue, 0, .105, 0, .96, .42, len)
+          box(wall, cream, 0, .32, 0, .98, .07, len)
+          tube(wall, navy, 0, .58, 0, .113, .139, .55, 8)
+          tube(wall, gold, 0, .86, 0, .151, .151, .13, 8)
+          continue
+        }
         box(wall, j % 2 ? blue : cream, 0, 0.47, 0, 0.8, 0.94, len, 0.09)
         box(wall, navy, 0, 0.12, 0, 0.84, 0.24, len)
         box(wall, cream, -side * 0.35, 0.883, 0, 0.086, 0.048, len)
@@ -178,7 +189,9 @@ export function farLot(scene) {
         const s = b.start + n
         if (s >= from && s < from + 32) marker(props, s, b.dir, b.hard)
       }
-    bake(props).castShadow = true
+    for (const hazard of hazards)
+      if (hazard.start >= from && hazard.start < from + 32) roadHazard(props, hazard)
+    bake(props, leaves).castShadow = true
   }
   // Group repeated tree, house and post meshes across the active road segments.
   const buckets = new Map()

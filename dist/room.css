@@ -1,4 +1,3 @@
-.actions { grid-template-columns: 1fr auto auto 1fr }
 #multiplayer, #play {
   min-width: 0;
   min-height: clamp(52px, 8dvh, 88px);
@@ -15,7 +14,6 @@
 }
 #multiplayer svg { width: 1.15em }
 @media (orientation: portrait) {
-  .actions { grid-template-columns: 1fr 1fr }
   #play, #multiplayer {
     grid-row: 1;
     grid-column: auto;

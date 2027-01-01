@@ -1,3 +1,4 @@
+import { lotVoice } from './lot-voice.js'
 import { request, connection } from './link.js'
 
 const $ = byId
@@ -7,7 +8,8 @@ const explain = (err) => err.status ? err.message : 'Couldn’t reach the room. 
 
 export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, walk, arrive, onEmote }) {
   const modal = $('room')
-  let link, pending = false, mode
+  const voice = lotVoice(walk.notice)
+  let link, pending = false, mode, bot, day
   function screen(which) {
     mode = which
     for (const name of ['entry', 'waiting', 'roomMenu']) $(name).hidden = which !== name
@@ -35,9 +37,13 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
   }
   function render(state, begin, returned) {
     const player = state.players.find((p) => p.id === state.me)
+    voice.enable(!state.playing && !player.seat)
+    bot = state.bot
+    day = state.day
     if (begin) {
       modal.close()
-      start(player.seat, state.players)
+      const crew = bot ? [...state.players, { seat: bot, look: [0, 0, 0] }] : state.players
+      start(player.seat, crew)
     }
     if (state.playing) return
     if (returned || !walk.active) {
@@ -48,7 +54,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     }
     walk.update(state)
     const count = state.players.filter((p) => p.ready).length
-    $('roomCount').textContent = state.players.length + ' of 3 joined  ·  ' + count + ' ready'
+    $('roomCount').textContent = state.players.length + ' of ' + state.capacity + ' joined  ·  ' + count + ' ready'
   }
   async function enter(action, session) {
     if (pending) return
@@ -56,10 +62,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     screen('entry')
     $('entry').inert = true
     $('roomError').textContent = action === 'create' ? 'Creating room…' : 'Joining room…'
-    if (action !== 'resume') {
-      unlock()
-      capture()
-    }
+    if (action !== 'resume') unlock()
     try {
       const state = await request({action, ...session})
       remember(state)
@@ -67,7 +70,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
         $('netStatus').hidden = !offline || !link
         if (offline && modal.open) $('roomError').textContent = 'Reconnecting…'
         else if ($('roomError').textContent === 'Reconnecting…') $('roomError').textContent = ''
-      }, walk.position, onEmote)
+      }, walk.position, onEmote, voice)
     } catch (err) {
       clear()
       if (action === 'resume') remember(null)
@@ -101,7 +104,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     screen('entry')
   }
   $('roomBack').onclick = () => modal.close()
-  $('createRoom').onclick = () => enter('create')
+  $('createRoom').onclick = () => enter('create', { capacity: Number(document.querySelector('#crewSize :checked').value) })
   $('joinRoom').onsubmit = (e) => {
     e.preventDefault()
     const code = clean($('invite').value)
@@ -137,7 +140,6 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     document.activeElement?.blur()
   }
   $('returnLobby').onclick = () => {
-    capture()
     change({action:'lobby'})
   }
   modal.oncancel = (e) => {
@@ -148,6 +150,9 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     if (saved?.code && saved.token) enter('resume', saved)
   } catch {}
   return {
+    get authority() { return bot === 'skipper' ? 'dot' : 'skipper' },
+    get bot() { return link?.active ? bot : null },
+    get day() { return link?.active ? day : undefined },
     get joined() { return !!link },
     get active() { return !!link?.active },
     get direct() { return !!link?.direct },
@@ -157,6 +162,7 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
     publish(...args) { link?.publish(...args) },
     walk(...args) { link?.walk(...args) },
     board(seat) {
+      voice.enable(false)
       unlock()
       capture()
       change({action:'board', seat, look:outfit(seat)})
@@ -166,11 +172,11 @@ export function roomUI({ start, exit, receive, outfit, unlock, clear, capture, w
       clear()
       if (!link.active) return screen('waiting')
       $('currentCode').textContent = link.code
-      $('connectionType').textContent = link.direct ? 'Three players · Direct connection' : 'Three players · Room relay'
+      $('connectionType').textContent = (bot ? 'Computer ' + bot[0].toUpperCase() + bot.slice(1) : 'Three players') +
+        (link.direct ? ' · Direct connection' : ' · Room relay')
       screen('roomMenu')
     },
     lobby() {
-      capture()
       change({action:'lobby'})
     }
   }

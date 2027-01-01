@@ -1,3 +1,4 @@
+import { coating, wear } from './surface-maps.js'
 import * as T from 'three'
 import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
 
@@ -13,7 +14,7 @@ export function group(p, ...xyz) {
 }
 export function paint(c) {
   if (c.isMaterial) return c
-  if (!paints.has(c)) paints.set(c, new T.MeshLambertMaterial({ color: c }))
+  if (!paints.has(c)) paints.set(c, coating({ color: c, userData: { paint: true } }))
   return paints.get(c)
 }
 function shape(p, key, create, c, x, y, z) {
@@ -96,7 +97,7 @@ export function label(p, text, x, y, z, w, h, fg = '#ffffff', stroke = '#152044'
   )
 }
 // Bake static scenery into single vertex-coloured batches for mobile GPUs.
-const matte = new T.MeshLambertMaterial({ vertexColors: true })
+const matte = coating({ vertexColors: true })
 export function bake(root, material = matte) {
   root.updateMatrixWorld(true)
   const inv = root.matrixWorld.clone().invert(),
@@ -104,12 +105,13 @@ export function bake(root, material = matte) {
     m = new T.Matrix4(),
     n = new T.Matrix3()
   const positions = [],
+    uv = [],
     normals = [],
     colors = [],
     indices = [],
     remove = []
   root.traverse((o) => {
-    if (!o.isMesh || !o.material.isMeshLambertMaterial || o.material.map || o.material.vertexColors) return
+    if (!o.isMesh || !(o.material.isMeshLambertMaterial || o.material.userData.paint) || o.material.map || o.material.vertexColors) return
     const g = o.geometry,
       at = g.attributes,
       base = positions.length / 3,
@@ -119,6 +121,10 @@ export function bake(root, material = matte) {
     for (let i = 0; i < at.position.count; i++) {
       v.fromBufferAttribute(at.position, i).applyMatrix4(m)
       positions.push(v.x, v.y, v.z)
+      if (material.roughnessMap) {
+        if (at.uv) uv.push(at.uv.getX(i), at.uv.getY(i))
+        else uv.push(v.x + .3*v.z, v.y - .7*v.z)
+      }
       v.fromBufferAttribute(at.normal, i).applyNormalMatrix(n)
       normals.push(v.x, v.y, v.z)
       const occlusion = 0.91 + 0.09 * v.y
@@ -132,6 +138,7 @@ export function bake(root, material = matte) {
   const geo = new T.BufferGeometry()
   for (const [key, data] of Object.entries({ position: positions, normal: normals, color: colors }))
     geo.setAttribute(key, new T.Float32BufferAttribute(data, 3))
+  if (uv.length) geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(indices)
   const mesh = put(root, new T.Mesh(geo, material))
   mesh.receiveShadow = true
@@ -276,20 +283,8 @@ export function grain(kind, n = 256) {
     a.fillStyle = '#f5f5f5'
     a.fillRect(0, 0, n, n)
     for (let i = 0; i < n * n * 0.45; i++) {
-      a.fillStyle = 'rgba(38,31,51,' + rand() * (kind === 'road' ? 0.158 : 0.09) + ')'
+      a.fillStyle = 'rgba(38,31,51,' + rand() * 0.09 + ')'
       a.fillRect(rand() * n, rand() * n, 1 + rand() * 2, 1 + rand())
-    }
-    if (kind === 'road') {
-      for (let i = 0; i < 6; i++) {
-        let x = rand() * n,
-          y = rand() * n
-        a.beginPath()
-        a.moveTo(x, y)
-        for (let j = 0; j < 6; j++) a.lineTo((x += rand() * 12 - 4), (y += rand() * 7 - 2))
-        a.strokeStyle = '#50465836'
-        a.lineWidth = 0.72
-        a.stroke()
-      }
     }
     if (kind === 'weave')
       for (let i = 0; i < n; i += 3) {
@@ -309,13 +304,17 @@ export function grain(kind, n = 256) {
 }
 export const enamel = new T.MeshStandardMaterial({
   vertexColors: true,
-  roughness: 0.36,
+  userData: { indoor:true },
+  roughnessMap: wear,
+  roughness: 0.39,
   metalness: 0.15,
   envMapIntensity: 0.34
 })
 export const satin = new T.MeshStandardMaterial({
   vertexColors: true,
-  roughness: 0.79,
+  userData: { indoor:true },
+  roughnessMap: wear,
+  roughness: 0.83,
   envMapIntensity: 0.14
 })
 

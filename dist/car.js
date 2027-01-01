@@ -37,7 +37,7 @@ export function buildCar(scene, camera, poseEmotes) {
   for (const part of [crew.places.skipper, dash.wheel, cabinLight]) {
     part.traverse((node) => node.layers.enable(4))
   }
-  const updateDaylight = cabinDaylight(car)
+  const updateDaylight = cabinDaylight(car, scene.environment, crew.places)
   const wheels = shell(car)
   const curtains = blinds(car)
   const controls = blackout(car, camera, crew.friends)

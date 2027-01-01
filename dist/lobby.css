@@ -1,6 +1,7 @@
 /* Van 03 driving school. The same three portraits sit on the exam cards. */
-main:not(.choosing) #lobby,
-.choosing > :not(#loading, header, #lobby, canvas),
+main:not(.choosing) #home,
+#lobby:not([open]),
+.choosing > :not(#loading, header, #home, canvas),
 .choosing #relay,
 .choosing #reset,
 .choosing #choose {
@@ -15,9 +16,10 @@ main:not(.choosing) #lobby,
 .choosing #loading {
   z-index: 5;
 }
-.choosing h1 {
-  visibility: visible !important;
+.choosing header h1 {
+  visibility: hidden !important;
 }
+#home,
 #lobby {
   position: absolute;
   inset: 0;
@@ -33,8 +35,8 @@ main:not(.choosing) #lobby,
     repeating-conic-gradient(from 6deg at 50% 55%, #255667 0deg 10deg, #245062 10deg 20deg);
   overflow: clip;
 }
-#lobby:before,
-#lobby:after {
+#home:before,
+#home:after {
   content: '';
   position: absolute;
   inset: auto -10vw -7vh;
@@ -44,12 +46,78 @@ main:not(.choosing) #lobby,
   opacity: 0.32;
   pointer-events: none;
 }
-#lobby:after {
+#home:after {
   top: -15vh;
   opacity: 0.2;
 }
-#lobby > * {
+#home > * {
   z-index: 1;
+}
+#home h1 {
+  display: block;
+  visibility: visible;
+  position: relative;
+  font-size: min(17vw, 15dvh, 174px);
+  margin: -.17em 0 .5em;
+  z-index: 2;
+}
+#home .portraits {
+  transform: rotate(-6deg);
+}
+#home .portraits svg {
+  width: min(24vw, 21dvh, 240px);
+}
+#home p {
+  color: #c6f3eb;
+  font-size: clamp(16px, 2.6dvh, 30px);
+  text-shadow: 0 2px var(--ink);
+}
+#home .modes {
+  display: flex;
+  gap: clamp(10px, 1.5vw, 24px);
+}
+#home .modes button {
+  min-width: min(42vw, 12em);
+  white-space: nowrap;
+}
+#lobby {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  justify-content: safe center;
+}
+#closeRoles {
+  position: absolute;
+  top: var(--top);
+  right: var(--edge);
+  font: 32px/1 Titan;
+  border-radius: 50%;
+  padding-bottom: 4px;
+}
+#friends button:disabled {
+  filter: saturate(.3);
+  cursor: default;
+  transform: none;
+}
+#boardRole:disabled, #dress:disabled {
+  opacity: .55;
+  cursor: default;
+  transform: none;
+}
+#friends .taken {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  font: clamp(24px, 3vw, 42px) Titan;
+  background: #102237b8;
+  border-radius: inherit;
 }
 .banner h2 {
   margin: 0;
@@ -61,12 +129,6 @@ main:not(.choosing) #lobby,
     0 0.085em #df6845,
     0 0.155em var(--ink);
   rotate: -2deg;
-}
-.banner p {
-  font-size: clamp(18px, 2.8dvh, 30px);
-  margin-top: 1.05em;
-  color: #c6f3eb;
-  text-shadow: 0 2px var(--ink);
 }
 #friends {
   width: min(88vw, 139dvh, 1480px);
@@ -183,12 +245,12 @@ main:not(.choosing) #lobby,
   justify-items: center;
   gap: clamp(9px, 1.9dvh, 24px);
 }
-#play {
+#play, #boardRole {
   background: linear-gradient(#ffdd72, #ffb735);
   border: 4px solid var(--ink);
   font: clamp(24px, 4.3dvh, 50px) / 1 Titan;
-  min-width: clamp(205px, 21vw, 375px);
-  padding: 0.3em 1.25em 0.43em;
+  min-width: min(12em, 35vw);
+  padding: 0.3em .8em 0.43em;
   border-radius: 50px;
   box-shadow:
     inset 0 -5px #e78228,
@@ -197,9 +259,7 @@ main:not(.choosing) #lobby,
   color: var(--ink);
   gap: 0.52em;
 }
-#play svg {
-  width: 1em;
-}
+#play svg { width: 1em }
 #brief {
   font-size: clamp(15px, 2.2dvh, 25px);
   max-width: 92vw;
@@ -241,11 +301,7 @@ main:not(.choosing) #lobby,
   #friends .photo {
     height: 31dvh;
   }
-  .banner p {
-    margin-top: 10px;
-    font-size: 16px;
-  }
-  #play {
+  #boardRole {
     font-size: 22px;
   }
 }
@@ -257,10 +313,6 @@ main:not(.choosing) #lobby,
   }
   .banner h2 {
     font-size: min(8vw, 6.4dvh);
-  }
-  .banner p {
-    font-size: clamp(15px, 4vw, 28px);
-    margin-top: 0.9em;
   }
   #friends {
     width: min(87vw, 63dvh);
@@ -318,7 +370,7 @@ main:not(.choosing) #lobby,
     font-size: min(4vw, 2.2dvh);
     min-height: 2.25em;
   }
-  #play {
+  #boardRole {
     font-size: min(6.7vw, 4.2dvh);
   }
 }
@@ -345,11 +397,7 @@ main:not(.choosing) #lobby,
   .banner h2 {
     font-size: 7dvh;
   }
-  .banner p {
-    font-size: 4.3dvh;
-    margin-top: 0.75em;
-  }
-  #play {
+  #boardRole {
     min-width: 154px;
     font-size: 5dvh;
   }
@@ -361,9 +409,7 @@ main:not(.choosing) #lobby,
   .choosing #quality {
     display: none;
   }
-  .choosing h1 {
-    font-size: 16px;
-  }
+
   #choose svg {
     width: 21px;
   }

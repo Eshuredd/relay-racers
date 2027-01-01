@@ -1,3 +1,4 @@
+import { sunlight, skyGradient } from './sun.js'
 import * as T from 'three'
 import { RoomEnvironment } from './vendor/RoomEnvironment.js'
 
@@ -25,7 +26,9 @@ const bright = `
  uniform float limit;
  vec3 highlight(vec2 uv){
    vec3 col=texture2D(src,uv).rgb;
-   return col*smoothstep(limit,limit*1.23,max(col.r,max(col.g,col.b)));
+   float peak=max(col.r,max(col.g,col.b));
+   // A soft onset catches small signals. Bound the halo of a hot specular.
+   return col*smoothstep(limit,limit*1.42,peak)*min(1.,6./max(peak,.001));
  }
  void main(){
    vec2 d=stepUV;
@@ -41,13 +44,44 @@ const blur = `
    c+=.070270*(texture2D(src,vUv+axis*3.230769).rgb+texture2D(src,vUv-axis*3.230769).rgb);
    gl_FragColor=vec4(c,1.);
  }`
+// Integrate a shallow layer of salt haze along the visible camera ray.
+// The column varies in world space, so turning the camera cannot drag the
+// mist across scenery. Sky pixels and the first 26 metres are left alone.
+const mist = `
+ ${skyGradient}
+ uniform mat4 rayMatrix;
+ uniform vec3 eyeWorld, sunDirection;
+ uniform int mistSamples;
+ vec3 seaMist(vec3 colour, vec2 uv){
+   float z=Z(uv);
+   if(z>=farPlane-.1) return colour;
+   vec3 ray=(rayMatrix*vec4(uv*2.-1.,1.,1.)).xyz;
+   float lengthM=min(farPlane,length(ray)*z);
+   if(lengthM<=26.) return colour;
+   ray=normalize(ray);
+   float span=lengthM-26.;
+   float stride=span/float(mistSamples);
+   float column=0.;
+   for(int i=0;i<6;i++){
+     if(i>=mistSamples) break;
+     vec3 p=eyeWorld+ray*(26.+(float(i)+.5)*stride);
+     float bank=.91+.11*sin(p.x*.083+p.z*.046)+.08*cos(p.y*.19-p.z*.12);
+     column+=bank*(.48+.52*exp(-.084*max(0.,p.y)))*stride;
+   }
+   float forward=pow(max(0.,dot(ray,sunDirection)),6.);
+   float transmittance=exp(-column*(.00148+.000036*span));
+   vec3 air=skyColour(clamp(.11+ray.y*.33,.07,.27))*.63;
+   air+=vec3(.43,.27,.12)*forward;
+   return mix(air,colour,transmittance);
+ }`
 const finish = `
  uniform sampler2D src, glow;
  uniform vec2 stepUV;
  uniform float bloom, ao;
  uniform sampler2D depth;
- uniform float nearPlane;
- float Z(vec2 uv){return nearPlane/(1.-(1.-nearPlane/280.)*texture2D(depth,uv).x);}
+ uniform float nearPlane, farPlane;
+ float Z(vec2 uv){return nearPlane/(1.-(1.-nearPlane/farPlane)*texture2D(depth,uv).x);}
+ ${mist}
  float ambient(vec2 uv){
    float z=Z(uv),occ=0.;
    vec2 radius=stepUV*clamp(24./z,3.,13.);
@@ -85,6 +119,7 @@ const finish = `
    vec3 c=fxaa(vUv);
    if(ao>.5)c*=ambient(vUv);
    if(bloom>0.)c+=texture2D(glow,vUv).rgb*bloom;
+   if(mistSamples>0)c=seaMist(c,vUv);
    c*=mix(vec3(.94,.99,1.07),vec3(1.055,1.,.93),smoothstep(.04,1.,luma(c)));
    gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
@@ -92,7 +127,12 @@ const finish = `
    vec3 rgb=gl_FragColor.rgb;
    vec2 d=vUv-.5;
    float vignette=1.-.12*smoothstep(.105,.5,dot(d,d));
-   gl_FragColor.rgb=max(vec3(0.),mix(vec3(dot(rgb,vec3(.2126,.7152,.0722))),rgb,1.09))*vignette;
+   float grey=dot(rgb,vec3(.2126,.7152,.0722));
+   float peak=max(rgb.r,max(rgb.g,rgb.b));
+   float low=min(rgb.r,min(rgb.g,rgb.b));
+   // Saturate midtones without driving any channel past the ACES shoulder.
+   float boost=min(.09,min((1.-peak)/max(.001,peak-grey),low/max(.001,grey-low)));
+   gl_FragColor.rgb=(rgb+boost*(rgb-vec3(grey)))*vignette;
    #include <colorspace_fragment>
  }`
 
@@ -112,7 +152,7 @@ export function createFinish(renderer) {
   geometry.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
   const src = { value: main.texture },
     stepUV = { value: new T.Vector2() }
-  const filter = pass({ src, stepUV, limit: { value: hdr ? 3.1 : 0.95 } }, bright)
+  const filter = pass({ src, stepUV, limit: { value: 2.65 } }, bright)
   const horizontal = pass({ src: { value: a.texture }, axis: { value: new T.Vector2() } }, blur)
   const vertical = pass({ src: { value: b.texture }, axis: { value: new T.Vector2() } }, blur)
   const final = pass(
@@ -122,6 +162,11 @@ export function createFinish(renderer) {
       glow: { value: a.texture },
       depth: { value: main.depthTexture },
       nearPlane: { value: 0.035 },
+      farPlane: { value: 280 },
+      rayMatrix: { value: new T.Matrix4() },
+      eyeWorld: { value: new T.Vector3() },
+      mistSamples: { value: 0 },
+      sunDirection: { value: sunlight },
       ao: { value: 1 },
       bloom: { value: 0.28 }
     },
@@ -149,10 +194,24 @@ export function createFinish(renderer) {
     },
     render(scene, camera, tier) {
       final.uniforms.nearPlane.value = camera.near
+      final.uniforms.farPlane.value = camera.far
+      const fog = scene.fog
+      const volume = tier > 0 && fog?.isFogExp2 && camera.isPerspectiveCamera
+      final.uniforms.mistSamples.value = volume ? tier * 3 : 0
       final.uniforms.ao.value = tier === 2 ? 1 : 0
       final.uniforms.bloom.value = tier && hdr ? 0.16 : 0
       renderer.setRenderTarget(main)
-      renderer.render(scene, camera)
+      // Mirrors and Low use the inexpensive scene fog. Disable its density
+      // while drawing the main volumetric view to avoid applying fog twice.
+      if (volume) {
+        const density = fog.density
+        try {
+          fog.density = 0
+          renderer.render(scene, camera)
+        } finally { fog.density = density }
+        final.uniforms.eyeWorld.value.setFromMatrixPosition(camera.matrixWorld)
+        final.uniforms.rayMatrix.value.extractRotation(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+      } else renderer.render(scene, camera)
       if (hdr && tier) {
         draw(filter, a)
         draw(horizontal, b)
@@ -167,11 +226,13 @@ export function lightLot(renderer, scene, mobile) {
   const pmrem = new T.PMREMGenerator(renderer),
     room = new RoomEnvironment()
   scene.environment = pmrem.fromScene(room, 0.025).texture
+  // Keep the indoor reflection probe from washing the outdoor shadows out.
+  scene.environmentIntensity = .055
   pmrem.dispose()
   room.dispose()
   scene.fog = new T.FogExp2(0x88b8d5, 0.0063)
   const sun = new T.DirectionalLight(0xffdfa6, 3.55)
-  scene.add(sun, sun.target, new T.HemisphereLight(0xbfe4ff, 0xf2b5ab, 1.24))
+  scene.add(sun, sun.target, new T.HemisphereLight(0xbfe4ff, 0xf2b5ab, 1.42))
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
@@ -183,8 +244,8 @@ export function lightLot(renderer, scene, mobile) {
   sun.shadow.bias = -0.00023
   // Only static scenery casts into the directional map. Reuse it between
   // small moves, snapping the sun in light space to avoid crawling shadows.
-  const source = new T.Vector3(-58, 39, -25)
-  const normal = source.clone().normalize()
+  const source = sunlight.clone().multiplyScalar(72)
+  const normal = sunlight
   const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), normal).normalize()
   const up = new T.Vector3().crossVectors(normal, right)
   let cell = 54 / sun.shadow.mapSize.x

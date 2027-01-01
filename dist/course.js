@@ -5,6 +5,17 @@ export const bends=[
  [47,124,-23],[158,240,27],[274,352,48],[391,483,-26],
  [523,612,-50],[642,716,22],[755,842,52],[868,925,-12]
 ].map(([start,end,shift])=>({start,end,shift,dir:Math.sign(shift),hard:Math.abs(shift)>40}))
+// The outside of these bends narrows. The same metres and clearances drive
+// the scenery, cone gaps and collision test on every device.
+export const hazards = [
+  { bend: 1, kind: 'works', start: 175 },
+  { bend: 3, kind: 'breakdown', start: 410 },
+  { bend: 4, kind: 'works', start: 539 },
+  { bend: 6, kind: 'breakdown', start: 771 }
+].map(({ bend, kind, start }) => ({
+  kind, start, end: start + (kind === 'works' ? 10 : 6),
+  side: -bends[bend].dir, hard: bends[bend].hard, edge: kind === 'works' ? 2.85 : 3.1
+}))
 export function center(s){
  let x=0
  for(const b of bends){
@@ -18,7 +29,7 @@ export const ahead=s=>bends.find(b=>s>=b.start-29&&s<b.end)
 export const turns={left:-1,right:1,hardLeft:-2,hardRight:2,straight:0}
 export const phrases={left:'Left!',right:'Right!',hardLeft:'Hard left!',hardRight:'Hard right!',straight:'Straight on!',faster:'Go, go!',slow:'Easy, slow down!',stop:'STOP!'}
 export function newRun(){
- return {s:0,x:0,speed:0,cruise:0,steer:0,yaw:0,wheel:0,bump:0,hits:0,blocked:0,recovering:false,ended:false}
+ return {s:0,x:0,speed:0,cruise:0,steer:0,yaw:0,wheel:0,bump:0,hits:0,cargo:0,blocked:0,recovering:false,ended:false}
 }
 export function drive(r,move){
  if(move==='stop')r.cruise=0
@@ -52,13 +63,31 @@ export function advance(r,dt){
  else demand=turn*.33
  r.yaw+=(Math.atan(demand)-r.yaw)*(1-Math.exp(-dt*5))*Math.min(1,r.speed*.5)
  r.wheel+=(clamp(demand,-1,1)-r.wheel)*(1-Math.exp(-dt*6))
+ const previousS=r.s,previousX=r.x
  r.s+=Math.cos(r.yaw)*r.speed*dt
  r.x+=Math.sin(r.yaw)*r.speed*dt
  const dx=r.x-center(r.s)
- if(Math.abs(dx)>6.25){
-  r.x=center(r.s)+Math.sign(dx)*6.25
+ // A frontal impact stops the nose at the barricade. During recovery
+ // redirect travel sideways across its face instead of snapping the van
+ // a lane over. A glancing hit further along uses the normal edge clamp.
+ let limit=6.25
+ let front=-Infinity
+ for(const h of hazards){
+  if(r.s>=h.start-2.2 && r.s<=h.end+2.2 && dx*h.side>0){
+   limit=h.edge-1.3
+   front=h.start-2.2
+   break
+  }
+ }
+ if(Math.abs(dx)>limit){
+  const outward=Math.sign(dx)
+  if(previousS<=front && (previousX-center(front))*outward>limit){
+   r.s=front
+   const travel=r.recovering ? r.speed*dt : 0
+   r.x=outward*Math.max(outward*previousX-travel,outward*center(front)+limit)
+  }else r.x=center(r.s)+outward*limit
   if(!r.recovering){
-   const side=-Math.sign(dx)
+   const side=-outward
    r.blocked=side*(b?.hard&&b.dir===side?2:1)
    r.speed=0;r.bump=.35
   }
@@ -72,6 +101,7 @@ export function coneField(){
  for(let from=-32;from<finish+80;from+=32){
   for(const side of [-1,1])for(let j=0;j<8;j+=2){
    const s=from+4*j
+   if(hazards.some(h=>side===h.side && s>=h.start-1 && s<=h.end+1))continue
    cones.push({s,x:center(s)+side*5.62,hit:false})
   }
  }

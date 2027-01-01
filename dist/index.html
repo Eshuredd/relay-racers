@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="room.css">
 <link rel="stylesheet" href="walk.css">
 <link rel="stylesheet" href="emotes.css">
+<link rel="stylesheet" href="crew-play.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -32,37 +33,26 @@
 <button id="reset" class="circle" aria-label="Restart practice"><svg viewBox="0 0 36 36"><path d="M7 15A12 12 0 1 1 9 26M5 5V16H16"/></svg></button>
 <button id="choose" class="circle" aria-label="Change seat" title="Change seat"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5"/><path d="M7 26Q7 17 16 17T25 26M4 8Q0 11 5 14M28 8Q32 11 27 14M2 23Q2 18 6 18M30 23Q30 18 26 18"/></svg></button>
 </div></header>
-<section id="lobby" aria-labelledby="chooseTitle">
- <div id="badge" hidden>★ Van 03 crew</div><div class="banner"><h2 id="chooseTitle">Choose your seat</h2>
- <p>Walk to the van and take a seat to start.</p></div>
- <div id="friends" role="radiogroup" aria-label="Choose your seat">
- <button role="radio" data-role="pip">
- <span class="photo"><span id="startHere" hidden>Start here</span><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
- <span class="info"><span class="name">Pip</span><span class="job">Spotter</span>
- <span class="line">See the road. Sign without speaking.</span></span></button>
- <button role="radio" data-role="dot">
- <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
- <span class="info"><span class="name">Dot</span><span class="job">Caller</span>
- <span class="line">Watch Pip and call the signs. No sound or road view.</span></span></button>
- <button role="radio" data-role="skipper">
- <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
- <span class="info"><span class="name">Skipper</span><span class="job">Driver</span>
- <span class="line">Drive by Dot’s calls. No peeking outside!</span></span></button>
- </div>
- <div class="launch"><div class="actions">
- <button id="dress" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M12 8a4 4 0 1 1 6 3l-2 2v3L3 24q-2 3 2 3h22q4 0 2-3l-13-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Wardrobe</button>
+<section id="home" aria-label="Main menu">
+ <div class="portraits" aria-hidden="true"></div>
+ <h1><i></i>Relay<br><span>Racers</span></h1>
+ <div class="modes">
  <button id="play">Play solo <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" stroke="currentColor" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
  <button id="multiplayer" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><circle cx="16" cy="9" r="5"/><circle cx="5" cy="13" r="3.5"/><circle cx="27" cy="13" r="3.5"/><path d="M8 28v-5a8 8 0 1 1 16 0v5zM0 26v-3a5 5 0 0 1 7-5q-2 3-2 8zm32 0v-3a5 5 0 0 0-7-5q2 3 2 8z"/></svg>Multiplayer</button>
- <button id="surprise"><svg aria-hidden="true" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4q4 0 8 8t8 8h4m-5-5 5 5-5 5M3 23h4q3 0 5-4m6-8q2-4 5-4h4m-5-5 5 5-5 5"/></svg>Surprise me</button>
  </div>
- <p id="brief" aria-live="polite"></p></div>
+ <p>Choose your role in the practice lot.</p>
 </section>
 <section id="yard" aria-label="Driving school lobby">
   <div id="yardTop">
     <button id="yardCode" title="Copy room code" aria-keyshortcuts="R"><strong></strong><span>Copy</span></button>
     <span id="yardCount" role="status"></span>
+    <button id="chooseRole" aria-haspopup="dialog" aria-keyshortcuts="V">Choose role <kbd>V</kbd></button>
     <button id="yardMenu" aria-keyshortcuts="P">Room</button>
   </div>
+  <button id="lotMic" hidden aria-keyshortcuts="T" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"/><path class="slash" d="M3 3l18 18"/></svg>
+    <span>Mic off</span><kbd>T</kbd>
+  </button>
   <nav id="directions" aria-label="Practice lot destinations">
     <span id="west"><i aria-hidden="true"></i><span>Hoops</span></span>
     <span id="east"><i aria-hidden="true"></i><span>Lucky Gull</span></span>
@@ -81,6 +71,20 @@
   <button id="hop" aria-keyshortcuts="Space">Jump</button>
   <div id="walkKeys"><span>WASD move · Shift run · Space jump · E interact</span><span>B emotes · M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
 </section>
+<button id="catchBox" hidden disabled aria-keyshortcuts="H">
+  <svg viewBox="0 0 88 66" aria-hidden="true">
+    <path d="M4 31 9 12Q10 7 16 7H72Q78 7 79 12L84 31V54H4Z" fill="#ffd492" stroke="#142a3c" stroke-width="4"/>
+    <g fill="none" stroke-width="9">
+      <g class="pastry"><circle cx="20" cy="30" r="11" stroke="#ad5a33"/><circle cx="20" cy="27" r="11" stroke="#ff7594"/></g>
+      <g class="pastry"><circle cx="68" cy="30" r="11" stroke="#ad5a33"/><circle cx="68" cy="27" r="11" stroke="#56cfba"/></g>
+      <g class="pastry"><circle cx="44" cy="28" r="12" stroke="#ad5a33"/><circle cx="44" cy="25" r="12" stroke="#ff779e"/></g>
+    </g>
+    <path d="M2 35H86L80 59Q79 62 75 62H13Q9 62 8 59Z" fill="#ee6843" stroke="#142a3c" stroke-width="4"/>
+    <path d="M6 41H82L81 46H7Z" fill="#fff6d8"/>
+    <path d="M36 47Q43 54 52 47" stroke="#142a3c" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </svg>
+  <span><b id="catchLabel" aria-live="polite"></b><small id="catchNote"></small></span><kbd>H</kbd>
+</button>
 <div id="wheelControls" hidden>
 <div><button data-pedal="left" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M39 16H5M17 4 5 16l12 12"/></svg><kbd>A</kbd></button><button data-pedal="right" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><svg viewBox="0 0 44 32" aria-hidden="true"><path d="M5 16h34M27 4l12 12-12 12"/></svg><kbd>D</kbd></button></div>
 <section id="gearbox" role="group" aria-label="Manual gears">
@@ -111,6 +115,7 @@
   <div id="stars" role="img"><svg aria-hidden="true" viewBox="0 0 64 62"><path d="M32 4l9 17 19 3-14 14 3 19-17-9-17 9 3-19L4 24l19-3z" stroke="currentColor" stroke-linejoin="round" stroke-width="6" fill="currentColor"/><path d="M15 26l11-2 6-11" fill="none" stroke="white" stroke-opacity=".54" stroke-width="3.5" stroke-linecap="round"/></svg><svg aria-hidden="true" viewBox="0 0 64 62"><path d="M32 4l9 17 19 3-14 14 3 19-17-9-17 9 3-19L4 24l19-3z" stroke="currentColor" stroke-linejoin="round" stroke-width="6" fill="currentColor"/><path d="M15 26l11-2 6-11" fill="none" stroke="white" stroke-opacity=".54" stroke-width="3.5" stroke-linecap="round"/></svg><svg aria-hidden="true" viewBox="0 0 64 62"><path d="M32 4l9 17 19 3-14 14 3 19-17-9-17 9 3-19L4 24l19-3z" stroke="currentColor" stroke-linejoin="round" stroke-width="6" fill="currentColor"/><path d="M15 26l11-2 6-11" fill="none" stroke="white" stroke-opacity=".54" stroke-width="3.5" stroke-linecap="round"/></svg></div>
   <div id="best"></div>
   <div class="stats"><div>Time<b id="time"></b></div><div>Bumps<b id="bumps"></b></div><div>Wrong calls<b id="wrong"></b></div></div>
+  <div id="deliveryResult"></div>
   <p id="comment"></p>
   <span id="award" hidden></span>
   <div id="rewards" hidden>
@@ -144,11 +149,27 @@
     <div id="emoteHelp">Click an emote or release B · Arrows and Enter · Esc to close</div>
   </div>
 </aside>
+<button id="clipButton" hidden aria-keyshortcuts="Y" aria-controls="clipViewer">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="4"/><path d="m16 10 6-4v12l-6-4"/><circle cx="9" cy="12" r="2.6" fill="#ff8068" stroke="none"/></svg>
+  <span>Clip</span><kbd>Y</kbd>
+</button>
+<dialog id="clipViewer" aria-labelledby="clipTitle">
+  <h2 id="clipTitle">Crew clip</h2>
+  <video id="clipMovie" controls muted playsinline loop></video>
+  <p>Silent game view · Only on this device</p>
+  <p id="clipLive">The lap is still running.</p>
+  <div><a id="saveClip" download>Save clip</a><button id="closeClip" autofocus>Back</button><button id="discardClip">Discard</button></div>
+</dialog>
 <dialog id="room" aria-labelledby="roomTitle">
   <section id="entry">
     <div class="portraits" aria-hidden="true"></div>
     <h2 id="roomTitle">Play together</h2>
-    <p>Walk to a door and get in. The lap starts when all three friends are seated.</p>
+    <fieldset id="crewSize">
+      <legend>How many players?</legend>
+      <label><input type="radio" name="capacity" value="2"><span>2 players<small>+ 1 computer</small></span></label>
+      <label><input type="radio" name="capacity" value="3" checked><span>3 players<small>Full crew</small></span></label>
+    </fieldset>
+    <p>Pick any door. The lap starts when everyone boards.</p>
     <button id="createRoom" class="primary">Create room</button>
     <form id="joinRoom">
       <label for="invite">Have a room code?</label>
@@ -161,7 +182,8 @@
     <h2>Practice lot</h2>
     <div class="codeRow"><strong id="roomCode"></strong><button id="copyCode">Copy code</button></div>
     <p id="roomCount" aria-live="polite"></p>
-    <p id="seatTip">Walk to a door and press E to board. The driver sits on the left, the spotter on the right and the caller in back.</p>
+    <p class="fine">On foot, tap the mic or press T for nearby voice. Both friends need voice on and a direct connection. Boarding turns it off.</p>
+    <p id="seatTip">Use Choose role or walk to a door and press E to board. The driver sits on the left, the spotter on the right and the caller in back.</p>
     <button id="resumeWalk" class="primary">Back to the van</button>
   </section>
   <section id="roomMenu" hidden>
@@ -172,6 +194,31 @@
   </section>
   <p id="roomError" role="alert"></p>
   <button id="leaveRoom" hidden>Leave room</button>
+</dialog>
+<dialog id="lobby" aria-labelledby="chooseTitle">
+ <button id="closeRoles" aria-label="Back to the lot" title="Back to the lot">×</button>
+ <div id="badge" hidden>★ Van 03 crew</div><div class="banner"><h2 id="chooseTitle">Choose your role</h2>
+</div>
+ <div id="friends" role="radiogroup" aria-label="Choose your role">
+ <button role="radio" data-role="pip">
+ <span class="photo"><span id="startHere" hidden>Start here</span><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
+ <span class="info"><span class="name">Pip</span><span class="job">Spotter</span>
+ <span class="line">See the road. Sign without speaking.</span></span></button>
+ <button role="radio" data-role="dot">
+ <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
+ <span class="info"><span class="name">Dot</span><span class="job">Caller</span>
+ <span class="line">Watch Pip and call the signs. No sound or road view.</span></span></button>
+ <button role="radio" data-role="skipper">
+ <span class="photo"><canvas width="576" height="480" aria-hidden="true"></canvas><span class="best" hidden></span></span>
+ <span class="info"><span class="name">Skipper</span><span class="job">Driver</span>
+ <span class="line">Drive by Dot’s calls. No peeking outside!</span></span></button>
+ </div>
+ <div class="launch"><div class="actions">
+ <button id="dress" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="M12 8a4 4 0 1 1 6 3l-2 2v3L3 24q-2 3 2 3h22q4 0 2-3l-13-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Wardrobe</button>
+ <button id="boardRole">Board van</button>
+ <button id="surprise"><svg aria-hidden="true" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4q4 0 8 8t8 8h4m-5-5 5 5-5 5M3 23h4q3 0 5-4m6-8q2-4 5-4h4m-5-5 5 5-5 5"/></svg>Surprise me</button>
+ </div>
+ <p id="brief" aria-live="polite"></p></div>
 </dialog>
 <dialog id="closet" aria-labelledby="outfitTitle">
   <div class="studio">

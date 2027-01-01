@@ -1,7 +1,11 @@
+import { sunRim } from './sun.js'
 import { Vector3 } from 'three'
 import { group, box, ball, shadow, bake, cream, navy, satin, ring } from './models.js'
 import { lobbyFloor } from './venues.js'
 import { clamp } from './course.js'
+
+const traineeSuit = satin.clone()
+traineeSuit.onBeforeCompile = sunRim
 
 // Until a seat assigns a character, each visitor wears a different driving
 // school helmet. All three rigs are reused when people leave or switch seats.
@@ -34,12 +38,12 @@ function trainee(parent, tint) {
     ball(leg, navy, 0, -0.225, 0, 0.119, 0.315, 0.126)
     box(leg, cream, 0, -0.505, 0.06, 0.237, 0.204, 0.386, 0.092)
     box(leg, tint, 0, -0.587, 0.06, 0.247, 0.065, 0.39, 0.032)
-    bake(arm, satin)
-    bake(leg, satin)
+    bake(arm, traineeSuit)
+    bake(leg, traineeSuit)
     limbs.push({ k, arm, leg })
   }
-  bake(face, satin)
-  bake(suit, satin)
+  bake(face, traineeSuit)
+  bake(suit, traineeSuit)
   let stride = 0, pace = 0, owner
   function draw(id, pose, dt, reduced, action, local) {
     root.visible = !!pose

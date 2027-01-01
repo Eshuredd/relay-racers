@@ -1,3 +1,4 @@
+import { coating } from './surface-maps.js'
 import * as T from 'three'
 import {
   group,
@@ -25,7 +26,7 @@ const sides = [-1, 1],
   teal = 0x287880,
   white = 0xfff0ce,
   slate = 0x385667
-const brick = new T.MeshLambertMaterial({ map: grain('brick'), color: 0xde936f })
+const brick = coating({ map: grain('brick'), color: 0xde936f })
 brick.map.repeat.set(2, 1)
 // Painted shop interiors are packed with the signs. Silhouettes and
 // reflections share one plane under the physical window frame.

@@ -1,8 +1,11 @@
+import { river } from './river.js'
 import * as T from 'three'
-import { box, tube, bake, group, navy, cream, grain, shadow } from './models.js'
+import { box, tube, bake, group, navy, cream, shadow, ring, gold } from './models.js'
 import { finish, center, bends, clamp } from './course.js'
 import { farLot, marker } from './legacy.js'
 import { coast } from './sky.js'
+import { roadSurface } from './surface-maps.js'
+import { shoulder } from './paving.js'
 import { district } from './district.js'
 
 function road(scene) {
@@ -13,15 +16,25 @@ function road(scene) {
   function strip(s, t, a, b, c, h) {
     const x = center(s),
       y = center(t)
-    pos.push(x + a, h, -s, x + b, h, -s, y + a, h, -t, x + b, h, -s, y + b, h, -t, y + a, h, -t)
+    const left = a === -8.8, right = b === 8.8
+    const a0 = left ? shoulder(s,-1) : a, a1 = left ? shoulder(t,-1) : a
+    const b0 = right ? shoulder(s,1) : b, b1 = right ? shoulder(t,1) : b
+    pos.push(x + a0, h, -s, x + b0, h, -s, y + a1, h, -t, x + b0, h, -s, y + b1, h, -t, y + a1, h, -t)
     uv.push(a, s, b, s, a, t, b, s, b, t, a, t)
     col.setHex(c)
-    for (let i = 0; i < 6; i++) tint.push(col.r, col.g, col.b)
+    for (let i = 0; i < 6; i++) {
+      const z = i===0 || i===1 || i===3 ? s : t
+      const edge = i===0 || i===2 || i===5 ? left : right
+      const wear = edge ? .79 + .1*Math.sin(z*.79 + (left ? 0 : 2)) : 1
+      tint.push(col.r*wear, col.g*wear, col.b*wear)
+    }
   }
   const offsets = []
   for (let s = -45; s < finish + 80; s++) {
     offsets.push(pos.length / 3)
-    strip(s, s + 1, -8.8, 8.8, 0x777881, 0)
+    strip(s, s + 1, -8.8, -5.7, 0x777881, 0)
+    strip(s, s + 1, -5.7, 5.7, 0x777881, 0)
+    strip(s, s + 1, 5.7, 8.8, 0x777881, 0)
     for (const k of [-1, 1]) {
       strip(s, s + 1, k * 6.22 - 0.081, k * 6.22 + 0.081, cream, 0.012)
       strip(s, s + 1, k * 7.01 - 0.056, k * 7.01 + 0.056, 0xffbd3e, 0.009)
@@ -42,7 +55,7 @@ function road(scene) {
     )
   )
   geo.computeVertexNormals()
-  const road = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, map: grain('road') }))
+  const road = new T.Mesh(geo, roadSurface)
   road.receiveShadow = true
   scene.add(road)
   // The longest camera has a 280 m far plane. Account for the curve and
@@ -93,22 +106,48 @@ function conesVisual(scene, cones) {
     batch.instanceMatrix.needsUpdate = shades.instanceMatrix.needsUpdate = true
   }
 }
+// Reuse one striped speed hump and a pair of bakery markers. The schedule
+// changes on reset without rebuilding the town or allocating new meshes.
+function deliveryBumps(scene) {
+  const model = new T.Group()
+  box(model, navy, 0, 0.062, 0, 10.08, 0.106, 1.03, 0.05)
+  for (let i = -5; i <= 5; i++) box(model, gold, i * 0.91, 0.105, 0, 0.512, 0.056, 0.888)
+  for (const k of [-1, 1]) {
+    const x = k * 6.87
+    tube(model, navy, x, 1.03, 0, 0.089, 0.096, 2.06, 8)
+    box(model, navy, x, 2.02, 0, 1.616, 1.625, 0.187, 0.092)
+    ring(model, 0xf3a054, x, 1.96, 0.12, 0.457, 0.211, 16)
+    ring(model, 0xff6688, x, 2.06, 0.175, 0.457, 0.206, 16)
+    for (let j = 0; j < 9; j++)
+      box(model, j % 2 ? cream : gold, x + Math.cos(j * 0.7) * 0.46, 2.06 + Math.sin(j * 0.7) * 0.46,
+        0.386, 0.166, 0.065, 0.038).rotation.z = j * 2.34
+  }
+  const mesh = bake(model)
+  mesh.castShadow = true
+  const bumps = [mesh, mesh.clone(), mesh.clone()]
+  scene.add(...bumps)
+  return route => route.forEach(({ s }, i) => bumps[i].position.set(center(s), 0, -s))
+}
 export function buildLot(scene, cones) {
   const sky = coast(scene),
     far = farLot(scene),
     showCones = conesVisual(scene, cones)
-  box(scene, 0x94b458, 0, -0.187, -450, 490, 0.325, 1200).receiveShadow = true
+  const water = river(scene)
   const showRoad = road(scene)
   const markers = group(scene)
   for (const b of bends)
     for (const n of [0, 12, 24]) if (b.start + n < 160) marker(markers, b.start + n, b.dir, b.hard)
   bake(markers).castShadow = true
   const town = district(scene)
-  return (r, t, reduced, tier) => {
+  const draw = (r, t, reduced, tier) => {
+    water.update(r.s, reduced ? 0 : t)
     showRoad(r.s)
     sky(r, reduced ? 0 : t)
     far(r, tier)
     showCones(r, t, reduced)
     town(r, reduced ? 0 : t, tier)
   }
+  draw.reflect = water.reflect
+  draw.schedule = deliveryBumps(scene)
+  return draw
 }

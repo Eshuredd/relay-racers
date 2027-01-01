@@ -1,10 +1,13 @@
+import { sunRim } from './sun.js'
 import * as T from 'three'
 
 // Project the light through the side windows in van space. A moving shadow
 // camera inside the van would need another depth pass for each reflection.
-export function cabinDaylight(car) {
+export function cabinDaylight(car, environment, places) {
   const toCabin = new T.Matrix4()
-  const materials = new Map()
+  const cabin = new Map(), crew = new Map()
+  const characters = new Set()
+  for (const seat of Object.values(places)) seat.traverse(part => characters.add(part))
   function glaze(shader) {
     shader.uniforms.toCabin = { value: toCabin }
     shader.vertexShader =
@@ -40,13 +43,23 @@ export function cabinDaylight(car) {
       #include <opaque_fragment>`
       )
   }
+  function characterLight(shader) {
+    glaze(shader)
+    sunRim(shader)
+  }
   car.traverse((item) => {
     if (!item.isMesh) return
     const mat = item.material
-    if (mat.transparent || mat.isMeshBasicMaterial) return
+    if (mat.transparent || mat.isMeshBasicMaterial || mat.isShaderMaterial) return
+    const materials = characters.has(item) ? crew : cabin
     if (!materials.has(mat)) {
       const lit = mat.clone()
-      lit.onBeforeCompile = glaze
+      // The glossy trim, crew and seat fabric use the full indoor probe.
+      if (mat.userData.indoor) {
+        lit.envMap = environment
+        lit.envMapIntensity = .88
+      }
+      lit.onBeforeCompile = materials === crew ? characterLight : glaze
       materials.set(mat, lit)
     }
     item.material = materials.get(mat)

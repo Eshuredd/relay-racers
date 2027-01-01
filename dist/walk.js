@@ -15,9 +15,9 @@ const places = [
     yaw: -Math.PI / 2, step: [-2.55, -0.26], color: 0xff937d }
 ]
 const codes = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
-  'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR','KeyQ']
+  'ShiftLeft','ShiftRight','Space','KeyE','KeyG','KeyP','KeyR','KeyQ','KeyV']
 
-export function practiceLot({ scene, camera, look, emotes, board, stand, menu, copy, publish, dress }) {
+export function practiceLot({ scene, camera, look, emotes, board, picker, stand, menu, copy, publish, dress }) {
   const lot = yard(scene, places)
   const activities = club(scene, notice)
   const actionFor = (id) => emotes.walker(id) || activities.gesture(id)
@@ -36,8 +36,13 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   })
   let room, player, active = false, target, layout, parked
   let x, z, vx, vz, y, vy, phase, boost, finger, stickX, stickY, press
-  let warningUntil = 0
-  const enabled = () => active && !$('room').open
+  let warningUntil = 0, firstMove = false
+  // Keep the lobby controls clickable until the player starts walking.
+  function startMoving() {
+    if (firstMove) look.capture()
+    firstMove = false
+  }
+  const enabled = () => active && !$('room').open && !$('lobby').open && !$('clipViewer').open
   function neutral() {
     stickX = stickY = 0
     finger = null
@@ -66,20 +71,21 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     $('yardNotice').hidden = false
     warningUntil = performance.now() + 2600
   }
-  function update(next, preferred) {
+  function update(next) {
     const first = !active
     if (first) {
       active = true
+      firstMove = true
       main.classList.remove('choosing')
       main.classList.add('walking')
       document.activeElement?.blur()
       parked = { ...newRun(), gear: 0 }
-      $('race').setAttribute('aria-label', 'Walk to a marked door to get in, or follow the arrows to Bay Hoops or the Lucky Gull. Press E to interact.')
+      $('race').setAttribute('aria-label', 'Press V to choose a role, walk to a marked door to get in, or follow the arrows to Bay Hoops or the Lucky Gull. Press E to interact.')
       $('yardNotice').hidden = true
       $('yardCode').hidden = !next
       $('yardMenu').textContent = next ? 'Room' : 'Back'
       $('yardCode').firstElementChild.textContent = next?.code || ''
-      const index = next ? next.players.findIndex((p) => p.id === next.me) : places.findIndex((p) => p.id === preferred)
+      const index = next ? next.players.findIndex((p) => p.id === next.me) : 0
       spawn(places[Math.max(0, index)], false)
     }
     room = next
@@ -90,7 +96,11 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       emotes.clear()
       clear()
       if (seat) look.reset()
-      else spawn(places.find((door) => door.id === previous), true)
+      else {
+        spawn(places.find((door) => door.id === previous), true)
+        look.release()
+        firstMove = true
+      }
       view.seat = seat
       target = null
     }
@@ -102,7 +112,9 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     dress(room?.players)
     $('yard').classList.toggle('inside', !!seat)
     const count = room?.players.filter((p) => p.ready).length
-    $('yardCount').textContent = room ? room.players.length + '/3 joined  ·  ' + count + '/3 ready' : 'Solo practice'
+    $('yardCount').textContent = room ? room.players.length + '/' + room.capacity + ' joined  ·  ' + count + ' ready' : 'Solo practice'
+    $('chooseRole').hidden = !!seat
+    picker.update(view.taken)
     $('stepOut').hidden = !seat
     $('doors').hidden = !!seat
     for (const [i, door] of places.entries()) {
@@ -115,7 +127,8 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       $('yardHint').textContent = door.name + ' · ' + door.job
       $('enterSeat').hidden = player.ready
       $('enterSeat').textContent = 'Ready'
-      $('yardHelp').textContent = player.ready ? 'Waiting for the other seats' : 'Press E when you’re ready'
+      $('yardHelp').textContent = !player.ready ? 'Press E when you’re ready' :
+        room.capacity === 2 ? 'Waiting for your friend · Computer takes the last seat' : 'Waiting for the other seats'
     }
   }
   function leave() {
@@ -143,6 +156,15 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
     clear()
     menu()
   }
+  function chooseRole() {
+    if (!enabled() || view.seat || emotes.open) return
+    clear()
+    emotes.clear()
+    look.release()
+    firstMove = true
+    picker.show(view.taken)
+  }
+  $('chooseRole').onclick = chooseRole
   $('yardMenu').onclick = openMenu
   $('yardCode').onclick = copy
   $('enterSeat').onclick = () => interact()
@@ -216,23 +238,31 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   }, { passive: false })
   // Mouse-only travel uses the secondary button. Looking is always free.
   $('race').addEventListener('mousedown', (e) => {
-    if (e.button === 2 && enabled() && !view.seat) keys.add('MouseRight')
+    if (e.button === 2 && enabled() && !view.seat) {
+      startMoving()
+      keys.add('MouseRight')
+    }
   })
   window.addEventListener('mouseup', (e) => {
     if (e.button === 0) release('mouse')
     if (e.button === 2) keys.delete('MouseRight')
   })
   document.addEventListener('pointerlockchange', () => {
+    // A held right button can initiate capture on the first step.
+    if (document.pointerLockElement === $('race')) return
     keys.delete('MouseRight')
     activities.cancel('mouse')
   })
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' || e.code === 'KeyB') activities.cancel()
+    if (enabled() && e.code === 'KeyM') firstMove = false
     if (!enabled() || e.altKey || e.ctrlKey || e.metaKey || !codes.includes(e.code)) return
     if (e.code === 'Space' && e.target.closest('button')) return
     e.preventDefault()
     if (e.repeat) return
+    if (!view.seat && /^(Key[WASD]|Arrow)/.test(e.code)) startMoving()
     keys.add(e.code)
+    if (e.code === 'KeyV') chooseRole()
     if (e.code === 'KeyP') openMenu()
     if (e.code === 'KeyR' && room) copy()
     if (e.code === 'KeyE') interact('KeyE')
@@ -332,7 +362,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
       tag.classList.toggle('far', !side)
     }
     const busy = target && view.taken.has(target.id)
-    const hint = target ? target.where + ' · ' + target.name : 'Walk up to a door'
+    const hint = target ? target.where + ' · ' + target.name : 'Choose a role or walk to a door'
     const help = target ? (busy ? 'Seat taken · Try another door' : 'Board as ' + target.job) :
       'Driver on the left · Spotter on the right · Caller at the back'
     if ($('yardHint').textContent !== hint) $('yardHint').textContent = hint
@@ -345,7 +375,7 @@ export function practiceLot({ scene, camera, look, emotes, board, stand, menu, c
   return {
     get active() { return active },
     get parked() { return parked },
-    view, update, leave, markers, interact, notice,
+    view, update, leave, markers, interact, notice, clear, chooseRole,
     position(id, remotePose, record) {
       lot.position(id, remotePose)
       activities.receive(id, remotePose, record)

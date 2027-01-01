@@ -135,7 +135,7 @@
   #looks {
     margin: 23px auto;
   }
-  #play {
+  #boardRole {
     min-width: 38vw;
     padding-inline: 0.65em;
   }
@@ -275,7 +275,7 @@
     width: min(86vw, 440px);
     grid-template-columns: 1fr 1fr;
   }
-  #play {
+  #boardRole {
     grid-column: 1/-1;
     grid-row: 1;
     justify-self: center;
@@ -314,10 +314,7 @@
   .launch {
     gap: 1.2dvh;
   }
-  .banner p {
-    margin-top: 0.7em;
-  }
-  #play {
+  #boardRole {
     font-size: 20px;
     padding: 0.12em 0.55em 0.25em;
   }

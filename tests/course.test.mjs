@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, drive, newRun, collide, coneField, center, bends, finish, turns } from '../dist/course.js'
+import { advance, drive, newRun, collide, coneField, center, bends, finish, turns, hazards } from '../dist/course.js'
 
 test('Practice Lot progression and cone coordinates', () => {
   assert.equal(finish, 948)
@@ -18,7 +18,12 @@ test('Practice Lot progression and cone coordinates', () => {
     ]
   )
   const cones = coneField()
-  assert.equal(cones.length, 272)
+  assert.equal(cones.length, 267)
+  for (const h of hazards) {
+    const alongside = cones.filter(c => c.s >= h.start - 1 && c.s <= h.end + 1)
+    assert(alongside.length > 0)
+    assert(alongside.every(c => Math.sign(c.x - center(c.s)) === -h.side))
+  }
   for (const c of cones) {
     assert.equal(Math.abs(c.s % 8), 0)
     assert.ok(Math.abs(Math.abs(c.x - center(c.s)) - 5.62) < 1e-8)
@@ -83,3 +88,38 @@ for (const hz of [30, 60, 120])
     assert.ok(r.ended)
     assert.equal(r.speed, 0)
   })
+
+for (const h of hazards) {
+  test(h.kind + ' at ' + h.start + ' m stops missed turns and allows a clean rejoin', () => {
+    const turn = h.side < 0 ? 'right' : 'left'
+    const wrong = h.side < 0 ? 'hardLeft' : 'hardRight'
+    const sign = h.hard ? (h.side < 0 ? 'hardRight' : 'hardLeft') : turn
+    for (const dt of [1 / 60, 1 / 30, 0.15]) {
+      const r = newRun()
+      r.s = h.start - 5
+      r.x = center(r.s) + h.side * 2.75
+      r.speed = r.cruise = 22
+      for (let i = 0; i < 60 && !r.blocked; i++) {
+        const prior = r.x
+        advance(r, dt)
+        assert(Math.abs(r.x - prior) <= 22 * dt)
+      }
+      assert.equal(r.blocked, -h.side * (h.hard ? 2 : 1))
+      assert.equal(r.speed, 0)
+      assert.equal(r.s, h.start - 2.2)
+      drive(r, wrong)
+      if (h.hard) drive(r, turn)
+      assert(r.blocked)
+      drive(r, sign)
+      assert(r.recovering)
+      for (let i = 0; i < 8 / dt && r.s < h.end + 4; i++) {
+        const prior = r.x
+        advance(r, dt)
+        assert(Math.abs(r.x - prior) <= r.speed * dt + 0.001)
+        assert.equal(r.blocked, 0)
+      }
+      assert(r.s > h.end)
+      assert(!r.recovering)
+    }
+  })
+}
