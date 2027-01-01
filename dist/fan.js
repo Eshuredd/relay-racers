@@ -163,6 +163,7 @@ export function signFan(send, unlock) {
     }
   })
   window.addEventListener('keydown', (e) => {
+    if ($('graphics').open) return
     if (e.code === 'Escape' && !panel.hidden) {
       toggle(false)
       open.focus()

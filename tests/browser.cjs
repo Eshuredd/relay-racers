@@ -60,6 +60,8 @@ const assert = require('node:assert/strict')
     await p.setViewportSize({ width: 1366, height: 768 })
     for (const name of ['High', 'Low', 'Auto']) {
       await p.locator('#quality').tap()
+      await p.locator('[name=preset][value=' + name + ']').tap()
+      await p.locator('#graphicsDone').tap()
       assert.equal(await p.locator('#quality span').innerText(), name)
     }
     await p.locator('#sound').tap()

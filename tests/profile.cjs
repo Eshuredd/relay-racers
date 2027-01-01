@@ -77,7 +77,8 @@ async function run(mobile) {
           if (cmd === 'seat') switchSeat()
           else if (cmd === 'quality' || cmd === 'reset') {
             if (cmd === 'reset') reset()
-            document.querySelector('#quality').click()
+            const presets = [...document.querySelectorAll('[name=preset]')]
+            presets[(presets.findIndex(p => p.checked) + 1) % presets.length].click()
           } else if (cmd) send(cmd, cmd === 'hardRight' ? 'right' : cmd)
           do {
             const t = await new Promise(requestAnimationFrame)

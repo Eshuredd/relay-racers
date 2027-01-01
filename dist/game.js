@@ -40,7 +40,12 @@ const cones = coneField(),
   lot = buildLot(outside, cones),
   car = buildCar(scene, camera, (...args) => emotes.pose(...args))
 const preference = matchMedia('(prefers-reduced-motion:reduce)')
-const quality = qualityControl(renderer, camera, finishFrame, canvas, touch)
+const quality = qualityControl(renderer, camera, finishFrame, canvas, touch, () => {
+  look.release()
+  releaseAll()
+  walk.clear()
+  $('liveLap').hidden = choosing || run.ended
+})
 const fan = signFan(send, unlock)
 const { best, recordLap, hasPassed } = records()
 let started, wrong, blocks, softAttempts
@@ -55,7 +60,7 @@ const wheel = wheelControls(
   () => run,
   unlock, tone, show
 )
-const playing = () => !choosing && !run.ended && !$('room').open && !$('clipViewer').open
+const playing = () => !$('graphics').open && !choosing && !run.ended && !$('room').open && !$('clipViewer').open
 const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   unlock()
   tone(incoming ? 370 : 530, 93, 0.15, 0, 'triangle')
@@ -65,7 +70,7 @@ const bonk = bonks(camera, car.friends, playing, () => now, (incoming) => {
   return true
 })
 const look = freeLook(canvas, $('centre'),
-  () => !emotes.open && !$('clipViewer').open && (playing() || (walk.active && !$('room').open && !$('lobby').open)),
+  () => !$('graphics').open && !emotes.open && !$('clipViewer').open && (playing() || (walk.active && !$('room').open && !$('lobby').open)),
   (x, y, input) => emotes.self ? emotes.dismiss() : walk.active ? walk.interact(input) : bonk.tap(x, y),
   (e) => !emotes.self && playing() && role === 'skipper' && car.grab(e, wheel),
   () => emotes.self)
@@ -207,6 +212,7 @@ function reset() {
   message = null
   started = null
   wrong = blocks = softAttempts = 0
+  pendingImpact = false
   run = newRun()
   lot.schedule(delivery.start(run, role))
   for (const cone of cones) cone.hit = false
@@ -495,6 +501,7 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', releaseAll)
 function startSeat(selected) {
+  $('graphics').close()
   picker.close()
   picker.boarded(selected)
   if ($('clipViewer').open) $('clipViewer').close()
@@ -521,7 +528,7 @@ function enterSolo() {
 $('play').onclick = enterSolo
 const showRewards = wardrobe(picker, car, renderer, scene.environment, best)
 const emotes = emoteWheel({
-  enabled: () => !$('room').open && !$('lobby').open && !$('clipViewer').open && (walk.active || playing()),
+  enabled: () => !$('graphics').open && !$('room').open && !$('lobby').open && !$('clipViewer').open && (walk.active || playing()),
   seat: () => walk.active ? walk.view.seat : role,
   prepare() { look.cancel(); fan.clear() },
   send: (choice) => room.emote(choice)
@@ -551,6 +558,7 @@ function arrive() {
   last = performance.now()
 }
 function choose() {
+  $('graphics').close()
   stopClip()
   walk.leave()
   look.release()
@@ -607,14 +615,17 @@ $('sound').onclick = () => {
   }
 }
 const delivery = deliveryGame(room, playing, tone)
+let pendingImpact = false
 reset()
 let last = performance.now(),
   lastSpeed = -1,
   lastMeter = -1
 function frame(t) {
+  requestAnimationFrame(frame)
   const dt = clamp((t - last) / 1000, 0, 0.15)
   last = t
   emotes.tick(preference.matches)
+  const drawDt = quality.begin(t, dt)
   if (choosing) {
     if (walk.active && !document.hidden && !renderer.getContext().isContextLost()) {
       const parked = walk.parked, view = walk.view
@@ -622,17 +633,17 @@ function frame(t) {
       now += dt
       look.tick(dt)
       walk.tick(dt, reduced)
+      if (drawDt === null) return
       outside.visible = !view.seat || view.seat === 'pip'
       if (outside.visible) lot(parked, now, reduced, tier)
       lighting(parked, false, tier)
-      const display = car(parked, dt, now, false, null, null, false, reduced, renderer, tier,
+      const display = car(parked, drawDt, now, false, null, null, false, reduced, renderer, tier,
         view.seat || 'pip', look.view, view, emotes.self)
       walk.markers(display)
-      if (outside.visible) particles(parked, dt, false, reduced, camera, tier)
+      if (outside.visible) particles(parked, drawDt, false, reduced, camera, tier)
       finishFrame.render(scene, display, tier)
       quality.frame(dt)
     }
-    requestAnimationFrame(frame)
     return
   }
   if (!document.hidden && !renderer.getContext().isContextLost()) {
@@ -655,7 +666,6 @@ function frame(t) {
       collide(run, cones, now)
     }
     delivery.tick()
-    if (outside.visible) lot(run, now, reduced, tier)
     if (!blocked && run.blocked) {
       blocks++
       softAttempts = 0
@@ -688,9 +698,13 @@ function frame(t) {
       tone(480, 920, 0.38)
       tone(800, 1430, 0.46, 0.18)
     }
-    const impact = hits !== run.hits || (!blocked && run.blocked)
+    pendingImpact ||= hits !== run.hits || (!blocked && !!run.blocked)
+    if (drawDt === null) return
+    const impact = pendingImpact
+    pendingImpact = false
+    if (outside.visible) lot(run, now, reduced, tier)
     lighting(run, impact, tier)
-    const display = car(run, dt, now, back, signal, message, queue.length > 0, reduced, renderer, tier,
+    const display = car(run, drawDt, now, back, signal, message, queue.length > 0, reduced, renderer, tier,
       role, look.view, null, emotes.self)
     bonk.tick(reduced)
     const speed = Math.round(run.speed * 3.6),
@@ -705,12 +719,11 @@ function frame(t) {
       $('progress').style.width = (run.s / finish) * 100 + '%'
       lastMeter = meters
     }
-    if (outside.visible) particles(run, dt, impact, reduced, camera, tier)
+    if (outside.visible) particles(run, drawDt, impact, reduced, camera, tier)
     if (outside.visible) lot.reflect(renderer, scene, display, tier)
     finishFrame.render(scene, display, tier)
     quality.frame(dt)
   }
-  requestAnimationFrame(frame)
 }
 document.onvisibilitychange = () => {
   voice.cancel()

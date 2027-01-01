@@ -1,9 +1,18 @@
-export function qualityControl(renderer, camera, pass, canvas, touch) {
+import { framePacer } from './pacing.js'
+
+export function qualityControl(renderer, camera, pass, canvas, touch, prepare) {
+  const dialog = document.getElementById('graphics')
+  const pace = framePacer()
+  const storage = 'van03.graphics'
+  let saved
+  try { saved = JSON.parse(localStorage.getItem(storage)) } catch {}
+  let fps = [30, 60, 90, 120, 144].includes(saved?.fps) ? saved.fps : 0
   const settings = ['Auto', 'High', 'Low'],
     button = document.getElementById('quality')
   const capable = !touch && navigator.hardwareConcurrency >= 6
-  let mode = 0,
-    tier = capable ? 2 : 1,
+  let mode = Math.max(0, settings.indexOf(saved?.preset))
+  const initial = () => mode === 2 ? 0 : mode === 1 || capable ? 2 : 1
+  let tier = initial(),
     scale = 1,
     count = 0,
     elapsed = 0,
@@ -22,12 +31,28 @@ export function qualityControl(renderer, camera, pass, canvas, touch) {
     button.querySelector('span').textContent = settings[mode]
     button.setAttribute(
       'aria-label',
-      'Graphics quality, ' + settings[mode] + '. Switch to ' + settings[(mode + 1) % 3]
+      'Graphics settings, ' + settings[mode] + ', ' + (fps || 'Unlimited') + ' FPS'
     )
   }
-  button.onclick = () => {
-    mode = (mode + 1) % 3
-    tier = mode === 2 ? 0 : mode === 1 || capable ? 2 : 1
+  dialog.querySelector('[name=preset][value="' + settings[mode] + '"]').checked = true
+  dialog.querySelector('[name=fps][value="' + fps + '"]').checked = true
+  function open() {
+    if (document.querySelector('dialog[open]') || !document.getElementById('emotePanel').hidden) return
+    prepare()
+    dialog.showModal()
+  }
+  button.onclick = open
+  document.getElementById('graphicsDone').onclick = () => dialog.close()
+  window.addEventListener('keydown', e => {
+    if (e.code !== 'KeyO' || e.altKey || e.metaKey || e.ctrlKey || e.repeat) return
+    if (dialog.open) dialog.close()
+    else open()
+  })
+  dialog.onchange = () => {
+    mode = settings.indexOf(dialog.querySelector('[name=preset]:checked').value)
+    fps = Number(dialog.querySelector('[name=fps]:checked').value)
+    try { localStorage.setItem(storage, JSON.stringify({ preset: settings[mode], fps })) } catch {}
+    tier = initial()
     scale = 1
     elapsed = count = fast = 0
     resize()
@@ -35,6 +60,10 @@ export function qualityControl(renderer, camera, pass, canvas, touch) {
   window.addEventListener('resize', resize)
   resize()
   return {
+    begin(t, dt) {
+      const elapsed = pace(t, fps)
+      return elapsed === 0 ? dt : elapsed
+    },
     get level() {
       return tier
     },

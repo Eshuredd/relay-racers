@@ -1,0 +1,101 @@
+// Only the test response exposes counters. Count actual game draws separately
+// from browser callbacks, which also run when a frame cap skips a draw.
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const url = process.env.URL || 'http://127.0.0.1:8777/'
+const errors = []
+const shot = (p, name) => process.env.SHOTS && p.screenshot({ path: process.env.SHOTS + '/' + name + '.jpg' })
+
+async function check(browser, mobile) {
+  const p = await browser.newPage({
+    viewport: mobile ? {width: 360, height: 780} : {width: 1200, height: 675},
+    hasTouch: mobile, isMobile: mobile
+  })
+  p.setDefaultTimeout(9500)
+  p.on('pageerror', e => { console.error(e); errors.push(e.message) })
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  await p.route('**/game.js', async route => {
+    const response = await route.fetch()
+    await route.fulfill({response, body: await response.text() + `
+      const qa = window.qa = { draws: 0, quality, renderer, get run(){ return run } }
+      const render = finishFrame.render
+      finishFrame.render = (...args) => { render(...args); qa.draws++ }
+    `})
+  })
+  await p.goto(url)
+  await p.waitForFunction(() => window.qa)
+  const press = s => mobile ? p.tap(s) : p.click(s)
+  await press('#quality')
+  await press('[name=preset][value=High]')
+  for (const fps of [60,90,120,144,0,30]) {
+    await press('[name=fps][value="' + fps + '"]')
+    assert.equal(await p.inputValue('[name=fps]:checked'),String(fps))
+  }
+  await shot(p, mobile ? 'phone' : 'desktop')
+  if (mobile) {
+    await p.setViewportSize({width: 667, height: 375})
+    await p.waitForFunction(() => innerWidth === 667)
+    await p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    await shot(p,'landscape')
+    await press('#graphicsDone')
+    await p.close()
+    return
+  }
+  await p.reload()
+  await p.waitForFunction(() => window.qa)
+  assert.equal(await p.inputValue('[name=fps]:checked'),'30')
+  assert.equal(await p.evaluate(() => qa.quality.level),2)
+  await press('#play')
+  await p.keyboard.press('v')
+  await press('#boardRole')
+  await p.waitForFunction(() => qa.draws > 15)
+  await p.keyboard.press('w')
+  await p.waitForFunction(() => qa.run.speed > 2)
+  async function rate() {
+    return p.evaluate(async () => {
+      const tick = () => new Promise(requestAnimationFrame)
+      let t = await tick(), start = t, count = 0
+      const initial = qa.draws, s = qa.run.s
+      const gaps = {}
+      while (t - start < 1550) {
+        const next = await tick(), gap = Math.round(next - t)
+        gaps[gap] = (gaps[gap] || 0) + 1
+        t = next
+        count++
+      }
+      return {gaps,fps: (qa.draws-initial)*1000/(t-start), browser: count*1000/(t-start), metres:qa.run.s-s}
+    })
+  }
+  const limited = await rate()
+  console.log('30 FPS',limited)
+  assert(Math.abs(limited.fps - Math.min(30,limited.browser)) < 2 && limited.metres > 4)
+  await p.keyboard.press('o')
+  await press('[name=fps][value="0"]')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#graphics',{state:'hidden'})
+  const full = await rate()
+  console.log('Unlimited',full)
+  assert(Math.abs(full.fps - full.browser) < 1)
+  // Benchmark the same warmed scene at every cap. The road changes its
+  // visible batches around turns, and first-use shader compilation can stall.
+  await p.evaluate(() => Object.assign(qa.run, {s: 10, x: 0, speed: 0, cruise: 0, steer: 0, yaw: 0}))
+  if (process.env.UNPACED) for (const fps of [60, 90, 120, 144]) {
+    await p.keyboard.press('o')
+    await press('[name=fps][value="' + fps + '"]')
+    await press('#graphicsDone')
+    await p.waitForTimeout(400)
+    const result = await rate()
+    console.log('Limit',fps,result)
+    assert(Math.abs(result.fps - Math.min(result.browser,fps)) < fps*.05)
+  }
+  await p.close()
+}
+;(async () => {
+  const browser = await chromium.launch({channel:'chrome',args:['--enable-gpu','--disable-renderer-backgrounding', ...(process.env.UNPACED ? ['--disable-frame-rate-limit','--disable-gpu-vsync'] : [])]})
+  try {
+    await check(browser,false)
+    await check(browser,true)
+    assert.deepEqual(errors,[])
+    console.log('PASS graphics settings and render timing')
+  } finally {await browser.close()}
+})().catch(e => {console.error(e); process.exitCode=1})

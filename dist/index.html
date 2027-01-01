@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="walk.css">
 <link rel="stylesheet" href="emotes.css">
 <link rel="stylesheet" href="crew-play.css">
+<link rel="stylesheet" href="graphics.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -28,7 +29,7 @@
 <header>
 <h1><i></i>Relay<br><span>Racers</span></h1>
 <div id="relay" aria-label="Message chain"></div>
-<div class="tools"><button id="quality" aria-label="Graphics quality" title="Graphics quality"><svg viewBox="0 0 32 32"><path d="M4 25h24M7 19v-3m9 3V10m9 9V5"/></svg><span>Auto</span></button>
+<div class="tools"><button id="quality" aria-label="Graphics settings" title="Graphics settings (O)" aria-haspopup="dialog" aria-keyshortcuts="O"><svg viewBox="0 0 32 32"><path d="M4 25h24M7 19v-3m9 3V10m9 9V5"/></svg><span>Auto</span></button>
 <button id="sound" class="circle" aria-label="Mute sound"><svg viewBox="0 0 36 36"><path d="M3 13H9L18 5V31L9 23H3Z" fill="currentColor"/><path id="waves" d="M23 12Q29 18 23 24M28 7Q39 18 28 29"/></svg></button>
 <button id="reset" class="circle" aria-label="Restart practice"><svg viewBox="0 0 36 36"><path d="M7 15A12 12 0 1 1 9 26M5 5V16H16"/></svg></button>
 <button id="choose" class="circle" aria-label="Change seat" title="Change seat"><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5"/><path d="M7 26Q7 17 16 17T25 26M4 8Q0 11 5 14M28 8Q32 11 27 14M2 23Q2 18 6 18M30 23Q30 18 26 18"/></svg></button>
@@ -69,7 +70,7 @@
   </div>
   <div id="stick" role="group" aria-label="Move. Push all the way to sprint."><i></i></div>
   <button id="hop" aria-keyshortcuts="Space">Jump</button>
-  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E interact</span><span>B emotes · M cursor · P menu<span id="walkCopy"> · R copy code</span></span></div>
+  <div id="walkKeys"><span>WASD move · Shift run · Space jump · E interact</span><span>B emotes · M cursor · O graphics · P menu<span id="walkCopy"> · R copy code</span></span></div>
 </section>
 <button id="catchBox" hidden disabled aria-keyshortcuts="H">
   <svg viewBox="0 0 88 66" aria-hidden="true">
@@ -132,6 +133,27 @@
   Getting the van ready…
 </div>
 </main>
+<dialog id="graphics" aria-labelledby="graphicsTitle">
+  <h2 id="graphicsTitle">Graphics</h2>
+  <fieldset id="presets">
+    <legend>Quality</legend>
+    <label><input type="radio" name="preset" value="Auto"><span>Auto</span></label>
+    <label><input type="radio" name="preset" value="High"><span>High</span></label>
+    <label><input type="radio" name="preset" value="Low"><span>Low</span></label>
+  </fieldset>
+  <fieldset id="rates" aria-describedby="rateNote">
+    <legend>Frame limit · FPS</legend>
+    <label><input type="radio" name="fps" value="30"><span>30</span></label>
+    <label><input type="radio" name="fps" value="60"><span>60</span></label>
+    <label><input type="radio" name="fps" value="90"><span>90</span></label>
+    <label><input type="radio" name="fps" value="120"><span>120</span></label>
+    <label><input type="radio" name="fps" value="144"><span>144</span></label>
+    <label><input type="radio" name="fps" value="0"><span>Unlimited</span></label>
+  </fieldset>
+  <p id="rateNote">Your display and browser set the maximum frame rate.</p>
+  <p id="liveLap" hidden>The lap keeps running.</p>
+  <button id="graphicsDone">Done</button>
+</dialog>
 <aside id="emoteUI" aria-label="Crew emotes">
   <button id="emoteButton" aria-controls="emotePanel" aria-expanded="false" aria-keyshortcuts="B" aria-label="Emotes" title="Emotes (B)">
     <svg aria-hidden="true" viewBox="0 0 36 36" fill="none" stroke="#102237" stroke-width="2.6" stroke-linecap="round">

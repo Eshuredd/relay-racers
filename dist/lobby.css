@@ -406,9 +406,6 @@ main:not(.choosing) #home,
   }
 }
 @media (max-width: 740px) and (orientation: landscape) {
-  .choosing #quality {
-    display: none;
-  }
 
   #choose svg {
     width: 21px;

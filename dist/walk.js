@@ -42,7 +42,7 @@ export function practiceLot({ scene, camera, look, emotes, board, picker, stand,
     if (firstMove) look.capture()
     firstMove = false
   }
-  const enabled = () => active && !$('room').open && !$('lobby').open && !$('clipViewer').open
+  const enabled = () => active && !$('graphics').open && !$('room').open && !$('lobby').open && !$('clipViewer').open
   function neutral() {
     stickX = stickY = 0
     finger = null
