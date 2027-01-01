@@ -24,7 +24,9 @@ function reset(room) {
 function expose(room, code, self, mail, entering) {
   return respond({
     code, me: self.id, token: entering ? self.token : undefined,
-    round: room.round, playing: room.playing,
+    round: room.round, playing: room.playing, capacity: room.capacity ?? 3,
+    day: room.day, bot: room.playing && room.capacity === 2
+      ? seats.find(seat => !room.players.some(p => p.seat === seat)) : null,
     players: room.players.map(({ id, seat, ready, look }) => ({ id, seat, ready, look })),
     peers: room.players.filter((p) => p.id !== self.id).map(({ id }) => {
       const packet = mail.get(id)
@@ -49,7 +51,7 @@ export async function rooms(request, db) {
   const now = Date.now()
   if (action === 'create') {
     const self = player(now)
-    const room = { players: [self], round: 0, playing: false }
+    const room = { players: [self], round: 0, playing: false, capacity: msg.capacity === 2 ? 2 : 3 }
     await sql('DELETE FROM rooms WHERE code IN (SELECT code FROM rooms WHERE expires < ? LIMIT 50)', now).run()
     for (let i = 0; i < 4; i++) {
       const key = codeOfSix()
@@ -82,7 +84,7 @@ export async function rooms(request, db) {
     if (!remaining.length) return fail('Room expired. Create another room.', 404)
     if (action !== 'join' && !remaining.includes(self)) return fail('Your seat expired. Join again.', 403)
     if (action === 'join') {
-      if (room.players.length >= 3) return fail('This room already has three players.', 409)
+      if (room.players.length >= (room.capacity ?? 3)) return fail('This room is full.', 409)
       self = player(now)
       room.players.push(self)
     } else if (action === 'resume') {
@@ -113,9 +115,10 @@ export async function rooms(request, db) {
       if (room.playing || !self.seat || typeof ready !== 'boolean') return fail('Choose a seat first', 409)
       self.ready = ready
     }
-    if (!room.playing && room.players.length === 3 && room.players.every((p) => p.ready && p.seat)) {
+    if (!room.playing && room.players.length === (room.capacity ?? 3) && room.players.every((p) => p.ready && p.seat)) {
       room.playing = true
       room.round++
+      room.day = Math.floor(now / 86400000)
     }
     const current = JSON.stringify(room)
     if (current !== row.roster) {

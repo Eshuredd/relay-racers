@@ -36,8 +36,13 @@ test('room codes, independent member identities, seat race, full room and ready 
   assert.equal(round.round,1)
   await send('seat',a,{seat:'pip'},409)
   const next = await send('lobby',b)
-  assert(!next.playing && next.players.every(p=>!p.ready))
-  for (const s of [a,b,c]) assert.equal((await send('ready',s,{ready:true})).round,s===c?2:1)
+  assert(!next.playing && next.players.every(p => !p.ready && !p.seat))
+  await send('ready', a, { ready: true }, 409)
+  for (const [session, seat] of [[a, 'pip'], [b, 'dot'], [c, 'skipper']]) {
+    const result = await send('board', session, { seat })
+    assert.equal(result.round, session === c ? 2 : 1)
+    assert.equal(result.playing, session === c)
+  }
 })
 
 test('room membership, isolated signals, stale packet rejection, resume and leave', async () => {
@@ -77,3 +82,26 @@ test('stale members release their seats and abandoned codes expire', async t => 
   t.mock.timers.tick(31000)
   await send('join',a,{},404)
 })
+
+for (const bot of ['pip', 'dot', 'skipper']) {
+  test('two-player rooms fill only the vacant seat with computer ' + bot, async () => {
+    const send = setup()
+    const a = await send('create', {}, { capacity: 2 })
+    const b = await send('join', a)
+    assert.equal(b.capacity, 2)
+    await send('join', a, {}, 409)
+    const [first, second] = ['pip', 'dot', 'skipper'].filter(s => s !== bot)
+    assert.equal((await send('board', a, {seat:first})).playing, false)
+    await send('board', b, {seat:first}, 409)
+    const lap = await send('board', b, {seat:second})
+    assert.equal(lap.bot, bot)
+    assert(lap.playing && Number.isInteger(lap.day))
+    const state = await send('sync', a, {serial:1, packet:{}})
+    assert.equal(state.day, lap.day)
+    assert.equal(state.bot, bot)
+    assert.equal(state.peers.length, 1)
+    await send('leave', b)
+    const waiting = await send('sync', a, {serial:2, packet:{}})
+    assert(!waiting.playing && !waiting.bot && !waiting.players[0].ready)
+  })
+}
