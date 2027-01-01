@@ -1,3 +1,4 @@
+import { shadowSchedule } from './passes.js'
 import { sunlight, skyGradient } from './sun.js'
 import * as T from 'three'
 import { RoomEnvironment } from './vendor/RoomEnvironment.js'
@@ -242,7 +243,7 @@ export function lightLot(renderer, scene, mobile) {
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.035
   sun.shadow.bias = -0.00023
-  // Only static scenery casts into the directional map. Reuse it between
+  // Most casters are static. Reuse the directional map between
   // small moves, snapping the sun in light space to avoid crawling shadows.
   const source = sunlight.clone().multiplyScalar(72)
   const normal = sunlight
@@ -250,20 +251,16 @@ export function lightLot(renderer, scene, mobile) {
   const up = new T.Vector3().crossVectors(normal, right)
   let cell = 54 / sun.shadow.mapSize.x
   const aim = new T.Vector3()
-  let lastZ = Infinity,
-    lastX = Infinity
-  return (r, damaged, tier) => {
+  const shouldUpdate = shadowSchedule()
+  return (r, damaged, tier, time, reduced) => {
+    if (!shouldUpdate(r, damaged, tier, time, reduced)) return
     const size = [768, 1280, 2048][tier]
     if (sun.shadow.mapSize.x !== size) {
       sun.shadow.map?.dispose()
       sun.shadow.map = null
       sun.shadow.mapSize.setScalar(size)
       cell = 54 / size
-      damaged = true
     }
-    if (!damaged && Math.abs(r.s - lastZ) < 5 && Math.abs(r.x - lastX) < 5) return
-    lastZ = r.s
-    lastX = r.x
     aim.set(r.x + Math.sin(r.yaw) * 11, 0, -r.s - 12)
     for (const axis of [right, up]) {
       const p = aim.dot(axis)

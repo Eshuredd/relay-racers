@@ -1,3 +1,4 @@
+import { passClock } from './passes.js'
 import { riverbed } from './caustics.js'
 import { coating, groundUV } from './surface-maps.js'
 import * as T from 'three'
@@ -219,10 +220,13 @@ export function river(parent) {
     }
     sections.push(box)
   }
+  const due = passClock()
+  const lastEye = new T.Vector3(), lastDirection = new T.Vector3(), direction = new T.Vector3()
   let eye
   water.onBeforeRender=(_,scene,camera)=>{uniforms.mirrored.value=camera===eye}
   const hidden=[]
-  function reflect(renderer,scene,camera,tier){
+  function reflect(renderer,scene,camera,tier,now){
+    const cached = eye === camera
     eye=null
     if(!root.visible || !tier || !parent.visible || !water.layers.test(camera.layers)) return
     camera.updateWorldMatrix(true,false)
@@ -232,7 +236,17 @@ export function river(parent) {
     if (!sections.some(section => frustum.intersectsBox(section) &&
       section.distanceToPoint(eyePosition) < 110)) return
     renderer.getDrawingBufferSize(size)
-    target.setSize(Math.max(1,size.x>>1),Math.max(1,size.y>>1))
+    const w = Math.max(1,size.x>>1), h = Math.max(1,size.y>>1)
+    direction.setFromMatrixColumn(camera.matrixWorld, 2).normalize()
+    const cut = !cached || w !== target.width || h !== target.height ||
+      lastEye.distanceToSquared(eyePosition) > 4 || lastDirection.dot(direction) < .985
+    // A cached texture and its projection must stay paired. The surface
+    // shader can still animate ripples on every main-camera draw.
+    if (!due(now, tier === 2 ? 60 : 30, cut)) {
+      eye = camera
+      return
+    }
+    target.setSize(w, h)
     mirror.matrix.multiplyMatrices(flip,camera.matrixWorld).multiply(reverse)
     mirror.updateMatrixWorld(true)
     mirror.projectionMatrix.copy(camera.projectionMatrix)
@@ -260,6 +274,8 @@ export function river(parent) {
       renderer.shadowMap.needsUpdate=false
       renderer.setRenderTarget(target)
       renderer.render(scene,mirror)
+      lastEye.copy(eyePosition)
+      lastDirection.copy(direction)
       eye=camera
     } finally {
       renderer.setRenderTarget(previous)

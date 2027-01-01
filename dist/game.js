@@ -637,7 +637,7 @@ function frame(t) {
       quality.startDraw()
       outside.visible = !view.seat || view.seat === 'pip'
       if (outside.visible) lot(parked, now, reduced, tier)
-      lighting(parked, false, tier)
+      lighting(parked, false, tier, now, reduced)
       const display = car(parked, drawDt, now, false, null, null, false, reduced, renderer, tier,
         view.seat || 'pip', look.view, view, emotes.self)
       walk.markers(display)
@@ -705,7 +705,7 @@ function frame(t) {
     const impact = pendingImpact
     pendingImpact = false
     if (outside.visible) lot(run, now, reduced, tier)
-    lighting(run, impact, tier)
+    lighting(run, impact, tier, now, reduced)
     const display = car(run, drawDt, now, back, signal, message, queue.length > 0, reduced, renderer, tier,
       role, look.view, null, emotes.self)
     bonk.tick(reduced)
@@ -722,7 +722,7 @@ function frame(t) {
       lastMeter = meters
     }
     if (outside.visible) particles(run, drawDt, impact, reduced, camera, tier)
-    if (outside.visible) lot.reflect(renderer, scene, display, tier)
+    if (outside.visible) lot.reflect(renderer, scene, display, tier, now)
     finishFrame.render(scene, display, tier)
     quality.frame(drawDt)
   }

@@ -1,3 +1,4 @@
+import { passClock } from './passes.js'
 import { makeCharm } from './charms.js'
 import * as T from 'three'
 import {
@@ -326,30 +327,35 @@ export function mirrors(car) {
   bake(frame)
   const charm = makeCharm(car)
   charm.position.set(-0.483, 2.147, -1.18)
-  let frameNo = 0
-  function render(renderer, scene, tier, lag, acc, t, closed) {
+  const due = passClock(), order = [0, 2, 0, 1]
+  let cold = true, index = 0
+  function render(renderer, scene, tier, lag, acc, t, closed, now, fresh) {
     charm.rotation.z = 0.09 * Math.sin(t * 1.73) + lag * 0.39
     charm.rotation.x = acc * 0.41
     if (closed) {
       for (const v of views) v.pane.visible = false
-      frameNo = 0
+      cold = true
       return
     }
-    const i = frameNo++
-    const stride = tier === 2 ? 2 : tier ? 3 : 7
-    const next = i % stride === 0 ? [0, 2, 0, 1][(i / stride) % 4] : -1
-    if (next < 0) return
-    const prev = renderer.shadowMap.needsUpdate
-    renderer.shadowMap.needsUpdate = false
-    for (const v of views) v.pane.visible = false
-    for (const [n, v] of views.entries())
-      if (i === 0 || n === next) {
-        renderer.setRenderTarget(v.target)
-        renderer.render(scene, v.camera)
+    const all = cold || fresh
+    if (!due(now, tier === 2 ? 30 : tier ? 20 : 9, all)) return
+    if (all) index = 0
+    const next = order[index++ % order.length]
+    const prev = renderer.shadowMap.needsUpdate, target = renderer.getRenderTarget()
+    try {
+      renderer.shadowMap.needsUpdate = false
+      for (const v of views) v.pane.visible = false
+      for (let n = 0; n < views.length; n++) {
+        if (!all && n !== next) continue
+        renderer.setRenderTarget(views[n].target)
+        renderer.render(scene, views[n].camera)
       }
-    renderer.setRenderTarget(null)
-    for (const v of views) v.pane.visible = true
-    renderer.shadowMap.needsUpdate = prev
+      cold = false
+    } finally {
+      renderer.setRenderTarget(target)
+      for (const v of views) v.pane.visible = true
+      renderer.shadowMap.needsUpdate = prev
+    }
   }
   return { render, charm }
 }

@@ -4,6 +4,15 @@
 
 **Get Van 03 through the driving test.** Select **Play solo** to enter the practice lot on foot. Tap **Choose role** or press **V**, select a portrait and confirm with **Board** or **Enter**. You can also walk straight to a door and press **E**. The computer takes the other two seats. The last choice and each friend’s best pass stay in this browser.
 
+## Graphics and frame rate
+
+Open **Graphics** on the main menu or press **O** in the lot or during a lap. Settings save in this browser. The lap keeps running while the panel is open.
+
+- **Frame limit** offers 30, 60, 90, 120, 144 FPS or Unlimited. Unlimited draws whenever the browser allows. The display refresh rate and hardware still limit what you see. Driving and multiplayer continue between draws.
+- **Auto** starts with a device preset and adjusts for slower devices. **Performance** adjusts shadows, reflections, fog and other effects to follow the selected limit up to the measured browser rate. **High** and **Low** keep a fixed level of effects.
+- **Dynamic resolution** adjusts the 3D rendering width and height between 70% and 100% of the preset’s starting resolution. The menus and controls stay sharp. It uses GPU time when available and falls back to frame timing.
+- **Show stats** displays the average FPS, milliseconds per drawn frame, actual render dimensions and average draw calls per frame. It includes the work for mirrors, water reflections, shadows and post-processing.
+
 ## At the van
 
 The cursor stays free until you start moving. Press **M** to switch between the cursor and mouse look. Walk with **WASD** or the arrow keys. Hold **Shift** to run and press **Space** to jump. On a mouse alone, hold the right button to walk forward and left-click to get in when the door prompt appears. On a touchscreen, move with the left stick, swipe elsewhere to look, and tap **Get in**. Push the stick to its rim to run.
@@ -177,5 +186,7 @@ done
 Set `URL` to override the preview address, `SHOTS` to an existing directory for lap screenshots, and `OUTPUT` to a directory for profile JSON.
 
 With the local room server running, `node tests/crew-play.cjs` checks solo retries, all three two-player combinations, three-player rooms, opt-in voice and clip downloads in Chrome. It uses synthetic microphones and jumps to the delivery locations to check shared results.
+
+Run `node tests/performance.cjs` against the local room server to check saved graphics settings, adaptation, overlay layout and pacing. Set `UNPACED=1` to test the higher limits in an isolated Chrome instance with browser frame throttling disabled. This measures render throughput in a warmed scene. Confirm visible smoothness separately on a high-refresh display.
 
 Run `node tests/lighting.cjs` against the same server to check shadow stability at each quality level, reflection resolution, water motion and depth, leaf transmission, the crew rim, bloom, haze and ACES. Set `SHOTS` to an existing directory for the fixed camera captures. To capture just a few views, run `node tests/lighting.cjs street road river shallows`. The test replaces the game entry point in its own tab.

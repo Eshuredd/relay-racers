@@ -1,3 +1,4 @@
+import { coneFlight } from './passes.js'
 import { river } from './river.js'
 import * as T from 'three'
 import { box, tube, bake, group, navy, cream, shadow, ring, gold } from './models.js'
@@ -89,7 +90,7 @@ function conesVisual(scene, cones) {
     let n = 0
     for (const c of cones) {
       if (c.s < r.s - 46 || c.s > r.s + 179) continue
-      const u = c.hit ? clamp((t - c.struck) * 1.42, 0, 1) : 0
+      const u = c.hit ? clamp((t - c.struck) / coneFlight, 0, 1) : 0
       const a = reduced && c.hit ? 1 : u
       const bounced = Math.abs(Math.sin(a * Math.PI * 2)) * (1 - a)
       const x = c.x + (c.side || 0) * a * 0.74,

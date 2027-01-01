@@ -136,7 +136,7 @@ export function buildCar(scene, camera, poseEmotes) {
     camera.rotation.x = clamp(camera.rotation.x + look.pitch, -1.49, 1.49)
     poseEmotes?.(crew.friends, walking, role)
     updateDaylight()
-    reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver || walking)
+    reflect.render(renderer, scene, tier, lag + jolt, acc, time, dot || driver || walking, t, fresh)
     if (walking) {
       camera.position.copy(parked.eye)
       camera.rotation.set(look.pitch, look.yaw, parked.roll, 'YXZ')

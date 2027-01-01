@@ -108,7 +108,14 @@ window.gradeProbe = () => {
   panel.material.dispose()
   return {stops,haze,aces:renderer.toneMapping===T.ACESFilmicToneMapping}
 }
-window.renderView = (x,y,s,tx,ty,ts,fov=50,tier=2,t=5,reduced=true) => {
+let rivers = 0
+const render = renderer.render.bind(renderer)
+renderer.render = (obj, cam) => {
+  if (obj === scene && cam.isPerspectiveCamera && cam.matrixAutoUpdate === false) rivers++
+  return render(obj,cam)
+}
+window.renderView = (x,y,s,tx,ty,ts,fov=50,tier=2,t=5,reduced=true,now) => {
+  const passes = rivers
   camera.aspect=innerWidth/innerHeight
   camera.fov=fov
   camera.updateProjectionMatrix()
@@ -119,12 +126,12 @@ window.renderView = (x,y,s,tx,ty,ts,fov=50,tier=2,t=5,reduced=true) => {
   lot(run,t,reduced,tier)
   lighting(run,true,tier)
   renderer.info.reset()
-  if (window.waterMesh.visible) lot.reflect(renderer,scene,camera,tier)
+  if (window.waterMesh.visible) lot.reflect(renderer,scene,camera,tier,now)
   frame.render(scene,camera,tier)
   const p = new T.Vector3(0,0,-20).applyMatrix4(sun.shadow.matrix).multiplyScalar(sun.shadow.mapSize.x)
   const uniforms = window.waterMesh.material.uniforms
   const image = uniforms.reflection.value.image
-  return {calls:renderer.info.render.calls,shadow:p.toArray(),size:sun.shadow.mapSize.x,
+  return {reflected:rivers-passes,calls:renderer.info.render.calls,shadow:p.toArray(),size:sun.shadow.mapSize.x,
     target:uniforms.mirrored.value ? [image.width,image.height] : null}
 }
 `
@@ -169,6 +176,24 @@ window.renderView = (x,y,s,tx,ty,ts,fov=50,tier=2,t=5,reduced=true) => {
       if(process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/'+key+'.jpg',quality:93})
       console.log(key,data.calls,'draws')
     }
+    // At 144 Hz the river should reuse both texture and projection. Entering
+    // view, changing quality or cutting the camera invalidates the pair.
+    const timed = (view,tier,t) => render([...view,tier,5,true,t])
+    const repeated = []
+    await timed(views.street,2,0)
+    for(let i=0; i<24; i++) {
+      const frame = await timed(views.river,2,i/144)
+      assert.deepEqual(frame.target,[480,270])
+      repeated.push(frame.reflected)
+    }
+    assert.equal(repeated.reduce((a,b)=>a+b),10)
+    assert.equal((await timed(views.channel,2,.162)).reflected,1)
+    assert.equal((await timed(views.channel,1,.163)).reflected,1)
+    assert.equal((await timed(views.channel,1,.164)).reflected,0)
+    assert.equal((await timed(views.channel,0,.165)).target,null)
+    assert.equal((await timed(views.channel,1,.166)).reflected,1)
+    assert.equal((await timed(views.street,2,.167)).reflected,0)
+    console.log('River passes at 144 Hz',repeated.join(''))
     const water=await page.evaluate(()=>{
       const mesh = window.waterMesh
       function sample(x,t,reduced) {

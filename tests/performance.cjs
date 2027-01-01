@@ -18,6 +18,12 @@ async function check(browser, mobile) {
     const response = await route.fetch()
     await route.fulfill({response, body: await response.text() + `
       const qa = window.qa = { draws: 0, quality, renderer, get run(){ return run } }
+      qa.mirrors = 0
+      const draw = renderer.render.bind(renderer)
+      renderer.render = (obj, cam) => {
+        if (obj === scene && cam.far === 91) qa.mirrors++
+        return draw(obj, cam)
+      }
       const render = finishFrame.render
       finishFrame.render = (...args) => { render(...args); qa.draws++ }
     `})
@@ -110,7 +116,7 @@ async function check(browser, mobile) {
     return p.evaluate(async () => {
       const tick = () => new Promise(requestAnimationFrame)
       let t = await tick(), start = t, count = 0
-      const initial = qa.draws, s = qa.run.s
+      const initial = qa.draws, mirrors = qa.mirrors, s = qa.run.s
       const gaps = {}
       while (t - start < 1550) {
         const next = await tick(), gap = Math.round(next - t)
@@ -118,7 +124,7 @@ async function check(browser, mobile) {
         t = next
         count++
       }
-      return {gaps,fps: (qa.draws-initial)*1000/(t-start), browser: count*1000/(t-start), metres:qa.run.s-s}
+      return {gaps,mirrors: (qa.mirrors-mirrors)*1000/(t-start),fps: (qa.draws-initial)*1000/(t-start), browser: count*1000/(t-start), metres:qa.run.s-s}
     })
   }
   assert.equal(await p.evaluate(() => qa.renderer.getContext().getError()), 0)
@@ -147,6 +153,7 @@ async function check(browser, mobile) {
   await p.waitForSelector('#graphics',{state:'hidden'})
   const full = await rate()
   console.log('Unlimited',full)
+  assert(full.mirrors > 0 && full.mirrors <= 31)
   assert(Math.abs(full.fps - full.browser) < 1)
   // Benchmark the same warmed scene at every cap. The road changes its
   // visible batches around turns, and first-use shader compilation can stall.
@@ -158,6 +165,7 @@ async function check(browser, mobile) {
     await p.waitForTimeout(400)
     const result = await rate()
     console.log('Limit',fps,result)
+    assert(Math.abs(result.mirrors-30) < 2)
     assert(Math.abs(result.fps - Math.min(result.browser,fps)) < fps*.05)
   }
   await p.close()
